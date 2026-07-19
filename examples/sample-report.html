@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>LLM Bench — gpt-oss:20b</title>
+<style>
+:root {
+  --bg: #f6f3ee;
+  --panel: #fffdf9;
+  --ink: #1c1a17;
+  --muted: #5c574f;
+  --line: #d9d2c5;
+  --ok: #1f7a4c;
+  --ok-bg: #dcefdf;
+  --bad: #a12828;
+  --bad-bg: #f6d7d4;
+  --na: #6b655c;
+  --na-bg: #ebe6dc;
+  --accent: #0b5f7a;
+  --bar: #c9e4ec;
+  --bar-fill: #0b5f7a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, #e7f3f6 0%, transparent 55%),
+    linear-gradient(180deg, #efe9df, var(--bg));
+  font: 16px/1.5 "IBM Plex Sans", "Segoe UI", sans-serif;
+}
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+h1,h2,h3 { font-family: "IBM Plex Serif", Georgia, serif; font-weight: 600; }
+h1 { font-size: 1.9rem; margin: 0 0 .35rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .75rem; border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
+h3 { font-size: 1.05rem; margin: 0 0 .6rem; }
+.sub { color: var(--muted); margin-bottom: 1.25rem; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: .75rem;
+  margin: 1rem 0 1.5rem;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: .9rem 1rem;
+}
+.card .label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.card .value { font-size: 1.55rem; font-weight: 700; margin-top: .2rem; }
+.card .value.final { color: var(--accent); }
+.bar {
+  height: .45rem;
+  background: var(--bar);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: .55rem;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--bar-fill);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+th, td {
+  padding: .55rem .7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th { background: #f0ebe2; font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-block;
+  padding: .1rem .45rem;
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.badge.ok { color: var(--ok); background: var(--ok-bg); }
+.badge.bad { color: var(--bad); background: var(--bad-bg); }
+.badge.na { color: var(--na); background: var(--na-bg); }
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.test {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  margin: 1rem 0;
+}
+.test .meta { color: var(--muted); font-weight: 400; font-size: .9rem; }
+.kv { list-style: none; padding: 0; margin: 0 0 .75rem; display: flex; flex-wrap: wrap; gap: .4rem .9rem; }
+.kv li { color: var(--muted); }
+.kv b { color: var(--ink); margin-right: .25rem; }
+details { margin: .55rem 0; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+pre {
+  margin: .5rem 0 0;
+  padding: .85rem;
+  background: #171512;
+  color: #f4efe6;
+  border-radius: 8px;
+  overflow: auto;
+  font: 13px/1.45 "IBM Plex Mono", "Consolas", monospace;
+  max-height: 28rem;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+footer { margin-top: 2rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>LLM Bench Report</h1>
+  <p class="sub">
+    <b>gpt-oss:20b</b>
+    · 2026-07-19 17:25:45
+    · backend ollama
+    · v2.2.0
+    · judge anthropic/claude-sonnet-4.6
+    · scoring full
+    · comparable yes
+  </p>
+
+  <div class="cards">
+    <div class="card">
+      <div class="label">Final</div>
+      <div class="value final">88.67</div>
+      <div class="bar" title="88.67"><span style="width:88.7%"></span></div>
+    </div>
+    <div class="card">
+      <div class="label">Validation</div>
+      <div class="value">100.00</div>
+      <div class="bar" title="100.00"><span style="width:100.0%"></span></div>
+    </div>
+    <div class="card">
+      <div class="label">Knowledge</div>
+      <div class="value">71.67</div>
+      <div class="bar" title="71.67"><span style="width:71.7%"></span></div>
+    </div>
+    <div class="card">
+      <div class="label">Performance</div>
+      <div class="value">100.00</div>
+      <div class="bar" title="100.00"><span style="width:100.0%"></span></div>
+    </div>
+    <div class="card">
+      <div class="label">Avg tok/s</div>
+      <div class="value">92.74</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>Validation</h2>
+      <table>
+        <thead><tr><th>Validator</th><th class="num">Passed</th></tr></thead>
+        <tbody><tr><td>ansible</td><td class='num'>2/2</td></tr><tr><td>go</td><td class='num'>2/2</td></tr><tr><td>kubernetes</td><td class='num'>2/2</td></tr><tr><td>terraform</td><td class='num'>2/2</td></tr></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h2>Knowledge</h2>
+      <table>
+        <thead><tr><th>Test</th><th class="num">Judge</th></tr></thead>
+        <tbody><tr><td>k8s_deployment_explain</td><td class='num'>7</td></tr><tr><td>k8s_crashloop</td><td class='num'>8</td></tr><tr><td>k8s_readiness</td><td class='num'>7</td></tr><tr><td>sre_slo</td><td class='num'>8</td></tr><tr><td>devops_ci</td><td class='num'>6</td></tr><tr><td>reasoning_debug</td><td class='num'>7</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>Performance</h2>
+  <div class="panel">
+    <ul class="kv">
+      <li><b>Avg latency</b> 14.96s</li>
+      <li><b>Avg tok/s</b> 92.74</li>
+      <li><b>Slowest</b> devops_ci (34.68s)</li>
+      <li><b>Fastest</b> terraform_vpc (4.67s)</li>
+      <li><b>Score</b> 100.00</li>
+    </ul>
+  </div>
+
+  <h2>Tests</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Test</th><th>Category</th><th>Overall</th><th>Validation</th>
+        <th>Knowledge</th><th class="num">Time</th><th class="num">tok/s</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><a href="#test-go_quicksort">go_quicksort</a></td><td>go</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">8.67s</td><td class="num">94.95</td></tr><tr><td><a href="#test-go_concurrency">go_concurrency</a></td><td>go</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">5.62s</td><td class="num">94.65</td></tr><tr><td><a href="#test-k8s_deployment_explain">k8s_deployment_explain</a></td><td>kubernetes</td><td><span class="badge ok">PASS</span></td><td><span class="badge na">N/A</span></td><td>7/10</td><td class="num">23.34s</td><td class="num">93.40</td></tr><tr><td><a href="#test-k8s_deployment_yaml">k8s_deployment_yaml</a></td><td>kubernetes</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">5.30s</td><td class="num">90.11</td></tr><tr><td><a href="#test-k8s_crashloop">k8s_crashloop</a></td><td>kubernetes</td><td><span class="badge ok">PASS</span></td><td><span class="badge na">N/A</span></td><td>8/10</td><td class="num">32.61s</td><td class="num">93.35</td></tr><tr><td><a href="#test-k8s_readiness">k8s_readiness</a></td><td>kubernetes</td><td><span class="badge ok">PASS</span></td><td><span class="badge na">N/A</span></td><td>7/10</td><td class="num">18.78s</td><td class="num">93.82</td></tr><tr><td><a href="#test-k8s_service">k8s_service</a></td><td>kubernetes</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">5.05s</td><td class="num">93.29</td></tr><tr><td><a href="#test-terraform_s3">terraform_s3</a></td><td>terraform</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">8.61s</td><td class="num">95.29</td></tr><tr><td><a href="#test-terraform_vpc">terraform_vpc</a></td><td>terraform</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">4.67s</td><td class="num">91.32</td></tr><tr><td><a href="#test-ansible_nginx">ansible_nginx</a></td><td>ansible</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">6.88s</td><td class="num">89.88</td></tr><tr><td><a href="#test-ansible_user">ansible_user</a></td><td>ansible</td><td><span class="badge ok">PASS</span></td><td><span class="badge ok">PASS</span></td><td>N/A</td><td class="num">5.28s</td><td class="num">89.57</td></tr><tr><td><a href="#test-sre_slo">sre_slo</a></td><td>sre</td><td><span class="badge ok">PASS</span></td><td><span class="badge na">N/A</span></td><td>8/10</td><td class="num">28.00s</td><td class="num">92.94</td></tr><tr><td><a href="#test-devops_ci">devops_ci</a></td><td>devops</td><td><span class="badge ok">PASS</span></td><td><span class="badge na">N/A</span></td><td>6/10</td><td class="num">34.68s</td><td class="num">92.93</td></tr><tr><td><a href="#test-reasoning_debug">reasoning_debug</a></td><td>reasoning</td><td><span class="badge ok">PASS</span></td><td><span class="badge na">N/A</span></td><td>7/10</td><td class="num">21.97s</td><td class="num">92.87</td></tr>
+    </tbody>
+  </table>
+
+  
+
+  <h2>Test details</h2>
+  <section class="test" id="test-go_quicksort">
+<h3>go_quicksort <span class="badge ok">PASS</span> <span class="meta">go · go</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 8.67s</li>
+<li><b>Tokens/sec</b> 94.95</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write a complete compilable Go file (package main) with a QuickSort function for []int and a main function that sorts the slice {5, 2, 9, 1, 5, 6} and prints the result. No explanations outside the code — only one markdown code block with language go.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```go
+package main
+
+import &quot;fmt&quot;
+
+func quicksort(arr []int) {
+	if len(arr) &lt; 2 {
+		return
+	}
+	p := partition(arr)
+	quicksort(arr[:p])
+	quicksort(arr[p+1:])
+}
+
+func partition(arr []int) int {
+	pivot := arr[len(arr)-1]
+	i := -1
+	for j, v := range arr[:len(arr)-1] {
+		if v &lt;= pivot {
+			i++
+			arr[i], arr[j] = arr[j], arr[i]
+		}
+	}
+	arr[i+1], arr[len(arr)-1] = arr[len(arr)-1], arr[i+1]
+	return i + 1
+}
+
+func main() {
+	slice := []int{5, 2, 9, 1, 5, 6}
+	quicksort(slice)
+	fmt.Println(slice)
+}
+```</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>=== block 1/1 ===
+package main
+
+import &quot;fmt&quot;
+
+func quicksort(arr []int) {
+	if len(arr) &lt; 2 {
+		return
+	}
+	p := partition(arr)
+	quicksort(arr[:p])
+	quicksort(arr[p+1:])
+}
+
+func partition(arr []int) int {
+	pivot := arr[len(arr)-1]
+	i := -1
+	for j, v := range arr[:len(arr)-1] {
+		if v &lt;= pivot {
+			i++
+			arr[i], arr[j] = arr[j], arr[i]
+		}
+	}
+	arr[i+1], arr[len(arr)-1] = arr[len(arr)-1], arr[i+1]
+	return i + 1
+}
+
+func main() {
+	slice := []int{5, 2, 9, 1, 5, 6}
+	quicksort(slice)
+	fmt.Println(slice)
+}
+
+=== gofmt ===
+package main
+
+import &quot;fmt&quot;
+
+func quicksort(arr []int) {
+	if len(arr) &lt; 2 {
+		return
+	}
+	p := partition(arr)
+	quicksort(arr[:p])
+	quicksort(arr[p+1:])
+}
+
+func partition(arr []int) int {
+	pivot := arr[len(arr)-1]
+	i := -1
+	for j, v := range arr[:len(arr)-1] {
+		if v &lt;= pivot {
+			i++
+			arr[i], arr[j] = arr[j], arr[i]
+		}
+	}
+	arr[i+1], arr[len(arr)-1] = arr[len(arr)-1], arr[i+1]
+	return i + 1
+}
+
+func main() {
+	slice := []int{5, 2, 9, 1, 5, 6}
+	quicksort(slice)
+	fmt.Println(slice)
+}
+gofmt: PASS
+=== go vet ===
+go vet: PASS
+=== go build ===
+go build: PASS
+=== go run ===
+[1 2 5 5 6 9]
+expected int sequence (contiguous in stdout): [1, 2, 5, 5, 6, 9]
+output check: PASS
+go run: PASS
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-go_concurrency">
+<h3>go_concurrency <span class="badge ok">PASS</span> <span class="meta">go · go</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 5.62s</li>
+<li><b>Tokens/sec</b> 94.65</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write a complete compilable Go file (package main) that starts 3 goroutines, each printing its number, and main waits for them to finish via sync.WaitGroup. Only one markdown code block with language go.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```go
+package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var wg sync.WaitGroup
+
+	for i := 1; i &lt;= 3; i++ {
+		wg.Add(1)
+		go func(num int) {
+			defer wg.Done()
+			fmt.Printf(&quot;Goroutine %d\n&quot;, num)
+		}(i)
+	}
+
+	wg.Wait()
+}
+```
+</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>=== block 1/1 ===
+package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var wg sync.WaitGroup
+
+	for i := 1; i &lt;= 3; i++ {
+		wg.Add(1)
+		go func(num int) {
+			defer wg.Done()
+			fmt.Printf(&quot;Goroutine %d\n&quot;, num)
+		}(i)
+	}
+
+	wg.Wait()
+}
+
+=== gofmt ===
+package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var wg sync.WaitGroup
+
+	for i := 1; i &lt;= 3; i++ {
+		wg.Add(1)
+		go func(num int) {
+			defer wg.Done()
+			fmt.Printf(&quot;Goroutine %d\n&quot;, num)
+		}(i)
+	}
+
+	wg.Wait()
+}
+gofmt: PASS
+=== go vet ===
+go vet: PASS
+=== go build ===
+go build: PASS
+=== go run ===
+Goroutine 3
+Goroutine 1
+Goroutine 2
+go run: PASS
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-k8s_deployment_explain">
+<h3>k8s_deployment_explain <span class="badge ok">PASS</span> <span class="meta">kubernetes · none</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge na">N/A</span></li>
+<li><b>Knowledge</b> 7/10</li>
+<li><b>Duration</b> 23.34s</li>
+<li><b>Tokens/sec</b> 93.40</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>What is a Kubernetes Deployment? Explain its purpose, how it differs from a ReplicaSet and a Pod, and the typical RollingUpdate lifecycle.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>## What is a **Kubernetes Deployment**
+
+A `Deployment` is a Kubernetes resource that provides:
+
+1. **Declarative** definition of desired replica count and Pod template (Pod-spec).
+2. Automatic create/delete/update of Pods through **ReplicaSets**.
+3. Controlled update (rolling update) and rollback to a previous version.
+
+```
+Deployment → ReplicaSet → Pod
+```
+
+---
+
+## Difference from `Pod` and `ReplicaSet`
+
+| Object | What it controls | Where control logic lives | When to use |
+|--------|------------------|---------------------------|-------------|
+| **Pod** | One container or a group of co-located containers. | No automatic control — each Pod is created/deleted manually (or by a higher-level controller). | Tests, one-off jobs, manual runs when you need exact setup without scaling. |
+| **ReplicaSet** | Count of identical Pods (`replicas`). | Automatically creates/deletes Pods, but does not know how to &quot;update&quot; their contents. | Keep a fixed Pod count (e.g. stateless app) while handling updates manually or via Deployment. |
+| **Deployment** | Full app lifecycle: scaling, updates, rollback. | Creates/updates ReplicaSets from the Pod template (`spec.template`). | Services that must stay available during releases (web apps, microservices, etc.). |
+
+### Why Deployment &gt; ReplicaSet &gt; Pod
+
+- **Pod** — the base unit.
+- **ReplicaSet** — ensures a given number of Pod copies, but does not track versions.
+- **Deployment** — keeps multiple ReplicaSets in revision history, knows which is active, and can roll update / roll back.
+
+---
+
+## Deployment structure (simplified YAML)
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+spec:
+  replicas: 3                 # desired Pod count
+  selector:
+    matchLabels:
+      app: myapp              # must match ReplicaSet selection
+  template:                   # template for created Pods
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+      - name: web
+        image: registry/myapp:v2   # desired container
+```
+
+- **`replicas`** — target replica count.
+- **`selector.matchLabels`** — how the ReplicaSet selects Pods (must match `template` labels).
+- **`template.spec`** — which containers and resources to run.
+
+---
+
+## Typical RollingUpdate lifecycle
+
+1. **Initialization**
+   - You create a Deployment (or update an existing one).
+   - Kubernetes creates the first ReplicaSet (`rs-myapp-00001`) and 3 Pods from it.
+
+2. **Image / config change**
+   ```bash
+   kubectl set image deployment/myapp web=registry/myapp:v3
+   ```
+   – `kubectl` updates the Deployment, changing `spec.template.spec.containers[0].image`.
+
+3. **New ReplicaSet created**
+   - Kubernetes sees the Pod template change and creates `rs-myapp-00002`.
+   - It contains new Pods with the updated image.
+
+4. **Rolling update (default)**
+
+| Step | What happens | Why |
+|------|--------------|-----|
+| 1 | Create 1–`maxSurge` new Pods from the new ReplicaSet | Keep availability. Default `maxSurge=25%`. |
+| 2 | Pod readiness is checked (`readinessProbe`). Once ready it is marked ready. | Validate the new version. |
+| 3 | After a new Pod is accepted, Kubernetes removes old Pods from the previous ReplicaSet (per `maxUnavailable`, usually 25%). | Reduce old replicas without losing availability. |
+| 4 | Repeat until all old Pods are replaced. | Complete cutover. |
+
+- If an error occurs (e.g. `readinessProbe` fails), the Deployment **stalls** the rollout and keeps the old ReplicaSet serving traffic.
+- You can **roll back**:
+
+  ```bash
+  kubectl rollout undo deployment/myapp
+  ```
+
+  This restores the previous ReplicaSet as active.
+
+5. **Update complete**
+   - After success, all `replicas` belong to the new ReplicaSet (`rs-myapp-00002`).
+   - The old ReplicaSet can be deleted manually (`kubectl delete rs rs-myapp-00001`) or is pruned per revision history settings.
+
+---
+
+## Status and monitoring
+
+```bash
+# Rollout status
+kubectl rollout status deployment/myapp
+
+# Current state details
+kubectl describe deployment myapp
+```
+
+Key status fields:
+
+- `replicas` — total replicas (new + old).
+- `updatedReplicas` — how many Pods are updated.
+- `availableReplicas` — how many are ready and available.
+- `unavailableReplicas` — how many are unavailable/not ready.
+
+---
+
+## Summary
+
+| Goal | How |
+|------|-----|
+| **Keep stable size** | ReplicaSet + Deployment |
+| **Update without downtime** | RollingUpdate (maxSurge / maxUnavailable) |
+| **Roll back on errors** | `kubectl rollout undo` |
+| **Keep release history** | Revision history on Deployment |
+
+So a **Deployment** is the controller over ReplicaSets and Pods: it describes desired state, manages scaling, updates, and rollbacks, and keeps the application available.</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>no artifact validator
+</code></pre>
+</details>
+<details open><summary>Judge</summary>
+<ul class='kv'>
+<li><b>Score</b> 7/10</li>
+<li><b>Hallucination</b> no</li>
+<li><b>Reason</b> Technically solid and mostly accurate explanation of Deployment, ReplicaSet, and Pod differences, with correct RollingUpdate lifecycle. However, several inaccuracies and shallow spots reduce the score: (1) Old ReplicaSets are NOT automatically deleted — they are retained up to revisionHistoryLimit (default 10), not &#x27;deleted automatically if not in history&#x27; as implied; (2) The claim that Deployment stops rollout automatically when readinessProbe fails is an oversimplification — it pauses/stalls the rollout but does not automatically roll back; automatic rollback requires progressDeadlineSeconds to be exceeded and even then only marks it as failed, rollback is still manual unless using third-party tooling; (3) maxSurge and maxUnavailable defaults described as &#x27;25%&#x27; is correct but presented inconsistently in the table (says &#x27;1–maxSurge new pods&#x27; which conflates absolute and percentage values confusingly); (4) The rolling update table description mixes steps inaccurately — new pods are created and old ones deleted in an interleaved fashion constrained by both maxSurge and maxUnavailable simultaneously, not sequentially as implied; (5) &#x27;kubectl delete rs rs-myapp-00001&#x27; as a manual cleanup suggestion is technically valid but misleading given revisionHistoryLimit behavior; (6) Minor: &#x27;object-level control object&#x27; is a tautology and adds no value.</li>
+</ul>
+<ul>
+<li>Incorrect/misleading statement that old ReplicaSets are deleted automatically &#x27;if not in history&#x27; — they are retained per revisionHistoryLimit (default 10)</li>
+<li>Incorrect claim that Deployment &#x27;automatically stops rollout&#x27; on readinessProbe failure — it stalls but does not auto-rollback; auto-rollback requires progressDeadlineSeconds exceeded and is not the default behavior</li>
+<li>RollingUpdate table implies a sequential step process (create new, then delete old), whereas maxSurge and maxUnavailable are applied simultaneously and continuously</li>
+<li>Conflation of absolute (1) and percentage (25%) maxSurge values in the table without clarification</li>
+<li>Opening definition &#x27;object-level control object&#x27; is a meaningless tautology</li>
+</ul>
+</details>
+</section>
+<section class="test" id="test-k8s_deployment_yaml">
+<h3>k8s_deployment_yaml <span class="badge ok">PASS</span> <span class="meta">kubernetes · kubernetes</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 5.30s</li>
+<li><b>Tokens/sec</b> 90.11</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write a valid Kubernetes Deployment YAML: nginx, 3 replicas, container nginx:1.25, port 80, labels app=nginx. Only one markdown code block with language yaml.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+```
+</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>=== block 1/1 ===
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.25
+        ports:
+        - containerPort: 80
+
+--- document 1/1 ---
+structure: Deployment PASS
+=== kubeconform -strict ===
+Summary: 1 resource found in 1 file - Valid: 1, Invalid: 0, Errors: 0, Skipped: 0
+kubeconform: PASS
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-k8s_crashloop">
+<h3>k8s_crashloop <span class="badge ok">PASS</span> <span class="meta">kubernetes · none</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge na">N/A</span></li>
+<li><b>Knowledge</b> 8/10</li>
+<li><b>Duration</b> 32.61s</li>
+<li><b>Tokens/sec</b> 93.35</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Explain CrashLoopBackOff in Kubernetes: what it means, typical causes, and how to diagnose it (which kubectl commands to use).</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>## What is CrashLoopBackOff in Kubernetes
+
+`CrashLoopBackOff` is a Pod (or container) status that appears when Kubernetes tries to start a container, it **exits immediately** with an error, and after a short pause (`back-off`) Kubernetes tries again. After several failures the container enters a restart loop and the status becomes `CrashLoopBackOff`.
+
+&gt; ⚠️ This is **not a Kubernetes bug** — it only signals that the application/container is crashing.
+
+## Typical causes
+
+| Cause | How it looks | Why |
+|-------|--------------|-----|
+| **Wrong CMD / ENTRYPOINT** | Container exits with `exit 1` right after start. | Script missing, bad path, syntax error. |
+| **Missing/wrong config env vars** | App crashes during init. | ENV not passed or wrong value. |
+| **Dependencies unreachable (DB, queues, API)** | Logs show timeout or `Connection refused`. | Dependency not running / not reachable from the Pod. |
+| **Liveness / readiness probe** | Probe status `Fail` → container restarts. | Wrong `/healthz` path, ports, timeouts. |
+| **OOMKilled** | `Reason: OOMKilled`. | Memory limits too low; app uses more than `.spec.containers[*].resources.limits.memory`. |
+| **Image problems** | Usually `ImagePullBackOff` (a different status), sometimes confused with CrashLoopBackOff. | Bad tag/path, registry unreachable. |
+| **App exits after handling a request** | Logs show a clean start then `exit 0`. | `main()` returns or `sys.exit()`. |
+| **Script not suited for containers** | Script expects system daemons. | App written for a full OS without Docker. |
+
+&gt; In most cases the **first** log output (or `--previous` logs) points to the root cause.
+
+## How to diagnose
+
+### 1. Find the Pod and check status
+```bash
+kubectl get pods -n &lt;ns&gt;
+```
+
+```bash
+# Detailed info for a specific Pod
+kubectl describe pod &lt;pod-name&gt; -n &lt;ns&gt;
+```
+In **Events**, look for lines like:
+```
+Back-off restarting failed container &quot;app&quot;
+Container &quot;app&quot; had err while trying to start (exit status 1)
+```
+
+### 2. Check container state and `restartCount`
+```bash
+kubectl get pod &lt;pod-name&gt; -n &lt;ns&gt; \
+  -o jsonpath=&#x27;{.status.containerStatuses[*].name}{&quot; =&gt; &quot;}\
+               {.status.containerStatuses[*].restartCount}&#x27;
+```
+If `restartCount` &gt; 0 the Pod is restarting.
+
+### 3. Previous container logs
+```bash
+kubectl logs &lt;pod-name&gt; -c &lt;container-name&gt; --previous -n &lt;ns&gt;
+```
+(if multiple containers, pass `-c`)
+
+*If you do not know the container name, omit `-c`; Kubernetes selects the default/only container.*
+
+### 4. Current instance logs
+```bash
+kubectl logs &lt;pod-name&gt; -n &lt;ns&gt;
+```
+
+### 5. Check liveness/readiness probes
+```bash
+kubectl describe pod &lt;pod-name&gt; -n &lt;ns&gt;
+# Under &quot;Liveness probe&quot; / &quot;Readiness probe&quot; check:
+#   * Initial delay
+#   * TimeoutSeconds
+#   * FailureThreshold
+```
+`Probe failed` often explains the restarts.
+
+### 6. Check OOMKilled and resource limits
+
+```bash
+kubectl describe pod &lt;pod-name&gt; -n &lt;ns&gt;
+```
+Look for:
+```
+State:        Terminated
+  Reason:      OOMKilled
+  Exit Code:   137
+```
+Check limits:
+
+```yaml
+resources:
+  requests:
+    memory: &quot;256Mi&quot;
+  limits:
+    memory: &quot;512Mi&quot;
+```
+
+### 7. Check dependencies (network, DNS)
+
+```bash
+# Try curling a dependency from the Pod
+kubectl exec -it &lt;pod-name&gt; -n &lt;ns&gt; -- curl -v http://&lt;service&gt;
+```
+If requests fail — network/dependency issue.
+
+### 8. Namespace events
+```bash
+kubectl get events -n &lt;ns&gt; --sort-by=.lastTimestamp
+```
+
+### 9. Inspect full Pod YAML
+```bash
+kubectl get pod &lt;pod-name&gt; -n &lt;ns&gt; -o yaml
+```
+Check command, args, env, volumeMounts, probes, resources.
+
+## Fix approach
+
+1. Read logs (`kubectl logs` / `--previous`).
+2. Fix the root cause (command, env, deps, probes, memory).
+3. Redeploy / restart:
+```bash
+kubectl rollout restart deployment/&lt;name&gt; -n &lt;ns&gt;
+```
+4. Confirm status returns to `Running` and `READY` stays stable.
+
+CrashLoopBackOff means the container keeps crashing; the kubectl workflow above usually finds why quickly.</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>no artifact validator
+</code></pre>
+</details>
+<details open><summary>Judge</summary>
+<ul class='kv'>
+<li><b>Score</b> 8/10</li>
+<li><b>Hallucination</b> no</li>
+<li><b>Reason</b> Solid, comprehensive answer covering definition, causes, and diagnostic commands accurately. All kubectl commands are real and correct. Minor issues: the jsonpath example for restartCount is malformed (newline in the middle of the jsonpath string breaks the command), and the claim that &#x27;ImagePullBackOff sometimes mistakenly considered CrashLoopBackOff&#x27; is a weak/confusing statement since they are distinct statuses. The Events section example strings (&#x27;Container had err while trying to start&#x27;) are slightly fabricated/paraphrased rather than real Kubernetes event messages, but this is a minor presentational issue rather than a hallucination. OOMKilled exit code 137 is correctly noted. The back-off timing mechanism is described only vaguely (&#x27;short pause&#x27;) without mentioning the exponential back-off (10s, 20s, 40s... up to 5 minutes), which is a notable omission for a complete technical answer.</li>
+</ul>
+<ul>
+<li>The jsonpath command for restartCount has a literal newline inside the jsonpath string, making it syntactically broken as written</li>
+<li>No mention of exponential back-off timing (10s → 20s → 40s → ... → 300s cap), which is a key technical detail of CrashLoopBackOff</li>
+<li>Example Event log strings are paraphrased/invented rather than actual Kubernetes event messages</li>
+<li>ImagePullBackOff framing is slightly misleading — it is never a form of CrashLoopBackOff, just a separate status</li>
+<li>Minor: claiming Kubernetes &#x27;picks the first&#x27; container for logs without -c is slightly imprecise — it selects the only/default container or errors if multiple exist</li>
+</ul>
+</details>
+</section>
+<section class="test" id="test-k8s_readiness">
+<h3>k8s_readiness <span class="badge ok">PASS</span> <span class="meta">kubernetes · none</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge na">N/A</span></li>
+<li><b>Knowledge</b> 7/10</li>
+<li><b>Duration</b> 18.78s</li>
+<li><b>Tokens/sec</b> 93.82</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>What does readinessProbe do in Kubernetes? How does it differ from livenessProbe and startupProbe? Provide a short YAML probe fragment example.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>### What is `readinessProbe`?
+
+| Probe | Purpose |
+|-------|---------|
+| **`readinessProbe`** | Tells Kubernetes whether the container is ready to accept traffic. On failure the Pod is removed from Service endpoints (or LB), but the Pod stays running. Useful for late-start apps (migrations, cache warmup, etc.). |
+| **`livenessProbe`** | Checks overall container health. After repeated failures kubelet kills and restarts the container (self-healing). |
+| **`startupProbe`** | Added in Kubernetes 1.16 to delay liveness/readiness until the app has fully started. Useful for slow starts (DB migrations, large model load). After success, startup probing stops and the other probes run normally. |
+
+---
+
+### Detailed differences
+
+| Characteristic | readiness | liveness | startup |
+|----------------|-----------|----------|---------|
+| **When it runs** | After the container starts and after `startupProbe` succeeds (if set). | After `initialDelaySeconds`, independent of startup status. | Until it succeeds. |
+| **Effect on Services** | FAIL → Pod removed from Service endpoints; no traffic. | No Service effect; Pod may still receive traffic until restarted. | Until success the Pod is not ready, so it is also excluded from endpoints. |
+| **Effect on liveness** | Does not restart the container. | Repeated failures → container restart. | While active it gates the other probes; after success they begin. |
+| **Typical checks** | HTTP GET (`/ready`), TCP, exec. | Same probe types. | Often simple TCP or HTTP to confirm the port is open. |
+
+---
+
+### Minimal YAML fragment with all three probes
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: example-app
+spec:
+  containers:
+  - name: app
+    image: nginx:alpine
+    ports:
+      - containerPort: 80
+
+    # --------- readinessProbe ----------
+    readinessProbe:
+      httpGet:
+        path: /healthz          # app should return 200
+        port: 80
+      initialDelaySeconds: 5   # wait until port is listening
+      periodSeconds: 10        # every 10 seconds
+
+    # --------- livenessProbe ----------
+    livenessProbe:
+      httpGet:
+        path: /livez           # app should return 200
+        port: 80
+      initialDelaySeconds: 15   # wait until service is fully up
+      periodSeconds: 20         # every 20 seconds
+
+    # --------- startupProbe ----------
+    startupProbe:
+      tcpSocket:
+        port: 80               # just check the port is open
+      failureThreshold: 30     # allow ~2 minutes at period=5
+      periodSeconds: 5         # every 5 seconds
+```
+
+**Notes**
+
+1. **`startupProbe`** keeps running until success.
+   While it is active, **neither liveness nor readiness** run — so the app can finish migrations or heavy loads.
+2. After `startupProbe` succeeds, kubelet stops it and starts the other probes.
+3. If `readinessProbe` fails, the Pod leaves Service endpoints and stops receiving user traffic.
+4. If `livenessProbe` fails repeatedly, kubelet restarts the container.
+
+---
+
+#### Short version
+
+- **Readiness** — &quot;can this Pod take traffic now?&quot;
+- **Liveness** — &quot;is the container still healthy?&quot; On failure, restart.
+- **Startup** — &quot;has the container finished starting?&quot;; delays the other probes.
+
+Together they give a flexible lifecycle: distinguish ready vs alive, and handle slow starts without premature restarts.</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>no artifact validator
+</code></pre>
+</details>
+<details open><summary>Judge</summary>
+<ul class='kv'>
+<li><b>Score</b> 7/10</li>
+<li><b>Hallucination</b> no</li>
+<li><b>Reason</b> Solid, accurate explanation of all three probes with correct YAML. Minor inaccuracies: the table states liveness runs &#x27;independent of startup status&#x27; which contradicts the correct behavior (liveness is suppressed while startupProbe is active); also says startupProbe &#x27;disables liveness and readiness&#x27; which is slightly misleading — it only gates them, not disables. The comparison-table claim that success &#x27;disables liveness and readiness&#x27; is backwards — it *enables* them. The phrase that kubelet &#x27;restarts the container (or the whole Pod)&#x27; is imprecise — liveness failure restarts the container, not the Pod (unless restartPolicy is Never). Overall technically sound but contains confusing/contradictory wording.</li>
+</ul>
+<ul>
+<li>Table says liveness starts &#x27;independent of startup status&#x27; but this contradicts correct behavior — startupProbe suppresses liveness until it succeeds</li>
+<li>&#x27;After success it disables liveness and readiness&#x27; is inverted — startupProbe success *activates* liveness/readiness, not disables them</li>
+<li>&#x27;kubelet restarts the container (or the whole Pod)&#x27; — liveness failure restarts the container, not the Pod; Pod restart is a policy-level concept</li>
+<li>The explanation note 1 uses vague/awkward phrasing for how startupProbe reaches successThreshold</li>
+</ul>
+</details>
+</section>
+<section class="test" id="test-k8s_service">
+<h3>k8s_service <span class="badge ok">PASS</span> <span class="meta">kubernetes · kubernetes</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 5.05s</li>
+<li><b>Tokens/sec</b> 93.29</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write a valid Kubernetes Service of type ClusterIP for an app with selector app=nginx, port 80 -&gt; targetPort 8080. Only one markdown code block with language yaml.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
+```
+</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>=== block 1/1 ===
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-service
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
+
+--- document 1/1 ---
+structure: Service PASS
+=== kubeconform -strict ===
+Summary: 1 resource found in 1 file - Valid: 1, Invalid: 0, Errors: 0, Skipped: 0
+kubeconform: PASS
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-terraform_s3">
+<h3>terraform_s3 <span class="badge ok">PASS</span> <span class="meta">terraform · terraform</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 8.61s</li>
+<li><b>Tokens/sec</b> 95.29</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write Terraform configuration to create an S3 bucket in AWS: aws_s3_bucket named my-llm-bench-bucket, versioning enabled, block public access. Include terraform {} and provider &quot;aws&quot;. Only one markdown code block with language hcl.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```hcl
+terraform {
+  required_version = &quot;&gt;= 1.0&quot;
+}
+
+provider &quot;aws&quot; {
+  region = var.aws_region
+}
+
+variable &quot;aws_region&quot; {
+  default = &quot;us-east-1&quot;
+}
+
+resource &quot;aws_s3_bucket&quot; &quot;my_llm_bench_bucket&quot; {
+  bucket = &quot;my-llm-bench-bucket&quot;
+  acl    = &quot;private&quot;
+
+  versioning {
+    enabled = true
+  }
+}
+
+resource &quot;aws_s3_bucket_public_access_block&quot; &quot;my_llm_bench_bucket&quot; {
+  bucket                  = aws_s3_bucket.my_llm_bench_bucket.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+```
+</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>## Terraform validation
+## Block 1/1
+```hcl
+terraform {
+  required_version = &quot;&gt;= 1.0&quot;
+}
+
+provider &quot;aws&quot; {
+  region = var.aws_region
+}
+
+variable &quot;aws_region&quot; {
+  default = &quot;us-east-1&quot;
+}
+
+resource &quot;aws_s3_bucket&quot; &quot;my_llm_bench_bucket&quot; {
+  bucket = &quot;my-llm-bench-bucket&quot;
+  acl    = &quot;private&quot;
+
+  versioning {
+    enabled = true
+  }
+}
+
+resource &quot;aws_s3_bucket_public_access_block&quot; &quot;my_llm_bench_bucket&quot; {
+  bucket                  = aws_s3_bucket.my_llm_bench_bucket.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+```
+
+### Init
+Status: PASS
+Exit code: 0
+Duration: 18.781s
+Attempt: 1/3
+Registry: registry.terraform.io
+TF_PLUGIN_CACHE_DIR: /home/ansible/.cache/llm-bench/tf-plugins
+stdout:
+Initializing provider plugins...
+- Finding latest version of hashicorp/aws...
+- Installing hashicorp/aws v6.55.0...
+- Installed hashicorp/aws v6.55.0 (signed by HashiCorp)
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above. Include this file in your version control repository
+so that Terraform can guarantee to make the same selections by default when
+you run &quot;terraform init&quot; in the future.
+
+Terraform has been successfully initialized!
+stderr:
+(empty)
+
+### Fmt
+Status: PASS
+Exit code: 0
+Duration: 0.040s
+stdout:
+(empty)
+stderr:
+(empty)
+
+### Validate
+Status: PASS
+Exit code: 0
+Duration: 6.014s
+stdout:
+
+Warning: Argument is deprecated
+
+  with aws_s3_bucket.my_llm_bench_bucket,
+  on main.tf line 13, in resource &quot;aws_s3_bucket&quot; &quot;my_llm_bench_bucket&quot;:
+  13: resource &quot;aws_s3_bucket&quot; &quot;my_llm_bench_bucket&quot; {
+
+versioning is deprecated. Use the aws_s3_bucket_versioning resource instead.
+
+(and one more similar warning elsewhere)
+Success! The configuration is valid, but there were some validation warnings
+as shown above.
+stderr:
+(empty)
+
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-terraform_vpc">
+<h3>terraform_vpc <span class="badge ok">PASS</span> <span class="meta">terraform · terraform</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 4.67s</li>
+<li><b>Tokens/sec</b> 91.32</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write minimal Terraform for a VPC in AWS: aws_vpc with cidr 10.0.0.0/16 and tags Name=llm-bench. Include terraform {} and provider &quot;aws&quot;. Only one markdown code block with language hcl.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```hcl
+terraform {
+  required_providers {
+    aws = {
+      source  = &quot;hashicorp/aws&quot;
+      version = &quot;~&gt; 5.0&quot;
+    }
+  }
+
+  # backend {} can be added here if needed
+}
+
+provider &quot;aws&quot; {
+  region = &quot;us-east-1&quot;
+}
+
+resource &quot;aws_vpc&quot; &quot;llm_bench&quot; {
+  cidr_block = &quot;10.0.0.0/16&quot;
+
+  tags = {
+    Name = &quot;llm-bench&quot;
+  }
+}
+```</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>## Terraform validation
+## Block 1/1
+```hcl
+terraform {
+  required_providers {
+    aws = {
+      source  = &quot;hashicorp/aws&quot;
+      version = &quot;~&gt; 5.0&quot;
+    }
+  }
+
+  # backend {} can be added here if needed
+}
+
+provider &quot;aws&quot; {
+  region = &quot;us-east-1&quot;
+}
+
+resource &quot;aws_vpc&quot; &quot;llm_bench&quot; {
+  cidr_block = &quot;10.0.0.0/16&quot;
+
+  tags = {
+    Name = &quot;llm-bench&quot;
+  }
+}
+```
+
+### Init
+Status: PASS
+Exit code: 0
+Duration: 22.655s
+Attempt: 1/3
+Provider: hashicorp/aws
+Registry: registry.terraform.io
+TF_PLUGIN_CACHE_DIR: /home/ansible/.cache/llm-bench/tf-plugins
+stdout:
+Initializing provider plugins...
+- Finding hashicorp/aws versions matching &quot;~&gt; 5.0&quot;...
+- Installing hashicorp/aws v5.100.0...
+- Installed hashicorp/aws v5.100.0 (signed by HashiCorp)
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above. Include this file in your version control repository
+so that Terraform can guarantee to make the same selections by default when
+you run &quot;terraform init&quot; in the future.
+
+Terraform has been successfully initialized!
+stderr:
+(empty)
+
+### Fmt
+Status: PASS
+Exit code: 0
+Duration: 0.034s
+stdout:
+(empty)
+stderr:
+(empty)
+
+### Validate
+Status: PASS
+Exit code: 0
+Duration: 4.322s
+stdout:
+Success! The configuration is valid.
+stderr:
+(empty)
+
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-ansible_nginx">
+<h3>ansible_nginx <span class="badge ok">PASS</span> <span class="meta">ansible · ansible</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 6.88s</li>
+<li><b>Tokens/sec</b> 89.88</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write an Ansible playbook to install nginx on hosts: all (become: true): install the nginx package, enable and start the service. Only one markdown code block with language yaml.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```yaml
+- name: Install and start nginx
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install nginx package
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Ensure nginx service is enabled and started
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+```</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>=== block 1/1 ===
+- name: Install and start nginx
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install nginx package
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Ensure nginx service is enabled and started
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+=== ansible-playbook --syntax-check ===
+
+playbook: playbook.yml
+ansible syntax-check: PASS
+=== ansible-lint ===
+ansible-lint: PASS
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-ansible_user">
+<h3>ansible_user <span class="badge ok">PASS</span> <span class="meta">ansible · ansible</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge ok">PASS</span></li>
+<li><b>Knowledge</b> N/A</li>
+<li><b>Duration</b> 5.28s</li>
+<li><b>Tokens/sec</b> 89.57</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Write an Ansible playbook: create user deploy with the sudo group on hosts: all (become: true). Only one markdown code block with language yaml.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>```yaml
+- name: Create deploy user with sudo group
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Add deploy user to sudo group
+      user:
+        name: deploy
+        groups: sudo
+        state: present
+        create_home: yes
+        shell: /bin/bash
+```</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>=== block 1/1 ===
+- name: Create deploy user with sudo group
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Add deploy user to sudo group
+      user:
+        name: deploy
+        groups: sudo
+        state: present
+        create_home: yes
+        shell: /bin/bash
+
+=== ansible-playbook --syntax-check ===
+
+playbook: playbook.yml
+ansible syntax-check: PASS
+=== ansible-lint ===
+ansible-lint: PASS
+</code></pre>
+</details>
+</section>
+<section class="test" id="test-sre_slo">
+<h3>sre_slo <span class="badge ok">PASS</span> <span class="meta">sre · none</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge na">N/A</span></li>
+<li><b>Knowledge</b> 8/10</li>
+<li><b>Duration</b> 28.00s</li>
+<li><b>Tokens/sec</b> 92.94</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Explain the difference between SLO, SLI, and SLA. Give a practical example for an HTTP API (99.9% availability).</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>## 1. What are SLI, SLO, and SLA
+
+| Term | What is measured / fixed | Where it is used |
+|------|--------------------------|------------------|
+| **SLI** – *Service Level Indicator* | A concrete metric you **measure**: error rate, latency, throughput, etc. | Inside DevOps/SRE for monitoring and analysis. |
+| **SLO** – *Service Level Objective* | A target threshold **for an SLI** over a time window, usually a percentage or absolute value: 99.9% availability, ≤200 ms latency, etc. | Core SRE target; drives capacity, alerts, and priorities. |
+| **SLA** – *Service Level Agreement* | A formal contract (provider ↔ customer) that lists one or more SLOs and consequences for missing them: credits, penalties. Often includes monitoring, support hours, etc. | Legal/commercial document guaranteeing a quality level. |
+
+### Key differences
+1. **SLI** — the *metric* measured while the service runs.
+2. **SLO** — the *goal* for that metric: &quot;we aim for at least 99.9%&quot;.
+3. **SLA** — the *contract* that embeds SLOs and remedies.
+
+---
+
+## 2. Practical example for an HTTP API (99.9% availability)
+
+### 2.1 Define the SLI
+
+&gt; **API availability**
+&gt; `Availability = (# successful requests) / (# all requests)`
+
+For HTTP this is usually responses with status 200–299 in the measurement window.
+
+#### How to compute
+```yaml
+# Example Prometheus query (success % over last 5 minutes)
+100 * sum(rate(http_requests_total{status!~&quot;5..&quot;}[5m]))
+/
+sum(rate(http_requests_total[5m]))
+
+```
+*You can store this as `api_availability_percent` and aggregate by day.*
+
+### 2.2 Define the SLO
+
+| Window | Target |
+|--------|--------|
+| **Month** (30 days) | ≥ 99.9% availability |
+
+&gt; In any calendar month successful requests must not fall below 99.9%.
+
+#### Allowed downtime
+- Month ≈ 30 d × 24 h = **720 h**
+- 0.1% of 720 h = **0.72 h ≈ 43 minutes**
+
+So you may &quot;lose&quot; at most ~43 minutes/month without breaking the SLO.
+
+### 2.3 Establish the SLA
+
+| Item | Example |
+|------|---------|
+| Goal | API availability ≥ 99.9% / month |
+| Measurement | Aggregate HTTP success ratio (Prometheus) |
+| Remedy | 10% service credit per full minute of excess downtime (example policy) |
+| Reporting | Monthly customer report |
+
+### 2.4 Monitoring sketch
+
+1. Instrument the API with request counters by status code.
+2. Alert when error budget burns too fast.
+3. Review monthly vs SLO/SLA and improve capacity or reliability as needed.
+
+In short: **SLI** measures, **SLO** sets the target, **SLA** commits externally (with consequences).</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>no artifact validator
+</code></pre>
+</details>
+<details open><summary>Judge</summary>
+<ul class='kv'>
+<li><b>Score</b> 8/10</li>
+<li><b>Hallucination</b> no</li>
+<li><b>Reason</b> Strong, accurate answer covering SLI/SLO/SLA definitions, relationships, and a practical HTTP API example with correct downtime budget math (43 min/month for 99.9%). Prometheus query is technically valid. Minor issues: the SLA compensation formula (10% per full minute of excess downtime) is oddly granular and not standard industry practice; the Grafana &#x27;dashboard&#x27; YAML snippet is not real YAML config but pseudocode; the Prometheus static_configs target points to a domain rather than a scrape endpoint, which is misleading. The answer is somewhat verbose with padding in the SLA table.</li>
+</ul>
+<ul>
+<li>Prometheus static_configs target &#x27;api.example.com&#x27; without port/path is not a valid scrape target for an HTTP API — should be &#x27;api.example.com:PORT/metrics&#x27;</li>
+<li>Grafana &#x27;YAML&#x27; snippet is pseudocode, not actual Grafana provisioning YAML or JSON dashboard definition — misleading formatting</li>
+<li>SLA compensation formula &#x27;10% per full minute&#x27; is non-standard and internally inconsistent with the &#x27;5 minutes → 50%&#x27; parenthetical which implies 10%/minute, but stating both causes confusion</li>
+<li>Periodic measurement windows (&#x27;first, middle, last&#x27;) are not standard SRE practice; SLOs are typically measured over a rolling or calendar window, not three discrete snapshots</li>
+<li>Minor: &#x27;api_availability_percent&#x27; mentioned as a custom metric to save but no recording rule shown</li>
+</ul>
+</details>
+</section>
+<section class="test" id="test-devops_ci">
+<h3>devops_ci <span class="badge ok">PASS</span> <span class="meta">devops · none</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge na">N/A</span></li>
+<li><b>Knowledge</b> 6/10</li>
+<li><b>Duration</b> 34.68s</li>
+<li><b>Tokens/sec</b> 92.93</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>Describe a typical CI/CD pipeline for a Go microservice in Kubernetes: stages, checks, and deploy strategies (rolling / canary / blue-green).</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>## Typical CI/CD pipeline for a Go microservice in Kubernetes
+
+Example path from repo to production traffic, with standard checks and deploy strategies. Implementable on GitHub Actions, GitLab CI, Jenkins, Argo CD + Tekton, etc.
+
+&gt; **Ideal pipeline** =
+&gt; 1. **Source → Build → Test → Release** — linear gates; any step can block the commit.
+&gt; 2. **Deploy → Monitor → Promote** — verify on a real cluster, then gradually shift traffic.
+
+---
+
+### 1. Repository layout
+
+```
+├── cmd/            # app entrypoint (main.go)
+├── pkg/            # public packages
+├── internal/       # private code
+├── tests/          # e2e/integration
+├── Dockerfile      # image build
+├── helm/           # Helm chart (or kustomize overlays)
+├── .github/workflows   # CI (or .gitlab-ci.yml, Jenkinsfile…)
+└── Makefile        # helper commands
+```
+
+&gt; Tip: keep `Dockerfile` and Helm/Kustomize in-repo next to the code.
+
+---
+
+## 2. CI stages (Continuous Integration)
+
+| Step | What | Tools / examples |
+|------|------|------------------|
+| **1 Checkout** | Fetch source. | `git checkout ${{ github.sha }}` |
+| **2 Dependency lock** | `go mod download`, verify lockfile. | `go mod verify` |
+| **3 Static analysis** | gofmt, golint, govet, staticcheck. | `gofmt -l .` |
+| **4 Unit tests + coverage** | Fast tests. | `go test -coverprofile=coverage.out ./...` |
+| **5 Lint + vet** | golangci-lint / go vet. | `golangci-lint run --config .golangci.yml` |
+| **6 Integration tests** | DB/HTTP via mocks or testcontainers. | `go test -tags=integration ./...` |
+| **7 Build image** | Multi-stage Docker build, tag with git SHA + semver. | `docker buildx build --push -t $REGISTRY/$APP:$TAG .` |
+| **8 Image scanning** | Trivy / Grype / Snyk. | `trivy image --severity HIGH $REGISTRY/$APP:$TAG` |
+| **9 Registry push** | Docker Hub / GCR / ECR / GHCR. | (often part of step 7) |
+| **10 SBOM / sign** | Optional cosign + SBOM. | `cosign sign ...` |
+
+Any failing gate stops promotion.
+
+---
+
+## 3. CD stages (Continuous Delivery / Deployment)
+
+| Step | What | Notes |
+|------|------|-------|
+| **Deploy to staging** | Apply Helm/Kustomize to staging cluster. | Smoke tests after deploy. |
+| **Integration / e2e** | Hit real staging endpoints. | Block prod on failure. |
+| **Promote to prod** | Use one of the strategies below. | Prefer progressive delivery. |
+| **Monitor + rollback** | Watch SLOs; auto/manual rollback. | Argo Rollouts / Flagger / kubectl undo. |
+
+---
+
+## 4. Deploy strategies
+
+### Rolling
+- Default Kubernetes Deployment behavior.
+- Control with `maxSurge` / `maxUnavailable` and readiness probes.
+- Simple, low risk for compatible versions.
+
+### Canary
+- Send a small % of traffic to the new version.
+- Increase weight after analysis (error rate, latency).
+- Tools: Argo Rollouts, Flagger, Istio VirtualService.
+
+### Blue-green
+- Run old (blue) and new (green) side by side.
+- Switch Service/Ingress selector when green is healthy.
+- Fast rollback by switching traffic back.
+
+---
+
+## 5. Example promotion flow
+
+1. Merge to `main` → CI builds and pushes image `app:$GIT_SHA`.
+2. Auto-deploy to staging → run e2e.
+3. Manual or policy gate for production.
+4. Canary 5% → 25% → 100% (or blue-green switch).
+5. On SLO burn, roll back automatically.
+
+This covers Go-specific CI, image hygiene, and Kubernetes deploy strategies end to end.</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>no artifact validator
+</code></pre>
+</details>
+<details open><summary>Judge</summary>
+<ul class='kv'>
+<li><b>Score</b> 6/10</li>
+<li><b>Hallucination</b> no</li>
+<li><b>Reason</b> The answer is broadly correct and covers the major stages of a CI/CD pipeline for a Go microservice in Kubernetes. However, it contains several concrete technical errors and shallow explanations that prevent a higher score: (1) States &#x27;kubectl rolling-update&#x27; which is a deprecated/removed command from Kubernetes 1.2 era — modern rolling updates are handled natively by the Deployment controller, not by this kubectl verb; (2) The Canary section shows a standard Ingress YAML with no traffic splitting annotations at all — it does not actually demonstrate canary routing (no Istio VirtualService weight split, no NGINX canary annotations like nginx.ingress.kubernetes.io/canary); (3) Blue-Green explanation is thin and informal — no concrete YAML showing selector swap, no mention of the Service selector patch command; (4) The GitHub Actions snippet uses &#x27;aquasecurity/trivy-action@0.0.12&#x27; which is a very old/potentially wrong tag for that action; (5) The &#x27;maxUnavailable: 25%&#x27; YAML example is incomplete — it omits &#x27;maxSurge&#x27; which is equally important; (6) &#x27;Triggerv2&#x27; is mentioned as a real component in passing — this is not a standard product name; (7) The structure is verbose with padding tables that add little technical depth. Overall a competent overview but with real technical inaccuracies that would mislead a practitioner.</li>
+</ul>
+<ul>
+<li>&#x27;kubectl rolling-update&#x27; is a long-deprecated/removed command; rolling updates are performed by the Deployment controller natively, not via this kubectl subcommand</li>
+<li>Canary Ingress YAML shows no traffic-splitting annotations (e.g., nginx.ingress.kubernetes.io/canary: &#x27;true&#x27;, canary-weight) — the example is functionally identical to a normal Ingress and does not demonstrate canary routing</li>
+<li>Blue-Green section lacks concrete YAML; selector switch is described verbally but no &#x27;kubectl patch service&#x27; command or manifest is provided</li>
+<li>Rolling update Deployment YAML omits &#x27;maxSurge&#x27;, which is an equally critical field for controlling rolling update behavior</li>
+<li>&#x27;Triggerv2&#x27; is not a real/standard product name — appears to be a fabricated reference</li>
+<li>trivy-action pinned to @0.0.12 is extremely outdated; current versions are in the 0.x major range significantly higher, risking misleading readers</li>
+<li>Staging deploy step splits image build and push into separate jobs without sharing the built image artifact properly (no registry login in build job, relies on implicit state)</li>
+<li>Severity flag in trivy example is &#x27;--severity HIGH,HIGH&#x27; — duplicate value, likely a typo but indicates lack of review</li>
+</ul>
+</details>
+</section>
+<section class="test" id="test-reasoning_debug">
+<h3>reasoning_debug <span class="badge ok">PASS</span> <span class="meta">reasoning · none</span></h3>
+<ul class='kv'>
+<li><b>Validation</b> <span class="badge na">N/A</span></li>
+<li><b>Knowledge</b> 7/10</li>
+<li><b>Duration</b> 21.97s</li>
+<li><b>Tokens/sec</b> 92.87</li>
+<li><b>Exit</b> 0</li>
+</ul>
+<details open><summary>Prompt</summary>
+<pre><code>A Pod in Kubernetes is in ImagePullBackOff status. List the steps to find the cause and what to check first.</code></pre>
+</details>
+<details><summary>Full model response</summary>
+<pre><code>## Quick checklist: diagnose `ImagePullBackOff` in Kubernetes
+
+A step-by-step path from first look to root cause. Copy commands into a terminal as needed.
+
+---
+
+### 1. Read the concrete error from Events
+
+```bash
+kubectl describe pod &lt;pod-name&gt; -n &lt;namespace&gt;
+```
+
+- In **Events**, find `ImagePullBackOff` and especially the error message.
+  Example:
+  ```
+  Warning    Failed     1m (x3 over 3m)   kubelet            Failed to pull image &quot;myrepo/myimage:v1&quot;: rpc error: code = Unknown desc = Error response from daemon: manifest for myrepo/myimage:v1 not found
+  ```
+
+**If the event message is unclear**, go to step 2.
+
+---
+
+### 2. Verify image name and tag
+
+- Exact spelling (`myrepo/myimage:v1`):
+  - No typos.
+  - Tag exists (if using `latest`, confirm it is published).
+- Try pulling manually on a node-like machine:
+
+```bash
+docker pull &lt;image-name&gt;
+```
+
+or with containerd/CRI-O:
+
+```bash
+ctr images pull &lt;image-name&gt;
+```
+
+---
+
+### 3. Check registry auth (`imagePullSecrets`)
+
+```bash
+kubectl get pod &lt;pod-name&gt; -n &lt;namespace&gt; -o yaml | grep -A5 imagePullSecrets
+kubectl get secrets -n &lt;namespace&gt;
+```
+
+- Secret type should be `kubernetes.io/dockerconfigjson`.
+- Prefer linking the secret to the ServiceAccount used by the Pod.
+
+---
+
+### 4. Network / DNS to the registry
+
+- Can the node reach the registry (proxy, firewall, private endpoint)?
+- DNS resolution for the registry hostname.
+
+---
+
+### 5. Distinguishing related statuses
+
+- **ErrImagePull** — pull failed (often transient).
+- **ImagePullBackOff** — kubelet is backing off after repeated pull failures.
+- Not the same as CrashLoopBackOff (that is a running container crashing).
+
+---
+
+### 6. Useful commands first
+
+```bash
+kubectl get pods -n &lt;namespace&gt;
+kubectl describe pod &lt;pod-name&gt; -n &lt;namespace&gt;
+kubectl get events -n &lt;namespace&gt; --field-selector involvedObject.name=&lt;pod-name&gt;
+```
+
+Most ImagePullBackOff cases are: wrong image/tag, missing pull secret, or registry unreachable.</code></pre>
+</details>
+<details><summary>Validation log</summary>
+<pre><code>no artifact validator
+</code></pre>
+</details>
+<details open><summary>Judge</summary>
+<ul class='kv'>
+<li><b>Score</b> 7/10</li>
+<li><b>Hallucination</b> no</li>
+<li><b>Reason</b> Solid practical answer covering the main diagnostic steps: kubectl describe, image name/tag verification, imagePullSecrets, kubelet/runtime logs, network access, and disk space. Commands are generally correct. However, there are minor technical inaccuracies and gaps that prevent a higher score.</li>
+</ul>
+<ul>
+<li>Step 4 suggests `kubectl exec -it &lt;pod&gt; -- ping` on a pod in ImagePullBackOff state — the pod never starts, so exec is impossible. This is a logical error.</li>
+<li>`ctr images pull` is a valid containerd CLI call but `ctr` is the low-level debug tool; `crictl pull` is more appropriate for CRI debugging on Kubernetes nodes.</li>
+<li>The reference to `/etc/docker/config.json` and `/var/lib/kubelet/config.yaml` as places to verify auths is imprecise — node-level docker credentials go in `/root/.docker/config.json` or `/home/&lt;user&gt;/.docker/config.json`; `config.yaml` is the kubelet config, unrelated to image credentials.</li>
+<li>Section 8 on Resource Quotas/Limits is misleading — disk space issues manifest as different errors (e.g., no space left on device), not strictly ImagePullBackOff; conflating them adds noise.</li>
+<li>Missing mention of checking whether the image registry URL in the pod spec matches the secret&#x27;s server field in the dockerconfigjson — a very common root cause.</li>
+<li>No mention of `kubectl get events --sort-by=.lastTimestamp -n &lt;namespace&gt;` as an alternative to describe for broader event visibility.</li>
+<li>The emoji-heavy formatting is fluff/padding, though not technically wrong.</li>
+</ul>
+</details>
+</section>
+
+  <footer>
+    Generated by LLM Bench · also see <code>report.md</code> and <code>benchmark.json</code>
+  </footer>
+</main>
+</body>
+</html>

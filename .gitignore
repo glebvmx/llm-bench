@@ -1,0 +1,61 @@
+# Benchmark outputs (full runs). Sample HTML lives under examples/
+results/
+!examples/
+
+# Scratch / caches
+tmp/
+cache/
+.cache/
+*.tfplugins/
+.terraform/
+.terraform.lock.hcl
+**/terraform.d/
+**/.terraform/
+
+# Terraform plugin cache (default ~/.cache/llm-bench/tf-plugins)
+tf-plugins/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Editors / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.cursor/
+
+# Secrets / age private key — never commit these (encrypted or not)
+secrets/*.env
+!secrets/*.env.example
+.sops.yaml
+!.sops.yaml.example
+.env
+.env.*
+!.env.example
+*.env.plain
+age.key
+keys.txt
+*.agekey
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

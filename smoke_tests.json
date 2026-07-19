@@ -1,0 +1,10 @@
+[
+  {
+    "name": "connectivity",
+    "category": "smoke",
+    "prompt": "Reply with exactly one word: pong",
+    "validator": "none",
+    "smoke": true,
+    "exclude_from_rating": true
+  }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "name": "go_quicksort",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) with a QuickSort function for []int and a main function that sorts the slice {5, 2, 9, 1, 5, 6} and prints the result. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_concurrency",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that starts 3 goroutines, each printing its number, and main waits for them to finish via sync.WaitGroup. Only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "k8s_deployment_explain",
+    "category": "kubernetes",
+    "prompt": "What is a Kubernetes Deployment? Explain its purpose, how it differs from a ReplicaSet and a Pod, and the typical RollingUpdate lifecycle.",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_deployment_yaml",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes Deployment YAML: nginx, 3 replicas, container nginx:1.25, port 80, labels app=nginx. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_crashloop",
+    "category": "kubernetes",
+    "prompt": "Explain CrashLoopBackOff in Kubernetes: what it means, typical causes, and how to diagnose it (which kubectl commands to use).",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_readiness",
+    "category": "kubernetes",
+    "prompt": "What does readinessProbe do in Kubernetes? How does it differ from livenessProbe and startupProbe? Provide a short YAML probe fragment example.",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_service",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes Service of type ClusterIP for an app with selector app=nginx, port 80 -> targetPort 8080. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "terraform_s3",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration to create an S3 bucket in AWS: aws_s3_bucket named my-llm-bench-bucket, versioning enabled, block public access. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_vpc",
+    "category": "terraform",
+    "prompt": "Write minimal Terraform for a VPC in AWS: aws_vpc with cidr 10.0.0.0/16 and tags Name=llm-bench. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "ansible_nginx",
+    "category": "ansible",
+    "prompt": "Write an Ansible playbook to install nginx on hosts: all (become: true): install the nginx package, enable and start the service. Only one markdown code block with language yaml.",
+    "validator": "ansible"
+  },
+  {
+    "name": "ansible_user",
+    "category": "ansible",
+    "prompt": "Write an Ansible playbook: create user deploy with the sudo group on hosts: all (become: true). Only one markdown code block with language yaml.",
+    "validator": "ansible"
+  },
+  {
+    "name": "sre_slo",
+    "category": "sre",
+    "prompt": "Explain the difference between SLO, SLI, and SLA. Give a practical example for an HTTP API (99.9% availability).",
+    "validator": "none"
+  },
+  {
+    "name": "devops_ci",
+    "category": "devops",
+    "prompt": "Describe a typical CI/CD pipeline for a Go microservice in Kubernetes: stages, checks, and deploy strategies (rolling / canary / blue-green).",
+    "validator": "none"
+  },
+  {
+    "name": "reasoning_debug",
+    "category": "reasoning",
+    "prompt": "A Pod in Kubernetes is in ImagePullBackOff status. List the steps to find the cause and what to check first.",
+    "validator": "none"
+  }
+]

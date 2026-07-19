@@ -1,0 +1,6 @@
+# Copy to .sops.yaml and replace with your age public key:
+#   cp .sops.yaml.example .sops.yaml
+#   age-keygen -o ~/age.key   # public key is the age1... line
+creation_rules:
+  - path_regex: secrets/.*\.env$
+    age: age1REPLACE_WITH_YOUR_PUBLIC_KEY
