@@ -194,7 +194,13 @@ Common pattern: DUT on `ollama` / `vllm` / `lmstudio` / `openrouter`, judge on
 Common env vars: `OLLAMA_HOST`, `LLM_BENCH_BASE_URL`, `LLM_BENCH_API_KEY`,
 `LLM_BENCH_TIMEOUT`, `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`,
 `LLM_BENCH_JUDGE_BASE_URL`, `LLM_BENCH_JUDGE_API_KEY`,
-`LLM_BENCH_PERF_REF` (default `75`), `TF_PLUGIN_CACHE_DIR`.
+`LLM_BENCH_PERF_REF` (default `75`), `TF_PLUGIN_CACHE_DIR`,
+`LLM_BENCH_MAX_TOKENS`, `LLM_BENCH_JUDGE_MAX_TOKENS`.
+
+`LLM_BENCH_MAX_TOKENS` / `LLM_BENCH_JUDGE_MAX_TOKENS` cap the requested output
+length. Without them OpenRouter reserves the model default (65536 tokens for
+`claude-sonnet-4.6`), which a small credit limit cannot cover and the request
+fails with HTTP 402.
 
 API key for OpenRouter: export `LLM_BENCH_API_KEY` in the shell that runs the
 benchmark. Keep it out of the repository and out of committed files.

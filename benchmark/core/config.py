@@ -22,6 +22,13 @@ def _env_float(name: str, default: float) -> float:
     return float(raw)
 
 
+def _env_int_optional(name: str) -> int | None:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return None
+    return int(raw)
+
+
 def _env_bool(name: str, default: bool) -> bool:
     raw = os.environ.get(name)
     if raw is None or raw.strip() == "":
@@ -47,6 +54,8 @@ class Config:
     workers: int = 1
 
     think: bool = False
+    max_tokens: int | None = None
+    judge_max_tokens: int | None = None
     perf_ref_tokens_per_sec: float = 75.0
 
     judge_model: str | None = None
@@ -77,6 +86,12 @@ class Config:
         if "LLM_BENCH_PERF_REF" in os.environ:
             self.perf_ref_tokens_per_sec = _env_float(
                 "LLM_BENCH_PERF_REF", self.perf_ref_tokens_per_sec
+            )
+        if self.max_tokens is None:
+            self.max_tokens = _env_int_optional("LLM_BENCH_MAX_TOKENS")
+        if self.judge_max_tokens is None:
+            self.judge_max_tokens = (
+                _env_int_optional("LLM_BENCH_JUDGE_MAX_TOKENS") or self.max_tokens
             )
         if "LLM_BENCH_THINK" in os.environ:
             self.think = _env_bool("LLM_BENCH_THINK", self.think)

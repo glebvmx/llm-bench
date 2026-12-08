@@ -27,6 +27,7 @@ class OpenAICompatBackend:
         timeout: float | None = None,
         retries: int = 2,
         backoff_sec: float = 1.5,
+        max_tokens: int | None = None,
     ) -> None:
         self.name = name
         raw = (base_url or DEFAULT_URLS.get(name, DEFAULT_URLS["openai"])).rstrip("/")
@@ -37,6 +38,7 @@ class OpenAICompatBackend:
         self.timeout = timeout
         self.retries = retries
         self.backoff_sec = backoff_sec
+        self.max_tokens = max_tokens
 
     def healthcheck(self) -> bool:
         try:
@@ -59,6 +61,8 @@ class OpenAICompatBackend:
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
         }
+        if self.max_tokens:
+            payload["max_tokens"] = self.max_tokens
 
         def _call() -> dict[str, Any]:
             return http_json(

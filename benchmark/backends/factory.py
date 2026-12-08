@@ -19,6 +19,7 @@ def _make_backend(
     retries: int,
     backoff_sec: float,
     think: bool = False,
+    max_tokens: int | None = None,
 ) -> Backend:
     key = (name or "ollama").lower().strip()
     common = dict(timeout=timeout, retries=retries, backoff_sec=backoff_sec)
@@ -29,6 +30,7 @@ def _make_backend(
             name=key,
             base_url=base_url,
             api_key=api_key,
+            max_tokens=max_tokens,
             **common,
         )
     raise ValueError(f"Unknown backend: {name}")

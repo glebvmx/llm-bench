@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Suite expanded from 14 to 70 tests: 43 objective (go / kubernetes / terraform validators)
   and 27 knowledge tests scored by the judge
 - `make benchmark-all` runs the suite for every configured OpenRouter model
+- `LLM_BENCH_MAX_TOKENS` / `LLM_BENCH_JUDGE_MAX_TOKENS` cap the requested output length,
+  so a small OpenRouter credit limit no longer fails with HTTP 402
 
 ### Changed
 

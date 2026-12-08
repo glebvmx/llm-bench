@@ -97,6 +97,8 @@ jobs:
           TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugins
           LLM_BENCH_TIMEOUT: "600"
           LLM_BENCH_WORKERS: "1"
+          LLM_BENCH_MAX_TOKENS: "4096"
+          LLM_BENCH_JUDGE_MAX_TOKENS: "4096"
         run: |
           ./llm-bench test "${{ matrix.model }}" \
             --backend openrouter \
