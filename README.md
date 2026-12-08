@@ -1,6 +1,6 @@
 # LLM Bench
 
-Benchmark for evaluating **local LLMs** on real **DevOps / SRE** tasks.
+Reproducible LLM evaluation for DevOps and SRE tasks. Run the same suite against API-hosted models through OpenRouter or local models through Ollama.
 
 Not toy coding puzzles — models must produce artifacts that pass real toolchains:
 Terraform, Kubernetes, Ansible, and Go — plus an independent LLM judge for
