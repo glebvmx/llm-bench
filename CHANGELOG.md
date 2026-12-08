@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Benchmark workflow (`.github/workflows/benchmark.yml`): manual dispatch plus a daily
-  schedule, running the full suite for every OpenRouter-hosted model with a cross-family judge
+- Benchmark workflow (`.github/workflows/benchmark.yml`): manual dispatch only, running the full
+  suite for every OpenRouter-hosted model with a cross-family judge. There is no scheduled run, so the
+  OpenRouter credit is only spent when a run is started by hand
 - Suite expanded from 14 to 70 tests: 43 objective (go / kubernetes / terraform validators)
   and 27 knowledge tests scored by the judge
 - `make benchmark-all` runs the suite for every configured OpenRouter model

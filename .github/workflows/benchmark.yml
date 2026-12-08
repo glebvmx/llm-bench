@@ -11,8 +11,6 @@ on:
         description: "Judge model (cross-family)"
         required: false
         default: "anthropic/claude-sonnet-4.6"
-  schedule:
-    - cron: "0 3 * * *"
 
 concurrency:
   group: benchmark
