@@ -1,13 +1,12 @@
 # Release Checklist
 
-Use this list before tagging a public release (e.g. `v2.2.0`).
+Use this list before tagging a public release (e.g. `v1.0.0`).
 
 ## Quality
 
 - [ ] `make test` passes
 - [ ] `make lint` passes (formatting + ruff when available)
 - [ ] Validator unit / integration tests green (`tests/`)
-- [ ] Offline smoke green: `./llm-bench smoke` or `./scripts/smoke_test.sh`
 - [ ] Full benchmark is reproducible on a clean machine with `./install_deps.sh`
 
 ## Docs & samples
@@ -40,6 +39,6 @@ Use this list before tagging a public release (e.g. `v2.2.0`).
 ## Optional publish notes
 
 - [ ] Compare board uses only `comparable: true` runs
-- [ ] Published scores document the judge model **and** backend (prefer OpenRouter / frontier; note if a local judge was used and why it was trusted)
+- [ ] Published scores document the judge model **and** backend (prefer teamorouter / frontier; note if a self-hosted judge was used and why it was trusted)
 - [ ] Perf reference (`LLM_BENCH_PERF_REF`) documented if non-default
-- [ ] README Quick Start still shows OpenRouter judge as the recommended path
+- [ ] README Quick Start still shows the teamorouter judge as the recommended path

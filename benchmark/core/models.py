@@ -12,8 +12,6 @@ class TestCase:
     category: str
     prompt: str
     validator: str = "none"
-    smoke: bool = False
-    exclude_from_rating: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TestCase:
@@ -22,10 +20,6 @@ class TestCase:
             category=str(data.get("category", "misc")),
             prompt=str(data["prompt"]),
             validator=str(data.get("validator", "none") or "none"),
-            smoke=bool(data.get("smoke", False)),
-            exclude_from_rating=bool(
-                data.get("exclude_from_rating", data.get("smoke", False))
-            ),
         )
 
 
@@ -82,8 +76,6 @@ class TestResult:
     validate: str = "N/A"
     result: str = "FAIL"
     exit_code: int = 1
-    smoke: bool = False
-    exclude_from_rating: bool = False
     warnings: list[str] = field(default_factory=list)
     validation_log: str = ""
     judge: JudgeVerdict | None = None
@@ -108,8 +100,6 @@ class TestResult:
             "validate": self.validate,
             "result": self.result,
             "exit_code": self.exit_code,
-            "smoke": self.smoke,
-            "exclude_from_rating": self.exclude_from_rating,
             "warnings": list(self.warnings),
             "validation_log": self.validation_log,
             "tokens_per_sec": self.tokens_per_sec,
@@ -151,7 +141,7 @@ class BenchmarkResult:
     scoring_mode: str
     tests: list[TestResult]
     judge_model: str | None = None
-    backend: str = "ollama"
+    backend: str = "openrouter"
     validator_coverage: dict[str, str] = field(default_factory=dict)
     comparable: bool = True
     notes: list[str] = field(default_factory=list)

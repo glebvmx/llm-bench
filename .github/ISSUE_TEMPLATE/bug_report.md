@@ -15,7 +15,7 @@ A clear description of the bug.
 - OS:
 - Python version:
 - llm-bench version / commit:
-- Backend (ollama / openai / …):
+- Backend (openrouter / teamorouter / openai / …):
 - Model under test:
 - Judge model (if any):
 

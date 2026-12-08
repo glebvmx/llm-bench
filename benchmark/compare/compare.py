@@ -7,20 +7,10 @@ from pathlib import Path
 from typing import Any
 
 
-def _is_rated_dict(t: dict[str, Any]) -> bool:
-    if t.get("exclude_from_rating") or t.get("smoke"):
-        return False
-    if t.get("category") == "smoke":
-        return False
-    return True
-
-
 def _load(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if "tests" not in data:
         raise ValueError(f"{path} is not a benchmark.json (missing tests)")
-    # Drop smoke tests so runs stay comparable
-    data["tests"] = [t for t in data["tests"] if _is_rated_dict(t)]
     return data
 
 

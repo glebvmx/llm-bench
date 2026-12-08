@@ -8,7 +8,6 @@ from benchmark.core.models import BenchmarkResult, TestResult
 from benchmark.core.scoring import (
     ARTIFACT_VALIDATORS,
     is_knowledge_test,
-    is_rated,
     performance_stats,
 )
 from benchmark.validators.extract import blocks_or_whole
@@ -220,7 +219,7 @@ def _test_section(t: TestResult) -> list[str]:
 
 
 def write_report_md(path: Path, result: BenchmarkResult) -> None:
-    rated = [t for t in result.tests if is_rated(t)]
+    rated = result.tests
 
     lines: list[str] = []
     lines.append("# LLM Bench Report")

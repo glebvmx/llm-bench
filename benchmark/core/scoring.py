@@ -12,18 +12,9 @@ from benchmark.core.models import (
 ARTIFACT_VALIDATORS = frozenset({"go", "terraform", "kubernetes"})
 
 
-def is_rated(t: TestResult) -> bool:
-    """True if the test contributes to Final / Knowledge / Validation / Perf."""
-    if t.exclude_from_rating or t.smoke:
-        return False
-    if t.category == "smoke":
-        return False
-    return True
-
-
 def is_knowledge_test(t: TestResult) -> bool:
     """True for text tasks with no objective tool — the only tests judged."""
-    return is_rated(t) and t.validator in {"none", ""}
+    return t.validator in {"none", ""}
 
 
 def _round2(x: float) -> float:
@@ -38,8 +29,6 @@ def compute_compile_rate(tests: list[TestResult]) -> dict[str, CompileRateEntry]
         "kubernetes": [],
     }
     for t in tests:
-        if not is_rated(t):
-            continue
         if t.validator not in buckets:
             continue
         status = t.compile if t.validator == "go" else t.validate
@@ -58,7 +47,7 @@ def compute_compile_rate(tests: list[TestResult]) -> dict[str, CompileRateEntry]
 
 
 def validation_score(tests: list[TestResult]) -> float | None:
-    rated = [t for t in tests if is_rated(t) and t.validator in ARTIFACT_VALIDATORS]
+    rated = [t for t in tests if t.validator in ARTIFACT_VALIDATORS]
     counted: list[str] = []
     for t in rated:
         status = t.compile if t.validator == "go" else t.validate
@@ -89,12 +78,10 @@ def performance_score(tests: list[TestResult], ref_tps: float) -> float | None:
     rates = [
         t.tokens_per_sec
         for t in tests
-        if is_rated(t) and t.tokens_per_sec is not None and t.tokens_per_sec > 0
+        if t.tokens_per_sec is not None and t.tokens_per_sec > 0
     ]
     if not rates:
-        latencies = [
-            t.duration_sec for t in tests if is_rated(t) and t.duration_sec > 0
-        ]
+        latencies = [t.duration_sec for t in tests if t.duration_sec > 0]
         if not latencies:
             return None
         avg = sum(latencies) / len(latencies)
@@ -142,7 +129,7 @@ def final_score(
 
 
 def average_latency(tests: list[TestResult]) -> float:
-    rated = [t.duration_sec for t in tests if is_rated(t)]
+    rated = [t.duration_sec for t in tests]
     if not rated:
         return 0.0
     return _round2(sum(rated) / len(rated))
@@ -150,7 +137,7 @@ def average_latency(tests: list[TestResult]) -> float:
 
 def performance_stats(tests: list[TestResult]) -> dict[str, object]:
     """Objective performance breakdown for reports and console output."""
-    rated = [t for t in tests if is_rated(t) and t.duration_sec > 0]
+    rated = [t for t in tests if t.duration_sec > 0]
     if not rated:
         return {}
     tps = [t.tokens_per_sec for t in rated if t.tokens_per_sec and t.tokens_per_sec > 0]
@@ -168,7 +155,7 @@ def validator_coverage(tests: list[TestResult]) -> dict[str, str]:
     """Map validator → dominant status among rated tests (for report honesty)."""
     cov: dict[str, list[str]] = {}
     for t in tests:
-        if not is_rated(t) or t.validator not in ARTIFACT_VALIDATORS:
+        if t.validator not in ARTIFACT_VALIDATORS:
             continue
         status = t.compile if t.validator == "go" else t.validate
         cov.setdefault(t.validator, []).append(status)
@@ -193,8 +180,7 @@ def build_benchmark_result(
     judge_model: str | None,
     backend: str,
 ) -> BenchmarkResult:
-    # Rated tests only — smoke probes never reach the artifacts
-    rated_tests = [t for t in tests if is_rated(t)]
+    rated_tests = tests
     v = validation_score(rated_tests)
     k = None if config.no_judge else knowledge_score(rated_tests)
     p = performance_score(rated_tests, config.perf_ref_tokens_per_sec)

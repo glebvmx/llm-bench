@@ -25,15 +25,11 @@ Optional: `pip install -e .` so `llm-bench` is on your `PATH`.
    - `prompt` — clear task for the model
 3. Artifact tests (`go` / `terraform` / `kubernetes`) must ask for a single fenced code block the validator can extract.
 4. Text / knowledge tests use `"validator": "none"` and are scored by the LLM judge only.
-5. Do **not** reintroduce excluded names (`hello`, `kindzadza`, `connectivity`) into rated scores.
-6. Run offline smoke and unit tests:
+5. Run the unit tests:
 
 ```bash
 make test
-./llm-bench smoke
 ```
-
-Connectivity probes belong in [`smoke_tests.json`](smoke_tests.json), not in the scored suite.
 
 ## How to add a validator
 
@@ -52,8 +48,8 @@ Backends live in `benchmark/backends/`:
 
 | Backend | Notes |
 |---------|--------|
-| `ollama` | Default local OpenAI-style generate API |
-| `openai` / `vllm` / `lmstudio` / `openrouter` / `teamorouter` | OpenAI-compatible chat completions |
+| `openrouter` / `teamorouter` | Hosted OpenAI-compatible chat completions |
+| `openai` / `vllm` / `lmstudio` | Self-hosted OpenAI-compatible chat completions |
 
 To support a new OpenAI-compatible endpoint, usually you only need:
 
@@ -65,12 +61,12 @@ For judge-only remote backends (recommended for comparable Knowledge scores):
 
 ```bash
 export TEAMOROUTER_API_KEY=sk-teamo-...
-./llm-bench test LOCAL_MODEL \
+./llm-bench test MODEL \
   --judge claude-opus-5-5 \
   --judge-backend teamorouter
 ```
 
-A local judge is fine only if the model is strong and you trust its rubrics;
+A self-hosted judge is fine only if the model is strong and you trust its rubrics;
 small coding models should not be used as judges. Document any new env vars in
 the README and [docs/CLI.md](docs/CLI.md).
 

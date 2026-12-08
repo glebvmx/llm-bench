@@ -56,7 +56,3 @@ jobs:
       - name: Unit tests
         run: pytest tests/ -q -k 'not Live' -W ignore::pytest.PytestCollectionWarning
 
-      - name: Validator smoke (offline)
-        run: python -m benchmark smoke
-        env:
-          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugins

@@ -39,18 +39,13 @@ venv/
 *~
 .cursor/
 
-# Secrets / age private key — never commit these (encrypted or not)
+# Secrets — never commit these
 secrets/*.env
 !secrets/*.env.example
-.sops.yaml
-!.sops.yaml.example
 .env
 .env.*
 !.env.example
 *.env.plain
-age.key
-keys.txt
-*.agekey
 
 # OS junk
 .DS_Store

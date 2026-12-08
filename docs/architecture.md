@@ -1,6 +1,6 @@
 # Architecture
 
-LLM Bench evaluates local (or compatible) LLMs on real DevOps / SRE tasks with
+LLM Bench evaluates LLMs on real DevOps / SRE tasks with
 an **objective-first** pipeline. Tools decide artifact correctness; an LLM judge
 is used only when no objective validator exists.
 
@@ -9,7 +9,7 @@ is used only when no objective validator exists.
 ```
 Prompt
   ↓
-Model (backend: Ollama / OpenAI-compatible / …)
+Model (backend: OpenRouter / teamorouter / OpenAI-compatible / …)
   ↓
 Artifact extractor (markdown fences → code / YAML / HCL)
   ↓
@@ -25,8 +25,7 @@ HTML / Markdown / JSON report
 ### Prompt
 
 Suite definitions live in [`tests.json`](../tests.json). Each test has a
-category, validator name, and prompt. Connectivity probes use
-[`smoke_tests.json`](../smoke_tests.json) and never affect Final score.
+category, validator name, and prompt.
 
 ### Extraction
 
@@ -53,13 +52,13 @@ does not invent PASS or N/A for absent tools.
 [`benchmark/judge/`](../benchmark/judge/) scores **text-only** tasks. Artifact
 validators never call the judge.
 
-**Recommended setup:** keep the device-under-test on a local backend (Ollama,
-vLLM, …) and send the judge through **OpenRouter** (or another frontier API)
-with `--judge-backend openrouter` and a strong cross-family model such as
-`anthropic/claude-sonnet-4.6`. That matches the published sample reports.
+**Recommended setup:** keep the device-under-test on OpenRouter (or vLLM /
+LM Studio) and send the judge through **teamorouter** with
+`--judge-backend teamorouter` and a strong cross-family model such as
+`claude-opus-5-5`. That matches the published sample reports.
 
-**Local judges:** possible on the same backend as the DUT, but only when the
-judge model is powerful enough and you trust its scoring discipline. Small or
+**Self-hosted judges:** possible on the same backend as the DUT, but only when
+the judge model is powerful enough and you trust its scoring discipline. Small or
 narrow coding models are a poor fit — they under/over-rate rubrics and pollute
 comparable Knowledge scores. Same-family judges are blocked unless
 `--allow-same-family-judge`.
@@ -86,8 +85,6 @@ Additional rules:
 - Runs with >40% perfect tens marked `comparable: false`
 - Compile rate (Go / Terraform / Kubernetes) reported separately
 
-Historical audit notes: [SCORING_AUDIT.md](SCORING_AUDIT.md).
-
 ### HTML generation
 
 [`benchmark/report/html.py`](../benchmark/report/html.py) writes `report.html`
@@ -98,7 +95,7 @@ next to `report.md` and `benchmark.json` under `results/<model>/`.
 ```
 benchmark/
   core/        config, models, runner, scoring, toolchain
-  backends/    ollama, openai-compatible
+  backends/    openai-compatible (openrouter, teamorouter, vllm, lmstudio, openai)
   validators/  go, terraform, kubernetes, extract
   judge/       prompts + verdict client
   report/      json, markdown, html, console
@@ -110,7 +107,6 @@ benchmark/
 ## Entry points
 
 - `./llm-bench` → [`benchmark/__main__.py`](../benchmark/__main__.py)
-- Offline validator smoke: `./llm-bench smoke`
 - Compare: `./llm-bench compare A.json B.json`
 
 See [CLI.md](CLI.md) for flags and environment variables.

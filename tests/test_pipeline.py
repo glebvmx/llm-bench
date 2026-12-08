@@ -458,47 +458,29 @@ class ScoringTests(unittest.TestCase):
                 judge=JudgeVerdict(score=7, hallucination=False, reason="ok"),
                 tokens_per_sec=30.0,
             ),
-            TestResult(
-                name="hello",
-                category="reasoning",
-                validator="none",
-                prompt="p",
-                response="r",
-                duration_sec=1.0,
-                chars=1,
-                result="PASS",
-                exit_code=0,
-                smoke=True,
-                exclude_from_rating=True,
-                judge=JudgeVerdict(
-                    score=10, hallucination=False, reason="legacy smoke"
-                ),
-                tokens_per_sec=99.0,
-            ),
         ]
 
-    def test_smoke_excluded(self) -> None:
-        from benchmark.core.scoring import build_benchmark_result
+    def test_artifact_judge_verdicts_ignored(self) -> None:
         from benchmark.core.config import Config
+        from benchmark.core.scoring import build_benchmark_result
 
         tests = self._tests()
         k = knowledge_score(tests)
         # Knowledge = only validator==none tests: sre1 (7) → 70
-        # go1/go2 judge verdicts ignored; hello is smoke-flagged
+        # go1/go2 judge verdicts are ignored
         self.assertEqual(k, 70.0)
         v = validation_score(tests)
         self.assertEqual(v, 50.0)
         bench = build_benchmark_result(
             model="m",
-            version="2.2.0",
+            version="1.0.0",
             date="now",
             tests=tests,
             config=Config(),
             judge_model="j",
-            backend="ollama",
+            backend="openrouter",
         )
         names = {t.name for t in bench.tests}
-        self.assertNotIn("hello", names)
         self.assertEqual(names, {"go1", "go2", "sre1"})
 
     def test_knowledge_floor_zero(self) -> None:
@@ -689,12 +671,12 @@ class ObjectiveScoringTests(unittest.TestCase):
     def test_final_score_without_code_judges(self) -> None:
         bench = build_benchmark_result(
             model="m",
-            version="2.2.0",
+            version="1.0.0",
             date="now",
             tests=self._mixed(),
             config=Config(),
             judge_model="j",
-            backend="ollama",
+            backend="openrouter",
         )
         self.assertEqual(bench.scoring_mode, "full")
         self.assertEqual(bench.validation_score, 100.0)
@@ -717,12 +699,12 @@ class ObjectiveScoringTests(unittest.TestCase):
         tests[0].validation_log = "=== go build ===\nline1\nline2\n" + "x" * 500
         bench = build_benchmark_result(
             model="m",
-            version="2.2.0",
+            version="1.0.0",
             date="now",
             tests=tests,
             config=Config(),
             judge_model="j",
-            backend="ollama",
+            backend="openrouter",
         )
         with tempfile.TemporaryDirectory() as tmp:
             md = Path(tmp) / "report.md"
@@ -961,12 +943,12 @@ class ReportCompareTests(unittest.TestCase):
         ]
         bench = build_benchmark_result(
             model="m1",
-            version="2.1.0",
+            version="1.0.0",
             date="now",
             tests=tests,
             config=cfg,
             judge_model="j",
-            backend="ollama",
+            backend="openrouter",
         )
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1026,12 +1008,12 @@ class ConsoleOutputTests(unittest.TestCase):
         ]
         return build_benchmark_result(
             model="console-model",
-            version="2.1.0",
+            version="1.0.0",
             date="now",
             tests=tests,
             config=cfg,
             judge_model="j",
-            backend="ollama",
+            backend="openrouter",
         )
 
     def test_render_test_details(self) -> None:

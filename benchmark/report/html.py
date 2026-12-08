@@ -9,7 +9,6 @@ from benchmark.core.models import BenchmarkResult, TestResult
 from benchmark.core.scoring import (
     ARTIFACT_VALIDATORS,
     is_knowledge_test,
-    is_rated,
     performance_stats,
 )
 
@@ -130,7 +129,7 @@ def _test_detail(t: TestResult) -> str:
 
 
 def render_report_html(result: BenchmarkResult) -> str:
-    rated = [t for t in result.tests if is_rated(t)]
+    rated = result.tests
     stats = performance_stats(rated) or {}
     knowledge = [t for t in rated if is_knowledge_test(t)]
 

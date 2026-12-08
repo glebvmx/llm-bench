@@ -25,10 +25,6 @@ Options:
 Required (sandbox toolchain — all must be present):
   bash, python3 (>=3.11), curl
   go, terraform, kubectl, kubeconform
-  (Ollama server reachable via OLLAMA_HOST /api/version)
-
-Also useful locally:
-  ollama CLI (benchmark uses HTTP API)
 EOF
 }
 
@@ -99,14 +95,6 @@ detect_pkg_manager() {
   else
     echo none
   fi
-}
-
-install_ollama() {
-  if ! have_cmd curl; then
-    echo "Error: curl required to install ollama" >&2
-    return 1
-  fi
-  curl -fsSL https://ollama.com/install.sh | run_root sh
 }
 
 install_go() {
@@ -214,36 +202,16 @@ if have_cmd python3; then
   ver="$(python3 -c 'import sys; print("%d.%d"%sys.version_info[:2])' 2>/dev/null || echo '?')"
   printf '  [info]    %-18s %s\n' "python3-version" "$ver"
 fi
-if have_cmd curl; then
-  host="${OLLAMA_HOST:-127.0.0.1:11434}"
-  [[ "$host" == http://* || "$host" == https://* ]] || host="http://${host}"
-  if curl -sf "${host}/api/version" >/dev/null 2>&1; then
-    printf '  [OK]      %-18s %s\n' "ollama-api" "$host"
-  else
-    printf '  [MISSING] %-18s (%s)\n' "ollama-api" "required"
-  fi
-fi
 echo
 echo "Required (validator toolchain):"
 status_line go required
 status_line terraform required
 status_line kubectl required
 status_line kubeconform required
-echo
-echo "Also useful:"
-status_line ollama local
-echo
 
 missing_required=()
 have_cmd python3 || missing_required+=(python3)
 have_cmd curl || missing_required+=(curl)
-if have_cmd curl; then
-  _h="${OLLAMA_HOST:-127.0.0.1:11434}"
-  [[ "$_h" == http://* || "$_h" == https://* ]] || _h="http://${_h}"
-  curl -sf "${_h}/api/version" >/dev/null 2>&1 || missing_required+=(ollama)
-fi
-unset _h
-
 have_cmd go || missing_required+=(go)
 have_cmd terraform || missing_required+=(terraform)
 have_cmd kubectl || missing_required+=(kubectl)
@@ -278,7 +246,6 @@ for pkg in "${to_install[@]}"; do
   echo
   echo ">>> installing $pkg ..."
   case "$pkg" in
-    ollama) install_ollama ;;
     go) install_go ;;
     kubectl) install_kubectl ;;
     kubeconform) install_kubeconform ;;

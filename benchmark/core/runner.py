@@ -17,11 +17,7 @@ from benchmark.core.config import (
     sanitize_test_name,
 )
 from benchmark.core.models import BenchmarkResult, TestCase, TestResult
-from benchmark.core.scoring import (
-    ARTIFACT_VALIDATORS,
-    build_benchmark_result,
-    is_rated,
-)
+from benchmark.core.scoring import ARTIFACT_VALIDATORS, build_benchmark_result
 from benchmark.core.toolchain import require_toolchain
 from benchmark.judge.client import judge_answer
 from benchmark.storage.file_store import FileRunStore
@@ -133,7 +129,6 @@ def run_single_test(
         and not config.no_judge
         and judge_model
         and case.validator in {"none", ""}
-        and not case.smoke
     )
     if run_judge:
         jb = judge_backend or backend
@@ -158,7 +153,7 @@ def run_single_test(
         compile_status=compile_status,
         validate_status=validate_status,
         judge_score=judge.score if judge else None,
-        no_judge=config.no_judge or case.smoke,
+        no_judge=config.no_judge,
     )
     if compile_status == "FAIL":
         warnings.append("compile failed")
@@ -182,8 +177,6 @@ def run_single_test(
         validate=validate_status,
         result=result_status,
         exit_code=0 if gen.ok else 1,
-        smoke=case.smoke,
-        exclude_from_rating=case.exclude_from_rating,
         warnings=warnings,
         validation_log=val_log,
         judge=judge,
@@ -228,8 +221,7 @@ def run_suite(
             f"(base_url={getattr(j_backend, 'base_url', '?')})"
         )
 
-    # Main suite: professional tests only (no smoke gate in-suite)
-    ordered = [c for c in cases if not c.smoke]
+    ordered = list(cases)
     if not ordered:
         raise RuntimeError(f"No rated tests found in {config.tests_file}")
 
@@ -303,7 +295,7 @@ def run_suite(
             # Still comparable on Knowledge, but flag validation gap
             notes.append("some artifact validators returned N/A")
     # Reject wallpaper-10 runs as non-comparable
-    rated_judges = [t.judge.score for t in tests if is_rated(t) and t.judge is not None]
+    rated_judges = [t.judge.score for t in tests if t.judge is not None]
     if (
         rated_judges
         and (sum(1 for s in rated_judges if s >= 10) / len(rated_judges)) > 0.4
@@ -327,7 +319,7 @@ def rejudge_suite(
     """Re-run judge over knowledge tests only; artifact tests are loaded as-is.
 
     Artifact validators (go/terraform/kubernetes) are objective — their
-    stored validation status stands and any legacy judge verdict is dropped.
+    stored validation status stands and any stored judge verdict is dropped.
     """
     out_dir = model_results_dir(config.results_root, tested_model)  # type: ignore[arg-type]
     if not out_dir.is_dir():
@@ -357,7 +349,7 @@ def rejudge_suite(
     files = sorted(
         p
         for p in out_dir.glob("*.json")
-        if p.name not in {"benchmark.json", "report.json", "judge.json", "smoke.json"}
+        if p.name not in {"benchmark.json", "report.json", "judge.json"}
         and not p.name.endswith(".judge.json")
     )
     progress = Progress(len(files))
@@ -366,11 +358,6 @@ def rejudge_suite(
         name = sanitize_test_name(str(data["name"]))
         # Skip anything that is not part of the current tests.json
         if name not in by_name:
-            continue
-        if data.get("smoke") or data.get("exclude_from_rating"):
-            continue
-        case = by_name[name]
-        if case.smoke or case.exclude_from_rating:
             continue
 
         validator = str(data.get("validator", "none"))
@@ -412,8 +399,6 @@ def rejudge_suite(
             validate=str(data.get("validate", "N/A")),
             result=str(data.get("result", "FAIL")),
             exit_code=int(data.get("exit_code", 0)),
-            smoke=False,
-            exclude_from_rating=False,
             warnings=warnings,
             validation_log=val_log,
             judge=judge,
@@ -464,62 +449,3 @@ def rejudge_suite(
     )
     store.save_benchmark(bench)
     return bench
-
-
-def run_live_smoke(model: str, config: Config) -> dict:
-    """Connectivity smoke: one short generation. Does NOT write benchmark.json."""
-    smoke_file = (config.root or Path(".")) / "smoke_tests.json"
-    if not smoke_file.is_file():
-        raise FileNotFoundError(f"smoke_tests.json not found: {smoke_file}")
-
-    backend = create_backend(config)
-    if not backend.healthcheck():
-        raise RuntimeError(
-            f"Backend {config.backend} not reachable "
-            f"(base_url={getattr(backend, 'base_url', '?')})"
-        )
-
-    # Load smoke file directly (bypass professional-suite filter for connectivity name)
-    data = json.loads(smoke_file.read_text(encoding="utf-8"))
-    cases = [TestCase.from_dict(item) for item in data]
-    if not cases:
-        raise RuntimeError("smoke_tests.json is empty")
-
-    smoke_cfg = Config(
-        root=config.root,
-        tests_file=smoke_file,
-        results_root=config.results_root,
-        backend=config.backend,
-        backend_base_url=config.backend_base_url,
-        timeout_sec=config.timeout_sec,
-        retries=config.retries,
-        no_judge=True,
-    )
-    case = cases[0]
-    tr = run_single_test(
-        case,
-        model=model,
-        backend=backend,
-        config=smoke_cfg,
-        judge_model=None,
-    )
-    ok = tr.exit_code == 0 and bool((tr.response or "").strip())
-    payload = {
-        "mode": "live_smoke",
-        "model": model,
-        "ok": ok,
-        "test": tr.name,
-        "duration_sec": tr.duration_sec,
-        "chars": tr.chars,
-        "tokens_per_sec": tr.tokens_per_sec,
-        "response_preview": (tr.response or "")[:200],
-        "error": None if ok else (tr.response or "empty/failed generation"),
-    }
-
-    out_dir = model_results_dir(config.results_root, model)  # type: ignore[arg-type]
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "smoke.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    return payload

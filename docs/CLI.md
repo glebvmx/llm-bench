@@ -16,7 +16,6 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 | `test` | Run the professional suite against a model |
 | `judge` | Re-judge existing results with another judge model |
 | `compare` | Diff two `benchmark.json` files |
-| `smoke` | Offline validators + scoring (no live model) |
 
 ### test
 
@@ -24,8 +23,7 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 ./llm-bench test MODEL
 ./llm-bench test MODEL --judge JUDGE
 ./llm-bench test MODEL --no-judge
-./llm-bench test MODEL --smoke          # live connectivity only; does not update scores
-./llm-bench test MODEL --backend ollama # ollama | openai | vllm | lmstudio | openrouter | teamorouter
+./llm-bench test MODEL --backend openrouter # openai | vllm | lmstudio | openrouter | teamorouter
 ./llm-bench test MODEL --allow-same-family-judge
 
 # Recommended: OpenRouter DUT + strong cross-family judge on teamorouter
@@ -47,7 +45,7 @@ make benchmark MODEL=google/gemma-4-26b-a4b-it \
 
 Knowledge tasks (`validator: none`) are scored by an LLM judge. For comparable
 runs, use a **strong cross-family** model — typically via teamorouter with a
-separate `--judge-backend` so the DUT can stay on Ollama / vLLM / LM Studio.
+separate `--judge-backend` so the DUT can stay on vLLM / LM Studio / OpenRouter.
 TeamoRouter model ids have no vendor prefix and swap dots for hyphens
 (`claude-opus-5-5`).
 
@@ -76,19 +74,11 @@ so keep it well above the DUT budget).
 ./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
 ```
 
-### smoke
-
-```bash
-./llm-bench smoke
-# or
-./scripts/smoke_test.sh
-```
-
 ## Environment
 
-See [README](../README.md#requirements) for `LLM_BENCH_*`, `OLLAMA_HOST`, and `TF_PLUGIN_CACHE_DIR`.
+See [README](../README.md#requirements) for `LLM_BENCH_*` and `TF_PLUGIN_CACHE_DIR`.
 
 ## Related
 
-- Scoring rules and trust notes: [SCORING_AUDIT.md](SCORING_AUDIT.md)
+- Architecture and scoring rules: [architecture.md](architecture.md)
 - Toolchain install: `./install_deps.sh --check`

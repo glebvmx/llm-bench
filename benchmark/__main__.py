@@ -1,4 +1,4 @@
-"""CLI entry: llm-bench {test,judge,compare,smoke}."""
+"""CLI entry: llm-bench {test,judge,compare}."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 
 from benchmark.core.config import Config, sanitize_model
-from benchmark.core.runner import rejudge_suite, run_live_smoke, run_suite
+from benchmark.core.runner import rejudge_suite, run_suite
 from benchmark.utils.logging import setup_logging
 
-BACKEND_CHOICES = ["ollama", "openai", "vllm", "lmstudio", "openrouter", "teamorouter"]
+BACKEND_CHOICES = ["openai", "vllm", "lmstudio", "openrouter", "teamorouter"]
 
 
 def _build_config(args: argparse.Namespace) -> Config:
@@ -48,26 +48,6 @@ def _build_config(args: argparse.Namespace) -> Config:
 def cmd_test(args: argparse.Namespace) -> int:
     cfg = _build_config(args)
     setup_logging(log_json=cfg.log_json)
-
-    # Live connectivity smoke — separate from benchmark scoring
-    if getattr(args, "smoke", False):
-        try:
-            payload = run_live_smoke(args.model, cfg)
-        except Exception as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            return 1
-        print()
-        print("======== Live smoke ========")
-        print(f"Model:     {payload['model']}")
-        print(f"OK:        {payload['ok']}")
-        print(f"Duration:  {payload['duration_sec']}s")
-        print(f"Chars:     {payload['chars']}")
-        if payload.get("tokens_per_sec") is not None:
-            print(f"Tok/s:     {payload['tokens_per_sec']}")
-        print(f"Preview:   {payload.get('response_preview', '')!r}")
-        out = cfg.results_root / sanitize_model(args.model)  # type: ignore[operator]
-        print(f"Artifact:  {out / 'smoke.json'}  (benchmark.json NOT updated)")
-        return 0 if payload["ok"] else 1
 
     judge = args.judge
     if judge is None and getattr(args, "judge_positional", None):
@@ -143,97 +123,10 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_smoke(args: argparse.Namespace) -> int:
-    """Offline smoke: validators + scoring without a live model."""
-    from benchmark.core.models import JudgeVerdict, TestResult
-    from benchmark.core.scoring import build_benchmark_result
-    from benchmark.core.toolchain import ToolchainError, require_toolchain
-    from benchmark.validators.registry import run_validator
-
-    setup_logging(log_json=False)
-    try:
-        require_toolchain()
-    except ToolchainError as exc:
-        print(str(exc), file=sys.stderr)
-        return 1
-
-    go_code = """```go
-package main
-import "fmt"
-func main() { fmt.Println("ok") }
-```"""
-    go = run_validator("go", go_code)
-    print(f"go validator: {go.status}")
-    if go.status != "PASS":
-        print(go.log)
-        return 1
-
-    k8s = run_validator(
-        "kubernetes",
-        """```yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: demo
-data:
-  key: value
-```""",
-    )
-    print(f"kubernetes validator: {k8s.status}")
-
-    cfg = Config()
-    tests = [
-        TestResult(
-            name="go_quicksort",
-            category="go",
-            validator="go",
-            prompt="x",
-            response="y",
-            duration_sec=1.0,
-            chars=1,
-            compile="PASS",
-            validate="N/A",
-            result="PASS",
-            exit_code=0,
-            judge=JudgeVerdict(score=8, hallucination=False, reason="ok"),
-            tokens_per_sec=40.0,
-        ),
-        TestResult(
-            name="sre_slo",
-            category="sre",
-            validator="none",
-            prompt="slo",
-            response="slo answer",
-            duration_sec=1.0,
-            chars=10,
-            result="PASS",
-            exit_code=0,
-            judge=JudgeVerdict(score=7, hallucination=False, reason="ok"),
-            tokens_per_sec=30.0,
-        ),
-    ]
-    bench = build_benchmark_result(
-        model="smoke",
-        version="2.1.0",
-        date="now",
-        tests=tests,
-        config=cfg,
-        judge_model="none",
-        backend="ollama",
-    )
-    print(
-        f"scoring ok: final={bench.final_score} "
-        f"knowledge={bench.knowledge_score} validation={bench.validation_score} "
-        f"tests={len(bench.tests)}"
-    )
-    print("smoke OK")
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="llm-bench",
-        description="LLM Bench — professional benchmark framework for local LLMs",
+        description="LLM Bench — professional benchmark framework for LLMs",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -248,18 +141,13 @@ def main(argv: list[str] | None = None) -> int:
     p_test.add_argument("--judge", default=None, help="Judge model")
     p_test.add_argument("--no-judge", action="store_true")
     p_test.add_argument(
-        "--smoke",
-        action="store_true",
-        help="Live connectivity smoke only (does not update benchmark scores)",
-    )
-    p_test.add_argument(
         "--allow-same-family-judge",
         action="store_true",
         help="Allow judge from the same model family (not recommended)",
     )
     p_test.add_argument(
         "--backend",
-        default="ollama",
+        default="openrouter",
         choices=BACKEND_CHOICES,
     )
     p_test.add_argument("--base-url", default=None)
@@ -267,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         "--judge-backend",
         default=None,
         choices=BACKEND_CHOICES,
-        help="Separate backend for the judge (e.g. teamorouter while DUT is ollama)",
+        help="Separate backend for the judge (e.g. teamorouter while DUT is openrouter)",
     )
     p_test.add_argument(
         "--judge-base-url",
@@ -287,8 +175,8 @@ def main(argv: list[str] | None = None) -> int:
     p_judge.add_argument("judge_model")
     p_judge.add_argument(
         "--backend",
-        default="ollama",
-        choices=["ollama", "openai", "vllm", "lmstudio", "openrouter"],
+        default="openrouter",
+        choices=BACKEND_CHOICES,
     )
     p_judge.add_argument("--base-url", default=None)
     p_judge.add_argument(
@@ -307,12 +195,6 @@ def main(argv: list[str] | None = None) -> int:
     p_cmp.add_argument("a", help="First benchmark.json")
     p_cmp.add_argument("b", help="Second benchmark.json")
     p_cmp.set_defaults(func=cmd_compare)
-
-    p_smoke = sub.add_parser(
-        "smoke",
-        help="Offline validator/scoring smoke (no live model)",
-    )
-    p_smoke.set_defaults(func=cmd_smoke)
 
     args = parser.parse_args(argv)
     return int(args.func(args))

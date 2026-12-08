@@ -67,7 +67,7 @@ class Config:
     tests_file: Path | None = None
     results_root: Path | None = None
 
-    backend: str = "ollama"
+    backend: str = "openrouter"
     backend_base_url: str | None = None
     api_key: str | None = None
 
@@ -76,7 +76,6 @@ class Config:
     retry_backoff_sec: float = 1.5
     workers: int = 1
 
-    think: bool = False
     max_tokens: int | None = None
     judge_max_tokens: int | None = None
     perf_ref_tokens_per_sec: float = 75.0
@@ -123,16 +122,12 @@ class Config:
             self.judge_max_tokens = (
                 _env_int_optional("LLM_BENCH_JUDGE_MAX_TOKENS") or self.max_tokens
             )
-        if "LLM_BENCH_THINK" in os.environ:
-            self.think = _env_bool("LLM_BENCH_THINK", self.think)
         if "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE" in os.environ:
             self.allow_same_family_judge = _env_bool(
                 "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE", False
             )
         if self.backend_base_url is None:
-            self.backend_base_url = os.environ.get("OLLAMA_HOST") or os.environ.get(
-                "LLM_BENCH_BASE_URL"
-            )
+            self.backend_base_url = os.environ.get("LLM_BENCH_BASE_URL") or None
         if self.api_key is None:
             self.api_key = os.environ.get("LLM_BENCH_API_KEY") or os.environ.get(
                 "OPENAI_API_KEY"
