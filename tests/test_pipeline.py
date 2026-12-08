@@ -879,6 +879,34 @@ class JudgeBackendFactoryTests(unittest.TestCase):
             cfg = Config(judge_backend="teamorouter")
         self.assertEqual(cfg.judge_api_key, "teamo-env")
 
+    def test_teamorouter_key_when_backend_set_after_init(self) -> None:
+        """The CLI assigns judge_backend after Config() is built."""
+        with patch.dict(
+            os.environ,
+            {
+                "TEAMOROUTER_API_KEY": "teamo-env",
+                "LLM_BENCH_JUDGE_API_KEY": "",
+                "LLM_BENCH_API_KEY": "or-key",
+            },
+            clear=False,
+        ):
+            cfg = Config()
+            cfg.judge_backend = "teamorouter"
+            be = create_judge_backend(cfg)
+        assert isinstance(be, OpenAICompatBackend)
+        self.assertEqual(be.api_key, "teamo-env")
+
+    def test_explicit_judge_key_wins_over_env(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"TEAMOROUTER_API_KEY": "teamo-env", "LLM_BENCH_JUDGE_API_KEY": ""},
+            clear=False,
+        ):
+            cfg = Config(judge_backend="teamorouter", judge_api_key="explicit")
+            be = create_judge_backend(cfg)
+        assert isinstance(be, OpenAICompatBackend)
+        self.assertEqual(be.api_key, "explicit")
+
     def test_teamorouter_key_ignored_for_other_judge_backends(self) -> None:
         with patch.dict(
             os.environ,

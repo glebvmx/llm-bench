@@ -55,7 +55,7 @@ def create_judge_backend(config: Config) -> Backend | None:
     return _make_backend(
         config.judge_backend,
         base_url=config.judge_base_url,
-        api_key=config.judge_api_key,
+        api_key=config.resolve_judge_api_key(),
         timeout=config.timeout_sec,
         retries=config.retries,
         backoff_sec=config.retry_backoff_sec,

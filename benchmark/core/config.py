@@ -36,6 +36,29 @@ def _env_bool(name: str, default: bool) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _resolve_judge_api_key(
+    judge_backend: str | None, explicit: str | None
+) -> str | None:
+    """Judge key for a backend.
+
+    Resolved on demand, because the CLI assigns ``judge_backend`` after the
+    ``Config`` instance is built.
+    """
+    if explicit:
+        return explicit
+    teamo_key = (
+        os.environ.get("TEAMOROUTER_API_KEY")
+        if (judge_backend or "").strip().lower() == "teamorouter"
+        else None
+    )
+    return (
+        os.environ.get("LLM_BENCH_JUDGE_API_KEY")
+        or teamo_key
+        or os.environ.get("LLM_BENCH_API_KEY")
+        or os.environ.get("OPENAI_API_KEY")
+    )
+
+
 @dataclass
 class Config:
     """Benchmark run configuration."""
@@ -67,6 +90,13 @@ class Config:
     judge_api_key: str | None = None
 
     log_json: bool = False
+
+    _explicit_judge_api_key: bool = False
+
+    def resolve_judge_api_key(self) -> str | None:
+        """Judge key for the backend currently configured."""
+        explicit = self.judge_api_key if self._explicit_judge_api_key else None
+        return _resolve_judge_api_key(self.judge_backend, explicit)
 
     def __post_init__(self) -> None:
         if self.tests_file is None:
@@ -112,18 +142,10 @@ class Config:
             self.judge_backend = raw.strip() if raw and raw.strip() else None
         if self.judge_base_url is None:
             self.judge_base_url = os.environ.get("LLM_BENCH_JUDGE_BASE_URL") or None
-        if self.judge_api_key is None:
-            teamo_key = (
-                os.environ.get("TEAMOROUTER_API_KEY")
-                if (self.judge_backend or "").strip().lower() == "teamorouter"
-                else None
-            )
-            self.judge_api_key = (
-                os.environ.get("LLM_BENCH_JUDGE_API_KEY")
-                or teamo_key
-                or os.environ.get("LLM_BENCH_API_KEY")
-                or os.environ.get("OPENAI_API_KEY")
-            )
+        self._explicit_judge_api_key = self.judge_api_key is not None
+        self.judge_api_key = _resolve_judge_api_key(
+            self.judge_backend, self.judge_api_key
+        )
 
 
 def sanitize_model(model: str) -> str:
