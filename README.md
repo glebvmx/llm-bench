@@ -1,6 +1,6 @@
 # LLM Bench
 
-Benchmark for evaluating LLMs on real **DevOps / SRE** tasks.
+Reproducible LLM evaluation for **DevOps / SRE** tasks. Run the same suite against API-hosted models through OpenRouter or local models through vLLM, LM Studio or any OpenAI-compatible endpoint.
 
 Not toy coding puzzles — models must produce artifacts that pass real toolchains:
 Terraform, Kubernetes, and Go — plus an independent LLM judge for
