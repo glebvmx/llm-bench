@@ -1,6 +1,6 @@
 # Release Checklist
 
-Use this list before tagging a public release (e.g. `v1.0.0`).
+Use this list before tagging a public release (e.g. `vX.Y.Z`).
 
 ## Quality
 

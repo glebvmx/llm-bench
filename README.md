@@ -71,8 +71,8 @@ Professional suite: [`tests.json`](tests.json) — 70 tasks.
 
 ## Example results
 
-Measured on this branch: models served by OpenRouter, judge `claude-opus-5-5` on
-teamorouter, full 70-test suite, `comparable: true`.
+Measured on this branch: full 70-test suite, judge `claude-opus-5-5` on teamorouter,
+`comparable: true`.
 
 | Model | Final | Validation | Knowledge | Pass |
 |-------|------:|-----------:|----------:|-----:|

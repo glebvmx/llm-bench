@@ -4,8 +4,8 @@ Sample artifacts you can open without running a full benchmark.
 
 ## `sample-report.html`
 
-HTML report for `google/gemma-4-26b-a4b-it`, rendered by LLM Bench 1.0.0 from a stored
-70-test run: model served by OpenRouter, judge `claude-opus-5-5` on teamorouter
+HTML report for `google/gemma-4-26b-a4b-it`, rendered with LLM Bench 2.3.0 from a stored
+70-test run; the judge was `claude-opus-5-5` on teamorouter
 (`--judge-backend teamorouter`).
 
 Open it in a browser:
