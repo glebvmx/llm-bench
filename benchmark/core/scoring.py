@@ -9,18 +9,12 @@ from benchmark.core.models import (
     TestResult,
 )
 
-ARTIFACT_VALIDATORS = frozenset({"go", "terraform", "kubernetes", "ansible"})
-
-# Removed from the professional suite — never count in scores/compare/reports
-# even if legacy artifacts still exist on disk.
-EXCLUDED_TEST_NAMES = frozenset({"hello", "kindzadza", "connectivity"})
+ARTIFACT_VALIDATORS = frozenset({"go", "terraform", "kubernetes"})
 
 
 def is_rated(t: TestResult) -> bool:
     """True if the test contributes to Final / Knowledge / Validation / Perf."""
     if t.exclude_from_rating or t.smoke:
-        return False
-    if t.name in EXCLUDED_TEST_NAMES:
         return False
     if t.category == "smoke":
         return False
@@ -42,7 +36,6 @@ def compute_compile_rate(tests: list[TestResult]) -> dict[str, CompileRateEntry]
         "go": [],
         "terraform": [],
         "kubernetes": [],
-        "ansible": [],
     }
     for t in tests:
         if not is_rated(t):
@@ -81,7 +74,7 @@ def knowledge_score(tests: list[TestResult]) -> float | None:
     """Average judge score over knowledge tests only (validator == none).
 
     Artifact tests are validated by real tools and never contribute here,
-    even if legacy JSON carries a judge verdict for them.
+    even if a stored result carries a judge verdict for them.
     """
     scores = [
         t.judge.score for t in tests if is_knowledge_test(t) and t.judge is not None
@@ -200,7 +193,7 @@ def build_benchmark_result(
     judge_model: str | None,
     backend: str,
 ) -> BenchmarkResult:
-    # Professional suite only — drop smoke / removed cultural probes from artifacts
+    # Rated tests only — smoke probes never reach the artifacts
     rated_tests = [t for t in tests if is_rated(t)]
     v = validation_score(rated_tests)
     k = None if config.no_judge else knowledge_score(rated_tests)

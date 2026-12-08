@@ -19,7 +19,6 @@ from benchmark.core.config import (
 from benchmark.core.models import BenchmarkResult, TestCase, TestResult
 from benchmark.core.scoring import (
     ARTIFACT_VALIDATORS,
-    EXCLUDED_TEST_NAMES,
     build_benchmark_result,
     is_rated,
 )
@@ -40,10 +39,7 @@ def load_tests(path: Path) -> list[TestCase]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError("tests.json must be a JSON array")
-    cases = [TestCase.from_dict(item) for item in data]
-    # Permanently removed from the professional suite
-    removed = frozenset({"hello", "kindzadza"})
-    return [c for c in cases if c.name not in removed]
+    return [TestCase.from_dict(item) for item in data]
 
 
 def _decide_result(
@@ -57,7 +53,7 @@ def _decide_result(
 ) -> str:
     """Objective-first verdict.
 
-    Artifact validators (go/terraform/kubernetes/ansible): the real tool is the
+    Artifact validators (go/terraform/kubernetes): the real tool is the
     single source of truth — result mirrors the validation status (PASS/FAIL/N/A),
     judge never participates. N/A is only for transient infrastructure limits
     (e.g. terraform registry unreachable), never for a missing toolchain binary.
@@ -120,7 +116,7 @@ def run_single_test(
         validator_details = vres.details or None
         if case.validator == "go":
             compile_status = vres.status
-        elif case.validator in {"terraform", "kubernetes", "ansible"}:
+        elif case.validator in {"terraform", "kubernetes"}:
             validate_status = vres.status
         elif case.validator not in {"none", ""}:
             validate_status = vres.status
@@ -172,8 +168,6 @@ def run_single_test(
         warnings.append("terraform semantic validation N/A (see validate.log Reason)")
     if validate_status == "FAIL" and case.validator == "kubernetes":
         warnings.append("invalid kubernetes")
-    if validate_status == "FAIL" and case.validator == "ansible":
-        warnings.append("invalid ansible")
 
     safe_name = sanitize_test_name(case.name)
     tr = TestResult(
@@ -332,7 +326,7 @@ def rejudge_suite(
 ) -> BenchmarkResult:
     """Re-run judge over knowledge tests only; artifact tests are loaded as-is.
 
-    Artifact validators (go/terraform/kubernetes/ansible) are objective — their
+    Artifact validators (go/terraform/kubernetes) are objective — their
     stored validation status stands and any legacy judge verdict is dropped.
     """
     out_dir = model_results_dir(config.results_root, tested_model)  # type: ignore[arg-type]
@@ -370,8 +364,8 @@ def rejudge_suite(
     for path in files:
         data = json.loads(path.read_text(encoding="utf-8"))
         name = sanitize_test_name(str(data["name"]))
-        # Skip removed suite tests and anything not in current tests.json
-        if name in EXCLUDED_TEST_NAMES or name not in by_name:
+        # Skip anything that is not part of the current tests.json
+        if name not in by_name:
             continue
         if data.get("smoke") or data.get("exclude_from_rating"):
             continue

@@ -1,24 +1,24 @@
-.PHONY: test lint benchmark report clean help
+.PHONY: test lint benchmark benchmark-all report clean help
 
 PYTHON ?= python3
 MODEL ?=
 JUDGE ?=
 JUDGE_BACKEND ?=
 RESULTS_DIR ?= results
-# Prefer OpenRouter for the judge; set LLM_BENCH_API_KEY via scripts/with-secrets.sh
-WITH_SECRETS ?= ./scripts/with-secrets.sh
+# Export LLM_BENCH_API_KEY (OpenRouter key) in the shell that runs make.
 
 help:
 	@echo "Targets:"
-	@echo "  make test       - run unit tests"
-	@echo "  make lint       - black --check + ruff"
-	@echo "  make benchmark  - full suite (MODEL=... [JUDGE=...] [JUDGE_BACKEND=openrouter])"
-	@echo "  make report     - print path hint for latest HTML report"
-	@echo "  make clean      - remove caches and local result trees"
+	@echo "  make test          - run unit tests"
+	@echo "  make lint          - black --check + ruff"
+	@echo "  make benchmark     - full suite (MODEL=... [JUDGE=...] [JUDGE_BACKEND=openrouter])"
+	@echo "  make benchmark-all - full suite for every OpenRouter model"
+	@echo "  make report        - print path hint for latest HTML report"
+	@echo "  make clean         - remove caches and local result trees"
 	@echo ""
 	@echo "Recommended judge (OpenRouter):"
-	@echo "  make benchmark MODEL=<local> JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter"
-	@echo "Local judge only if the model is strong and you trust it for rubrics."
+	@echo "  make benchmark MODEL=google/gemma-4-26b-a4b-it JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter"
+	@echo "Requires LLM_BENCH_API_KEY in the environment."
 
 test:
 	$(PYTHON) -m pytest tests/ -q -k 'not Live'
@@ -32,17 +32,16 @@ benchmark:
 	  echo "Usage: make benchmark MODEL=<model> [JUDGE=<judge>] [JUDGE_BACKEND=openrouter]"; \
 	  exit 1; \
 	fi
-	@runner="./llm-bench"; \
-	if [ "$(JUDGE_BACKEND)" = "openrouter" ] && [ -x "$(WITH_SECRETS)" ]; then \
-	  runner="$(WITH_SECRETS) ./llm-bench"; \
-	fi; \
-	if [ -n "$(JUDGE)" ] && [ -n "$(JUDGE_BACKEND)" ]; then \
-	  $$runner test "$(MODEL)" --judge "$(JUDGE)" --judge-backend "$(JUDGE_BACKEND)"; \
+	@if [ -n "$(JUDGE)" ] && [ -n "$(JUDGE_BACKEND)" ]; then \
+	  ./llm-bench test "$(MODEL)" --judge "$(JUDGE)" --judge-backend "$(JUDGE_BACKEND)"; \
 	elif [ -n "$(JUDGE)" ]; then \
-	  $$runner test "$(MODEL)" --judge "$(JUDGE)"; \
+	  ./llm-bench test "$(MODEL)" --judge "$(JUDGE)"; \
 	else \
-	  $$runner test "$(MODEL)"; \
+	  ./llm-bench test "$(MODEL)"; \
 	fi
+
+benchmark-all:
+	./scripts/run_all_models.sh
 
 report:
 	@echo "HTML reports: $(RESULTS_DIR)/<model>/report.html"

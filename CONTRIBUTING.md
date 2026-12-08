@@ -20,10 +20,10 @@ Optional: `pip install -e .` so `llm-bench` is on your `PATH`.
 1. Edit [`tests.json`](tests.json) (professional suite only).
 2. Add an object with:
    - `name` — unique snake_case id
-   - `category` — e.g. `go`, `kubernetes`, `terraform`, `ansible`, `sre`, `devops`, `reasoning`
-   - `validator` — `go` | `terraform` | `kubernetes` | `ansible` | `none`
+   - `category` — e.g. `go`, `kubernetes`, `terraform`, `sre`, `devops`, `reasoning`
+   - `validator` — `go` | `terraform` | `kubernetes` | `none`
    - `prompt` — clear task for the model
-3. Artifact tests (`go` / `terraform` / `kubernetes` / `ansible`) must ask for a single fenced code block the validator can extract.
+3. Artifact tests (`go` / `terraform` / `kubernetes`) must ask for a single fenced code block the validator can extract.
 4. Text / knowledge tests use `"validator": "none"` and are scored by the LLM judge only.
 5. Do **not** reintroduce excluded names (`hello`, `kindzadza`, `connectivity`) into rated scores.
 6. Run offline smoke and unit tests:
@@ -40,7 +40,7 @@ Connectivity probes belong in [`smoke_tests.json`](smoke_tests.json), not in the
 1. Implement a class under `benchmark/validators/` with a `validate(response: str) -> ValidationResult` method.
 2. Register it in [`benchmark/validators/registry.py`](benchmark/validators/registry.py).
 3. If the validator needs an external binary, declare it in [`benchmark/core/toolchain.py`](benchmark/core/toolchain.py) so missing tools abort the run (no silent PASS / N/A).
-4. Prefer real tools (`gofmt`, `terraform validate`, `kubeconform`, `ansible-lint`) over regex heuristics.
+4. Prefer real tools (`gofmt`, `terraform validate`, `kubeconform`) over regex heuristics.
 5. Add unit tests under `tests/` covering PASS, FAIL, and adversarial responses.
 6. Keep validators deterministic and offline when possible.
 
@@ -64,7 +64,8 @@ To support a new OpenAI-compatible endpoint, usually you only need:
 For judge-only remote backends (recommended for comparable Knowledge scores):
 
 ```bash
-./scripts/with-secrets.sh ./llm-bench test LOCAL_MODEL \
+export LLM_BENCH_API_KEY=sk-or-...
+./llm-bench test LOCAL_MODEL \
   --judge anthropic/claude-sonnet-4.6 \
   --judge-backend openrouter
 ```
@@ -80,7 +81,7 @@ the README and [docs/CLI.md](docs/CLI.md).
 - No drive-by refactors, scoring changes, or validator behavior changes unless that is the PR goal
 - Format with `black`; lint with `ruff` when available
 - Unit tests with `unittest` / `pytest` under `tests/`
-- Keep secrets out of commits (`secrets/`, `.env`, `age.key`)
+- Keep secrets out of commits (`.env`, key files, tokens)
 
 ```bash
 make lint

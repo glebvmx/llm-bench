@@ -24,7 +24,7 @@ Options:
 
 Required (sandbox toolchain — all must be present):
   bash, python3 (>=3.11), curl
-  go, terraform, kubectl, kubeconform, ansible-playbook, ansible-lint
+  go, terraform, kubectl, kubeconform
   (Ollama server reachable via OLLAMA_HOST /api/version)
 
 Also useful locally:
@@ -118,42 +118,6 @@ install_go() {
     yum) run_root yum install -y golang ;;
     *)
       echo "Error: cannot install go automatically" >&2
-      return 1
-      ;;
-  esac
-}
-
-install_ansible() {
-  local pm
-  pm="$(detect_pkg_manager)"
-  case "$pm" in
-    apt) run_root apt-get update -y && run_root apt-get install -y ansible ;;
-    dnf) run_root dnf install -y ansible ;;
-    yum) run_root yum install -y ansible ;;
-    *)
-      echo "Error: cannot install ansible automatically" >&2
-      return 1
-      ;;
-  esac
-}
-
-install_ansible_lint() {
-  if have_cmd python3 && python3 -m pip --version >/dev/null 2>&1; then
-    python3 -m pip install --user 'ansible-lint>=24,<26'
-    export PATH="${HOME}/.local/bin:${PATH}"
-    return 0
-  fi
-  local pm
-  pm="$(detect_pkg_manager)"
-  case "$pm" in
-    apt)
-      run_root apt-get update -y
-      run_root apt-get install -y ansible-lint
-      ;;
-    dnf) run_root dnf install -y ansible-lint ;;
-    yum) run_root yum install -y ansible-lint ;;
-    *)
-      echo "Error: cannot install ansible-lint (need pip or apt/dnf/yum package)" >&2
       return 1
       ;;
   esac
@@ -265,8 +229,6 @@ status_line go required
 status_line terraform required
 status_line kubectl required
 status_line kubeconform required
-status_line ansible-playbook required
-status_line ansible-lint required
 echo
 echo "Also useful:"
 status_line ollama local
@@ -286,19 +248,12 @@ have_cmd go || missing_required+=(go)
 have_cmd terraform || missing_required+=(terraform)
 have_cmd kubectl || missing_required+=(kubectl)
 have_cmd kubeconform || missing_required+=(kubeconform)
-have_cmd ansible-playbook || missing_required+=(ansible-playbook)
-have_cmd ansible-lint || missing_required+=(ansible-lint)
 
 if [[ "$CHECK_ONLY" -eq 1 ]]; then
   if [[ ${#missing_required[@]} -gt 0 ]]; then
     echo "Required tool not found:"
     for t in "${missing_required[@]}"; do
-      # Map ansible-playbook → ansible for consistent messaging with Python toolchain
-      if [[ "$t" == "ansible-playbook" ]]; then
-        echo "- ansible"
-      else
-        echo "- $t"
-      fi
+      echo "- $t"
     done
     exit 1
   fi
@@ -325,8 +280,6 @@ for pkg in "${to_install[@]}"; do
   case "$pkg" in
     ollama) install_ollama ;;
     go) install_go ;;
-    ansible-playbook) install_ansible ;;
-    ansible-lint) install_ansible_lint ;;
     kubectl) install_kubectl ;;
     kubeconform) install_kubeconform ;;
     terraform) install_terraform ;;
@@ -341,7 +294,6 @@ for pkg in "${to_install[@]}"; do
   esac
 done
 
-# ansible-lint may land in ~/.local/bin
 export PATH="${HOME}/.local/bin:${PATH}"
 
 echo

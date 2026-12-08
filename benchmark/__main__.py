@@ -179,18 +179,6 @@ data:
     )
     print(f"kubernetes validator: {k8s.status}")
 
-    ans = run_validator(
-        "ansible",
-        """```yaml
-- hosts: all
-  become: true
-  tasks:
-    - name: Ping
-      ansible.builtin.ping:
-```""",
-    )
-    print(f"ansible validator: {ans.status}")
-
     cfg = Config()
     tests = [
         TestResult(
@@ -231,7 +219,6 @@ data:
         judge_model="none",
         backend="ollama",
     )
-    assert all(t.name not in {"hello", "kindzadza"} for t in bench.tests)
     print(
         f"scoring ok: final={bench.final_score} "
         f"knowledge={bench.knowledge_score} validation={bench.validation_score} "

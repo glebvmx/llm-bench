@@ -35,7 +35,7 @@ Remaining for ≥8/10: multi-judge median, private hold-out suite, provider mirr
 
 **v2.2.0 objective-first refactor:** judge is a last resort — artifact validators (go/terraform/kubernetes/ansible) never invoke the judge; their result mirrors the tool status (PASS/FAIL/N/A). Knowledge score is computed only over `validator: none` text tests. Judge-derived rows removed from compare; report.md contains full prompt, full response, extracted blocks, and the complete validation stdout/stderr (nothing truncated). This eliminates judge bias from Validation entirely and cuts judge token usage roughly in half.
 
-**Sandbox toolchain (required):** go, terraform, kubectl, kubeconform, ansible-playbook, ansible-lint. Missing binaries abort the run (`Required tool not found:`) — no optional/fallback/N/A degradation for absent tools.
+**Sandbox toolchain (required):** go, terraform, kubectl, kubeconform. Missing binaries abort the run (`Required tool not found:`) — no optional/fallback/N/A degradation for absent tools.
 
 ---
 

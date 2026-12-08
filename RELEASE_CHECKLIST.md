@@ -23,8 +23,8 @@ Use this list before tagging a public release (e.g. `v2.2.0`).
 ## Safety
 
 - [ ] No plaintext secrets in the tree (`git grep` for API keys / tokens)
-- [ ] `secrets/*.env`, `.sops.yaml`, `.env*`, `age.key` ignored / untracked
-- [ ] Only `secrets/*.env.example` and `.sops.yaml.example` are committed for secrets setup
+- [ ] `.env*`, key files and tokens ignored / untracked
+- [ ] No secret material committed — keys live in the environment or GitHub Actions secrets
 - [ ] `results/` not committed (sample report lives under `examples/` only)
 - [ ] SECURITY.md contact / process still accurate
 - [ ] If this history ever contained real secrets (even encrypted), rotate keys before the first public push

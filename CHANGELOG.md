@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Benchmark workflow (`.github/workflows/benchmark.yml`): manual dispatch plus a daily
+  schedule, running the full suite for every OpenRouter-hosted model with a cross-family judge
+- Suite expanded from 14 to 70 tests: 43 objective (go / kubernetes / terraform validators)
+  and 27 knowledge tests scored by the judge
+- `make benchmark-all` runs the suite for every configured OpenRouter model
+
+### Changed
+
+- `scripts/run_all_models.sh` targets the OpenRouter-hosted models and uses `--backend openrouter`
+- Secrets are read from `LLM_BENCH_API_KEY` in the environment or from GitHub Actions secrets
+
+### Removed
+
+- `sops`/`age` secret wrapping: `scripts/with-secrets.sh`, `secrets/llm-bench.env.example`
+  and `.sops.yaml.example`
+- Root `openrouter` notes file (superseded by `docs/`)
+- Ansible support: the `ansible` validator, its 12 tests (11 validated + 1 knowledge), the scoring
+  bucket, the toolchain requirement and the CI install steps
+- Legacy compatibility code: `EXCLUDED_TEST_NAMES`, the removed-test filter in `load_tests`
+  and the legacy drop in `compare`
+
 ## [2.3.0] - 2026-07-19
 
 ### Added

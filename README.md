@@ -3,7 +3,7 @@
 Benchmark for evaluating **local LLMs** on real **DevOps / SRE** tasks.
 
 Not toy coding puzzles — models must produce artifacts that pass real toolchains:
-Terraform, Kubernetes, Ansible, and Go — plus an independent LLM judge for
+Terraform, Kubernetes, and Go — plus an independent LLM judge for
 text reasoning.
 
 ## Features
@@ -11,7 +11,6 @@ text reasoning.
 - Real validators (not regex pretend-checks)
 - `terraform validate`
 - `kubeconform`
-- `ansible-lint`
 - `gofmt` / `go vet` / `go build`
 - Independent LLM Judge (text tasks only)
 - HTML reports
@@ -35,7 +34,7 @@ Scoring
 HTML Report
 ```
 
-Objective tools decide whether Go / Terraform / Kubernetes / Ansible artifacts
+Objective tools decide whether Go / Terraform / Kubernetes artifacts
 are correct. The judge is a **last resort** for text-only tasks (`validator: none`).
 
 Details: [docs/architecture.md](docs/architecture.md).
@@ -49,7 +48,6 @@ That is useful — and a different problem.
 
 - emit valid Kubernetes YAML that survives `kubeconform`
 - write Terraform that `terraform validate` accepts
-- produce Ansible that `ansible-lint` and syntax-check accept
 - write Go that formats, vets, and builds
 - explain real SRE incidents (CrashLoopBackOff, probes, SLO/SLI/SLA)
 
@@ -65,7 +63,6 @@ Professional suite: [`tests.json`](tests.json) (14 tasks).
 | **Go** | `go_quicksort`, `go_concurrency` |
 | **Terraform** | `terraform_s3`, `terraform_vpc` |
 | **Kubernetes** | `k8s_deployment_yaml`, `k8s_service`, plus explain / CrashLoop / readiness |
-| **Ansible** | `ansible_nginx`, `ansible_user` |
 | **Reasoning** | `reasoning_debug` (ImagePullBackOff playbook) |
 | **SRE** | `sre_slo` |
 | **DevOps** | `devops_ci` |
@@ -124,9 +121,11 @@ make test
 # Live connectivity only (does not update Final / compare scores)
 ./llm-bench test MODEL --smoke
 
-# Full suite — recommended: local DUT + strong OpenRouter judge
-# (set LLM_BENCH_API_KEY in secrets/llm-bench.env; see SECURITY.md)
-./scripts/with-secrets.sh ./llm-bench test MODEL \
+# Full suite — recommended: OpenRouter DUT + strong cross-family judge
+# (export LLM_BENCH_API_KEY first; see SECURITY.md)
+export LLM_BENCH_API_KEY=sk-or-...
+./llm-bench test google/gemma-4-26b-a4b-it \
+  --backend openrouter \
   --judge anthropic/claude-sonnet-4.6 \
   --judge-backend openrouter
 
@@ -139,8 +138,9 @@ Makefile helpers:
 ```bash
 make test
 make lint
-make benchmark MODEL=gemma4:26b-a4b-it-q4_K_M \
+make benchmark MODEL=google/gemma-4-26b-a4b-it \
   JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter
+make benchmark-all   # every OpenRouter model
 make report
 make clean
 ```
@@ -176,8 +176,6 @@ for leaderboards).
 | **terraform** | `init -backend=false`, `fmt -check`, `validate` |
 | **kubectl** | required sandbox binary |
 | **kubeconform** | offline OpenAPI `-strict` for Kubernetes YAML |
-| **ansible-playbook** | `--syntax-check` |
-| **ansible-lint** | playbook lint |
 
 Install / verify: `./install_deps.sh` or `./install_deps.sh --check`.
 
@@ -190,23 +188,21 @@ Install / verify: `./install_deps.sh` or `./install_deps.sh --check`.
 | `lmstudio` | `http://127.0.0.1:1234/v1` |
 | `openrouter` | `https://openrouter.ai/api/v1` |
 
-Common pattern: DUT on `ollama` / `vllm` / `lmstudio`, judge on `openrouter`
-via `--judge-backend` (or `LLM_BENCH_JUDGE_BACKEND`). See also the `openrouter`
-helper comments in the repo root.
+Common pattern: DUT on `ollama` / `vllm` / `lmstudio` / `openrouter`, judge on
+`openrouter` via `--judge-backend` (or `LLM_BENCH_JUDGE_BACKEND`).
 
 Common env vars: `OLLAMA_HOST`, `LLM_BENCH_BASE_URL`, `LLM_BENCH_API_KEY`,
 `LLM_BENCH_TIMEOUT`, `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`,
 `LLM_BENCH_JUDGE_BASE_URL`, `LLM_BENCH_JUDGE_API_KEY`,
 `LLM_BENCH_PERF_REF` (default `75`), `TF_PLUGIN_CACHE_DIR`.
 
-API keys for OpenRouter (optional, local only):
+API key for OpenRouter: export `LLM_BENCH_API_KEY` in the shell that runs the
+benchmark. Keep it out of the repository and out of committed files.
 
 ```bash
-cp .sops.yaml.example .sops.yaml          # your age1... public key
-cp secrets/llm-bench.env.example secrets/llm-bench.env
-# edit secrets/llm-bench.env (set LLM_BENCH_API_KEY), then encrypt:
-sops -e -i secrets/llm-bench.env
-SOPS_AGE_KEY_FILE=$HOME/age.key ./scripts/with-secrets.sh ./llm-bench test MODEL \
+read -r -s -p 'OpenRouter key: ' LLM_BENCH_API_KEY && export LLM_BENCH_API_KEY
+./llm-bench test google/gemma-4-26b-a4b-it \
+  --backend openrouter \
   --judge anthropic/claude-sonnet-4.6 --judge-backend openrouter
 ```
 
@@ -216,7 +212,7 @@ See [SECURITY.md](SECURITY.md).
 
 Verification priority:
 
-1. Real tool (`kubeconform`, `terraform validate`, `ansible-lint`)
+1. Real tool (`kubeconform`, `terraform validate`, `gofmt`)
 2. Compiler / linter (`go build`, `go vet`, `gofmt`)
 3. Local schema validator
 4. Judge LLM — **only** for text tasks with no objective check

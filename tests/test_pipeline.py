@@ -47,10 +47,10 @@ from benchmark.validators.registry import run_validator
 
 class ToolchainTests(unittest.TestCase):
     def test_format_missing_tools(self) -> None:
-        text = format_missing_tools(["terraform", "ansible-lint"])
+        text = format_missing_tools(["terraform", "kubeconform"])
         self.assertEqual(
             text,
-            "Required tool not found:\n- terraform\n- ansible-lint",
+            "Required tool not found:\n- terraform\n- kubeconform",
         )
 
     def test_require_toolchain_raises_listing_missing(self) -> None:
@@ -413,114 +413,6 @@ class KubernetesValidatorTests(unittest.TestCase):
         self.assertIn("kubeconform", str(ctx.exception))
 
 
-class AnsibleValidatorTests(unittest.TestCase):
-    GOOD_PLAYBOOK = (
-        "```yaml\n- hosts: all\n  become: true\n  tasks:\n"
-        "    - name: Install nginx\n"
-        "      ansible.builtin.package:\n"
-        "        name: nginx\n"
-        "        state: present\n```"
-    )
-
-    def test_invalid_module_fails(self) -> None:
-        r = run_validator(
-            "ansible",
-            "```yaml\n- hosts: all\n  tasks:\n    - nginx: state=started\n```",
-        )
-        self.assertEqual(r.status, "FAIL")
-
-    def test_lint_missing_raises(self) -> None:
-        from unittest.mock import patch
-
-        from benchmark.core.toolchain import ToolchainError
-        from benchmark.validators import ansible as ans
-
-        def fake_have(cmd: str) -> bool:
-            return cmd == "ansible-playbook"
-
-        with patch.object(ans, "have_cmd", side_effect=fake_have):
-            with self.assertRaises(ToolchainError) as ctx:
-                ans.AnsibleValidator().validate(self.GOOD_PLAYBOOK)
-        self.assertIn("ansible-lint", str(ctx.exception))
-
-    def test_lint_fail_hard(self) -> None:
-        from unittest.mock import patch
-
-        from benchmark.validators import ansible as ans
-
-        def fake_have(cmd: str) -> bool:
-            return cmd in {"ansible-playbook", "ansible-lint"}
-
-        def fake_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
-            if cmd and cmd[0] == "ansible-playbook":
-                return 0, "playbook: playbook.yml\n"
-            if cmd and cmd[0] == "ansible-lint":
-                return 2, "fqcn[action-core]: ...\n"
-            self.fail(f"unexpected: {cmd}")
-
-        with (
-            patch.object(ans, "have_cmd", side_effect=fake_have),
-            patch.object(ans, "run_cmd", side_effect=fake_run),
-        ):
-            r = ans.AnsibleValidator().validate(self.GOOD_PLAYBOOK)
-        self.assertEqual(r.status, "FAIL", r.log)
-        self.assertIn("ansible-lint: FAIL", r.log)
-
-    def test_lint_pass_no_warning(self) -> None:
-        from unittest.mock import patch
-
-        from benchmark.validators import ansible as ans
-
-        def fake_have(cmd: str) -> bool:
-            return cmd in {"ansible-playbook", "ansible-lint"}
-
-        def fake_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
-            if cmd and cmd[0] == "ansible-playbook":
-                return 0, "playbook: playbook.yml\n"
-            if cmd and cmd[0] == "ansible-lint":
-                return 0, ""
-            self.fail(f"unexpected: {cmd}")
-
-        with (
-            patch.object(ans, "have_cmd", side_effect=fake_have),
-            patch.object(ans, "run_cmd", side_effect=fake_run),
-        ):
-            r = ans.AnsibleValidator().validate(self.GOOD_PLAYBOOK)
-        self.assertEqual(r.status, "PASS", r.log)
-        self.assertIn("ansible-lint: PASS", r.log)
-        self.assertFalse(any("ansible-lint not installed" in w for w in r.warnings))
-
-    def test_skip_list_includes_yaml_truthy(self) -> None:
-        """Style-only yaml[truthy] must be skipped like other style rules."""
-        from unittest.mock import patch
-
-        from benchmark.validators import ansible as ans
-
-        written: list[str] = []
-        real_write = Path.write_text
-
-        def capture_write(self, data, *a, **kw):  # type: ignore[no-untyped-def]
-            if self.name == ".ansible-lint":
-                written.append(data if isinstance(data, str) else data.decode())
-            return real_write(self, data, *a, **kw)
-
-        def fake_have(cmd: str) -> bool:
-            return cmd in {"ansible-playbook", "ansible-lint"}
-
-        def fake_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
-            return 0, ""
-
-        with (
-            patch.object(ans, "have_cmd", side_effect=fake_have),
-            patch.object(ans, "run_cmd", side_effect=fake_run),
-            patch.object(Path, "write_text", capture_write),
-        ):
-            ans.AnsibleValidator().validate(self.GOOD_PLAYBOOK)
-        self.assertTrue(written, "expected .ansible-lint to be written")
-        self.assertIn("yaml[truthy]", written[0])
-        self.assertIn("fqcn[action]", written[0])
-
-
 class ScoringTests(unittest.TestCase):
     def _tests(self) -> list[TestResult]:
         return [
@@ -582,29 +474,16 @@ class ScoringTests(unittest.TestCase):
                 ),
                 tokens_per_sec=99.0,
             ),
-            TestResult(
-                name="kindzadza",
-                category="reasoning",
-                validator="none",
-                prompt="p",
-                response="r",
-                duration_sec=1.0,
-                chars=1,
-                result="FAIL",
-                exit_code=0,
-                judge=JudgeVerdict(score=0, hallucination=True, reason="removed"),
-                tokens_per_sec=10.0,
-            ),
         ]
 
-    def test_smoke_and_removed_excluded(self) -> None:
+    def test_smoke_excluded(self) -> None:
         from benchmark.core.scoring import build_benchmark_result
         from benchmark.core.config import Config
 
         tests = self._tests()
         k = knowledge_score(tests)
         # Knowledge = only validator==none tests: sre1 (7) → 70
-        # go1/go2 legacy judges ignored; hello/kindzadza excluded
+        # go1/go2 judge verdicts ignored; hello is smoke-flagged
         self.assertEqual(k, 70.0)
         v = validation_score(tests)
         self.assertEqual(v, 50.0)
@@ -619,7 +498,6 @@ class ScoringTests(unittest.TestCase):
         )
         names = {t.name for t in bench.tests}
         self.assertNotIn("hello", names)
-        self.assertNotIn("kindzadza", names)
         self.assertEqual(names, {"go1", "go2", "sre1"})
 
     def test_knowledge_floor_zero(self) -> None:
@@ -716,11 +594,6 @@ class ObjectiveJudgeGatingTests(unittest.TestCase):
         judge.assert_not_called()
         self.assertIsNone(tr.judge)
 
-    def test_ansible_never_judged(self) -> None:
-        tr, judge = self._run("ansible")
-        judge.assert_not_called()
-        self.assertIsNone(tr.judge)
-
     def test_none_validator_is_judged(self) -> None:
         tr, judge = self._run("none")
         judge.assert_called_once()
@@ -807,9 +680,9 @@ class ObjectiveScoringTests(unittest.TestCase):
         # (9+7)/2 = 8 → 80
         self.assertEqual(knowledge_score(self._mixed()), 80.0)
 
-    def test_legacy_code_judges_ignored(self) -> None:
+    def test_artifact_judges_ignored(self) -> None:
         tests = self._mixed()
-        tests[0].judge = JudgeVerdict(score=1, hallucination=False, reason="legacy")
+        tests[0].judge = JudgeVerdict(score=1, hallucination=False, reason="stale")
         self.assertEqual(knowledge_score(tests), 80.0)
 
     def test_final_score_without_code_judges(self) -> None:

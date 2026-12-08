@@ -28,8 +28,8 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 ./llm-bench test MODEL --backend ollama # ollama | openai | vllm | lmstudio | openrouter
 ./llm-bench test MODEL --allow-same-family-judge
 
-# Recommended: local DUT + strong OpenRouter judge
-./scripts/with-secrets.sh ./llm-bench test MODEL \
+# Recommended: OpenRouter DUT + strong cross-family judge
+./llm-bench test MODEL --backend openrouter \
   --judge anthropic/claude-sonnet-4.6 \
   --judge-backend openrouter
 ```
@@ -39,7 +39,7 @@ Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-
 Or via Make:
 
 ```bash
-make benchmark MODEL=gemma4:26b-a4b-it-q4_K_M \
+make benchmark MODEL=google/gemma-4-26b-a4b-it \
   JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter
 ```
 
@@ -61,7 +61,7 @@ Env vars: `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`, `LLM_BENCH_JUDGE_BASE_UR
 
 ```bash
 ./llm-bench judge TESTED_MODEL JUDGE_MODEL
-./scripts/with-secrets.sh ./llm-bench judge TESTED_MODEL anthropic/claude-sonnet-4.6 \
+./llm-bench judge TESTED_MODEL anthropic/claude-sonnet-4.6 \
   --judge-backend openrouter
 ```
 

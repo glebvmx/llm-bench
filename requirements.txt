@@ -2,5 +2,3 @@
 PyYAML>=6.0
 # Optional UX:
 #   tqdm>=4.66
-# Required sandbox tool (also via ./install_deps.sh):
-ansible-lint>=24,<26

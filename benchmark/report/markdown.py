@@ -18,7 +18,6 @@ VALIDATOR_LANGUAGES: dict[str, list[str]] = {
     "go": ["go", "golang"],
     "terraform": ["hcl", "terraform", "tf"],
     "kubernetes": ["yaml", "yml", "kubernetes"],
-    "ansible": ["yaml", "yml", "ansible"],
 }
 
 

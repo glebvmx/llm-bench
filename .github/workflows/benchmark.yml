@@ -1,0 +1,112 @@
+name: benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: "Comma-separated OpenRouter model ids (empty = all)"
+        required: false
+        default: ""
+      judge:
+        description: "Judge model (cross-family)"
+        required: false
+        default: "anthropic/claude-sonnet-4.6"
+  schedule:
+    - cron: "0 3 * * *"
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    name: ${{ matrix.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    if: ${{ !inputs.models || contains(inputs.models, matrix.model) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        model:
+          - google/gemma-4-26b-a4b-it
+          - google/gemma-4-31b-it
+          - openai/gpt-oss-20b
+          - qwen/qwen3-coder-30b-a3b-instruct
+          - qwen/qwen3-30b-a3b
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Install kubeconform
+        run: |
+          curl -fsSL -o /tmp/kubeconform.tgz \
+            "https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz"
+          sudo tar -xzf /tmp/kubeconform.tgz -C /usr/local/bin kubeconform
+          kubeconform -v
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.0"
+
+      - name: Verify toolchain
+        run: |
+          go version
+          terraform version
+          kubeconform -v
+
+      - name: Check OpenRouter key and budget
+        env:
+          LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
+        run: |
+          if [ -z "$LLM_BENCH_API_KEY" ]; then
+            echo "::error::Repository secret LLM_BENCH_API_KEY is not set"
+            exit 1
+          fi
+          curl -fsS https://openrouter.ai/api/v1/key \
+            -H "Authorization: Bearer $LLM_BENCH_API_KEY" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; print("limit:", d.get("limit"), "| remaining:", d.get("limit_remaining"), "| reset:", d.get("limit_reset"))'
+
+      - name: Run benchmark
+        env:
+          LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugins
+          LLM_BENCH_TIMEOUT: "600"
+          LLM_BENCH_WORKERS: "1"
+        run: |
+          ./llm-bench test "${{ matrix.model }}" \
+            --backend openrouter \
+            --judge "${{ inputs.judge || 'anthropic/claude-sonnet-4.6' }}" \
+            --judge-backend openrouter
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ replace(matrix.model, '/', '_') }}
+          path: results/
+          if-no-files-found: warn

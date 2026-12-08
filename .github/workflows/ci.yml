@@ -23,8 +23,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install pytest ruff black
           pip install -e .
-          # Optional ansible-lint dependency group used by validators when present
-          pip install "ansible-lint>=24,<26" || true
 
       - name: Install Go
         uses: actions/setup-go@v5
@@ -48,13 +46,6 @@ jobs:
         uses: azure/setup-kubectl@v4
         with:
           version: "v1.31.0"
-
-      - name: Install Ansible
-        run: |
-          pip install "ansible-core>=2.16,<2.19"
-          ansible --version
-          ansible-playbook --version
-          ansible-lint --version
 
       - name: Check formatting (black)
         run: black --check benchmark tests

@@ -13,7 +13,7 @@ Model (backend: Ollama / OpenAI-compatible / …)
   ↓
 Artifact extractor (markdown fences → code / YAML / HCL)
   ↓
-Validators (go / terraform / kubernetes / ansible | none)
+Validators (go / terraform / kubernetes | none)
   ↓
 Judge (text tasks only: validator == none)
   ↓
@@ -43,7 +43,6 @@ Registered in [`benchmark/validators/registry.py`](../benchmark/validators/regis
 | `go` | `gofmt`, `go vet`, `go build` (`CGO_ENABLED=0`) |
 | `terraform` | `terraform init -backend=false`, `fmt -check`, `validate` |
 | `kubernetes` | local schema + `kubeconform -strict` |
-| `ansible` | `ansible-playbook --syntax-check`, `ansible-lint` |
 | `none` | no artifact check — judge path |
 
 Missing required binaries abort the run (`Required tool not found:`). The suite
@@ -73,7 +72,7 @@ Implemented in [`benchmark/core/scoring.py`](../benchmark/core/scoring.py).
 
 | Component | Weight | Definition |
 |-----------|--------|------------|
-| Validation | 40% | PASS rate over artifact validators (`go` / `terraform` / `kubernetes` / `ansible`) |
+| Validation | 40% | PASS rate over artifact validators (`go` / `terraform` / `kubernetes`) |
 | Knowledge | 40% | mean judge score over `validator: none` tests, scaled `/10 × 100` |
 | Performance | 20% | tokens/sec vs `LLM_BENCH_PERF_REF` (default 75) |
 
@@ -85,7 +84,7 @@ Additional rules:
 - Knowledge PASS threshold: judge ≥ 5
 - `--no-judge`: Knowledge omitted; Final = 50% Validation + 50% Performance, **capped at 80**, `comparable: false`
 - Runs with >40% perfect tens marked `comparable: false`
-- Compile rate (Go / Terraform / Kubernetes / Ansible) reported separately
+- Compile rate (Go / Terraform / Kubernetes) reported separately
 
 Historical audit notes: [SCORING_AUDIT.md](SCORING_AUDIT.md).
 
@@ -100,7 +99,7 @@ next to `report.md` and `benchmark.json` under `results/<model>/`.
 benchmark/
   core/        config, models, runner, scoring, toolchain
   backends/    ollama, openai-compatible
-  validators/  go, terraform, kubernetes, ansible, extract
+  validators/  go, terraform, kubernetes, extract
   judge/       prompts + verdict client
   report/      json, markdown, html, console
   compare/     model diff

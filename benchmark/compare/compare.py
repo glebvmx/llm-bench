@@ -6,13 +6,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from benchmark.core.scoring import EXCLUDED_TEST_NAMES
-
 
 def _is_rated_dict(t: dict[str, Any]) -> bool:
     if t.get("exclude_from_rating") or t.get("smoke"):
-        return False
-    if t.get("name") in EXCLUDED_TEST_NAMES:
         return False
     if t.get("category") == "smoke":
         return False
@@ -23,7 +19,7 @@ def _load(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if "tests" not in data:
         raise ValueError(f"{path} is not a benchmark.json (missing tests)")
-    # Drop removed / smoke tests so legacy JSON stays comparable
+    # Drop smoke tests so runs stay comparable
     data["tests"] = [t for t in data["tests"] if _is_rated_dict(t)]
     return data
 
@@ -119,12 +115,6 @@ def compare_benchmarks(path_a: Path, path_b: Path) -> str:
         "Go pass rate",
         _compile_pass_rate(a, "go"),
         _compile_pass_rate(b, "go"),
-        fmt=".0%",
-    )
-    row(
-        "Ansible pass rate",
-        _compile_pass_rate(a, "ansible"),
-        _compile_pass_rate(b, "ansible"),
         fmt=".0%",
     )
     lines.append("")

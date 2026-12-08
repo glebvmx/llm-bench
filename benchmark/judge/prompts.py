@@ -27,7 +27,7 @@ If validator status is N/A (unverified, e.g. infrastructure incomplete), you MUS
 If validator status is PASS, still check for logic/security/hallucinated APIs.
 """
 
-    return f"""You are a harsh technical examiner for DevOps / SRE / Kubernetes / Go / Terraform / Ansible.
+    return f"""You are a harsh technical examiner for DevOps / SRE / Kubernetes / Go / Terraform.
 
 Your job is to find faults. Do NOT be generous. Most mediocre answers score 4–6.
 A score of 10 is rare and requires near-perfect technical accuracy with no fluff.
