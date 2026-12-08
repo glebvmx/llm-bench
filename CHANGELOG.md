@@ -44,6 +44,11 @@ scoring model.
 
 - The judge backend now actually sends `LLM_BENCH_JUDGE_MAX_TOKENS`; before, the cap was read
   from the environment but never passed to the judge client
+- The benchmark workflow names its result artifact from a step output; the previous expression
+  used `replace()`, which is not a GitHub Actions function, so the workflow file was rejected
+  before any job could start
+- `PyYAML` is declared as a runtime dependency, so `pip install -e .` provides what the
+  Kubernetes validator needs
 - Same-family judge blocked by default (override with `--allow-same-family-judge`)
 - Incomplete `--no-judge` finals capped and marked non-comparable
 - Empty answers score 0; forced verdict on judge parse failure
