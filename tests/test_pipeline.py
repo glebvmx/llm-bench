@@ -841,6 +841,57 @@ class JudgeBackendFactoryTests(unittest.TestCase):
         assert isinstance(be, OpenAICompatBackend)
         self.assertEqual(be.base_url, "https://openrouter.ai/api/v1")
 
+    def test_create_judge_backend_teamorouter(self) -> None:
+        with patch.dict("os.environ", {}, clear=False):
+            cfg = Config(
+                judge_backend="teamorouter",
+                judge_api_key="teamo-key",
+                judge_base_url=None,
+            )
+        be = create_judge_backend(cfg)
+        self.assertIsInstance(be, OpenAICompatBackend)
+        assert isinstance(be, OpenAICompatBackend)
+        self.assertEqual(be.name, "teamorouter")
+        self.assertEqual(be.base_url, "https://api.teamorouter.com/v1")
+        self.assertEqual(be.api_key, "teamo-key")
+
+    def test_judge_backend_receives_judge_max_tokens(self) -> None:
+        cfg = Config(
+            judge_backend="teamorouter",
+            judge_api_key="k",
+            judge_base_url=None,
+            judge_max_tokens=8192,
+        )
+        be = create_judge_backend(cfg)
+        assert isinstance(be, OpenAICompatBackend)
+        self.assertEqual(be.max_tokens, 8192)
+
+    def test_teamorouter_key_env_fallback(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "TEAMOROUTER_API_KEY": "teamo-env",
+                "LLM_BENCH_JUDGE_API_KEY": "",
+                "LLM_BENCH_API_KEY": "or-key",
+            },
+            clear=False,
+        ):
+            cfg = Config(judge_backend="teamorouter")
+        self.assertEqual(cfg.judge_api_key, "teamo-env")
+
+    def test_teamorouter_key_ignored_for_other_judge_backends(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "TEAMOROUTER_API_KEY": "teamo-env",
+                "LLM_BENCH_JUDGE_API_KEY": "",
+                "LLM_BENCH_API_KEY": "or-key",
+            },
+            clear=False,
+        ):
+            cfg = Config(judge_backend="openrouter")
+        self.assertEqual(cfg.judge_api_key, "or-key")
+
 
 class PromptTests(unittest.TestCase):
     def test_prompt_includes_validator_and_anchors(self) -> None:

@@ -10,6 +10,8 @@ from benchmark.core.config import Config, sanitize_model
 from benchmark.core.runner import rejudge_suite, run_live_smoke, run_suite
 from benchmark.utils.logging import setup_logging
 
+BACKEND_CHOICES = ["ollama", "openai", "vllm", "lmstudio", "openrouter", "teamorouter"]
+
 
 def _build_config(args: argparse.Namespace) -> Config:
     root = Path(__file__).resolve().parent.parent
@@ -258,14 +260,14 @@ def main(argv: list[str] | None = None) -> int:
     p_test.add_argument(
         "--backend",
         default="ollama",
-        choices=["ollama", "openai", "vllm", "lmstudio", "openrouter"],
+        choices=BACKEND_CHOICES,
     )
     p_test.add_argument("--base-url", default=None)
     p_test.add_argument(
         "--judge-backend",
         default=None,
-        choices=["ollama", "openai", "vllm", "lmstudio", "openrouter"],
-        help="Separate backend for the judge (e.g. openrouter while DUT is ollama)",
+        choices=BACKEND_CHOICES,
+        help="Separate backend for the judge (e.g. teamorouter while DUT is ollama)",
     )
     p_test.add_argument(
         "--judge-base-url",
@@ -292,8 +294,8 @@ def main(argv: list[str] | None = None) -> int:
     p_judge.add_argument(
         "--judge-backend",
         default=None,
-        choices=["ollama", "openai", "vllm", "lmstudio", "openrouter"],
-        help="Separate backend for the judge (e.g. openrouter)",
+        choices=BACKEND_CHOICES,
+        help="Separate backend for the judge (e.g. teamorouter)",
     )
     p_judge.add_argument("--judge-base-url", default=None)
     p_judge.add_argument("--timeout", type=float, default=None)

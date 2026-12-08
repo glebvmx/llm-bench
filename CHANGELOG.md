@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make benchmark-all` runs the suite for every configured OpenRouter model
 - `LLM_BENCH_MAX_TOKENS` / `LLM_BENCH_JUDGE_MAX_TOKENS` cap the requested output length,
   so a small OpenRouter credit limit no longer fails with HTTP 402
+- `teamorouter` backend (`https://api.teamorouter.com/v1`): `--judge-backend teamorouter` with
+  `TEAMOROUTER_API_KEY`, judge model `claude-opus-5-5` — 69% cheaper than the same model on OpenRouter
+- The judge backend now actually sends `LLM_BENCH_JUDGE_MAX_TOKENS`; before, the cap was read from
+  the environment but never passed to the judge client
 
 ### Changed
 

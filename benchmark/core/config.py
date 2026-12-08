@@ -113,8 +113,14 @@ class Config:
         if self.judge_base_url is None:
             self.judge_base_url = os.environ.get("LLM_BENCH_JUDGE_BASE_URL") or None
         if self.judge_api_key is None:
+            teamo_key = (
+                os.environ.get("TEAMOROUTER_API_KEY")
+                if (self.judge_backend or "").strip().lower() == "teamorouter"
+                else None
+            )
             self.judge_api_key = (
                 os.environ.get("LLM_BENCH_JUDGE_API_KEY")
+                or teamo_key
                 or os.environ.get("LLM_BENCH_API_KEY")
                 or os.environ.get("OPENAI_API_KEY")
             )

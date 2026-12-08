@@ -11,14 +11,14 @@ help:
 	@echo "Targets:"
 	@echo "  make test          - run unit tests"
 	@echo "  make lint          - black --check + ruff"
-	@echo "  make benchmark     - full suite (MODEL=... [JUDGE=...] [JUDGE_BACKEND=openrouter])"
+	@echo "  make benchmark     - full suite (MODEL=... [JUDGE=...] [JUDGE_BACKEND=teamorouter])"
 	@echo "  make benchmark-all - full suite for every OpenRouter model"
 	@echo "  make report        - print path hint for latest HTML report"
 	@echo "  make clean         - remove caches and local result trees"
 	@echo ""
-	@echo "Recommended judge (OpenRouter):"
-	@echo "  make benchmark MODEL=google/gemma-4-26b-a4b-it JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter"
-	@echo "Requires LLM_BENCH_API_KEY in the environment."
+	@echo "Recommended judge (teamorouter):"
+	@echo "  make benchmark MODEL=google/gemma-4-26b-a4b-it JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter"
+	@echo "Requires LLM_BENCH_API_KEY (models) and TEAMOROUTER_API_KEY (judge) in the environment."
 
 test:
 	$(PYTHON) -m pytest tests/ -q -k 'not Live'
@@ -29,7 +29,7 @@ lint:
 
 benchmark:
 	@if [ -z "$(MODEL)" ]; then \
-	  echo "Usage: make benchmark MODEL=<model> [JUDGE=<judge>] [JUDGE_BACKEND=openrouter]"; \
+	  echo "Usage: make benchmark MODEL=<model> [JUDGE=<judge>] [JUDGE_BACKEND=teamorouter]"; \
 	  exit 1; \
 	fi
 	@if [ -n "$(JUDGE)" ] && [ -n "$(JUDGE_BACKEND)" ]; then \

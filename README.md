@@ -121,13 +121,14 @@ make test
 # Live connectivity only (does not update Final / compare scores)
 ./llm-bench test MODEL --smoke
 
-# Full suite — recommended: OpenRouter DUT + strong cross-family judge
-# (export LLM_BENCH_API_KEY first; see SECURITY.md)
-export LLM_BENCH_API_KEY=sk-or-...
+# Full suite — recommended: OpenRouter DUT + strong cross-family judge on teamorouter
+# (export both keys first; see SECURITY.md)
+export LLM_BENCH_API_KEY=sk-or-...        # models under test
+export TEAMOROUTER_API_KEY=sk-teamo-...  # judge
 ./llm-bench test google/gemma-4-26b-a4b-it \
   --backend openrouter \
-  --judge anthropic/claude-sonnet-4.6 \
-  --judge-backend openrouter
+  --judge claude-opus-5-5 \
+  --judge-backend teamorouter
 
 # Compare two runs
 ./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
@@ -139,7 +140,7 @@ Makefile helpers:
 make test
 make lint
 make benchmark MODEL=google/gemma-4-26b-a4b-it \
-  JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter
+  JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter
 make benchmark-all   # every OpenRouter model
 make report
 make clean
@@ -152,12 +153,13 @@ CLI reference: [docs/CLI.md](docs/CLI.md).
 ### Choosing a judge
 
 Knowledge tasks (`validator: none`) are scored by an LLM judge. Prefer a
-**strong, cross-family** judge — the published leaderboard used OpenRouter
-(`anthropic/claude-sonnet-4.6`).
+**strong, cross-family** judge — the reference setup uses teamorouter
+(`claude-opus-5-5`), which is cheaper than the same model on OpenRouter.
 
 | Mode | When to use |
 |------|-------------|
-| **OpenRouter (recommended)** | Comparable runs and public scores. Separate `--judge-backend openrouter` from the local DUT backend. |
+| **TeamoRouter (recommended)** | Comparable runs and public scores. Separate `--judge-backend teamorouter` from the local DUT backend; needs `TEAMOROUTER_API_KEY`. |
+| **OpenRouter** | Same shape, `--judge-backend openrouter` with vendor-prefixed ids such as `anthropic/claude-sonnet-4.6`. |
 | **Local judge** | Air-gapped or cost-sensitive runs only. You need a **powerful** model (roughly 70B+ class, or another frontier local model you trust for rubrics) and must be confident it follows the judge prompt and returns calibrated scores. Small coding models are a poor judge. |
 | **`--no-judge`** | Artifact / perf probing only. Final is capped and marked `comparable: false`. |
 

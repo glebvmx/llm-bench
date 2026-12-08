@@ -25,13 +25,13 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 ./llm-bench test MODEL --judge JUDGE
 ./llm-bench test MODEL --no-judge
 ./llm-bench test MODEL --smoke          # live connectivity only; does not update scores
-./llm-bench test MODEL --backend ollama # ollama | openai | vllm | lmstudio | openrouter
+./llm-bench test MODEL --backend ollama # ollama | openai | vllm | lmstudio | openrouter | teamorouter
 ./llm-bench test MODEL --allow-same-family-judge
 
-# Recommended: OpenRouter DUT + strong cross-family judge
+# Recommended: OpenRouter DUT + strong cross-family judge on teamorouter
 ./llm-bench test MODEL --backend openrouter \
-  --judge anthropic/claude-sonnet-4.6 \
-  --judge-backend openrouter
+  --judge claude-opus-5-5 \
+  --judge-backend teamorouter
 ```
 
 Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`.
@@ -40,14 +40,16 @@ Or via Make:
 
 ```bash
 make benchmark MODEL=google/gemma-4-26b-a4b-it \
-  JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter
+  JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter
 ```
 
 ### Choosing a judge
 
 Knowledge tasks (`validator: none`) are scored by an LLM judge. For comparable
-runs, use a **strong cross-family** model — typically via OpenRouter with a
+runs, use a **strong cross-family** model — typically via teamorouter with a
 separate `--judge-backend` so the DUT can stay on Ollama / vLLM / LM Studio.
+TeamoRouter model ids have no vendor prefix and swap dots for hyphens
+(`claude-opus-5-5`).
 
 **Local judges:** only if you have a powerful model and are confident it can
 apply a calibration rubric (not a small coder). Weak local judges distort
@@ -55,14 +57,17 @@ Knowledge and make Final scores hard to trust. Prefer OpenRouter (or another
 frontier API) when publishing numbers.
 
 Env vars: `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`, `LLM_BENCH_JUDGE_BASE_URL`,
-`LLM_BENCH_JUDGE_API_KEY` (falls back to `LLM_BENCH_API_KEY` / `OPENAI_API_KEY`).
+`LLM_BENCH_JUDGE_API_KEY` (falls back to `TEAMOROUTER_API_KEY` when the judge backend is
+`teamorouter`, then to `LLM_BENCH_API_KEY` / `OPENAI_API_KEY`),
+`LLM_BENCH_JUDGE_MAX_TOKENS` (caps the judge output; the judge thinks before answering,
+so keep it well above the DUT budget).
 
 ### judge
 
 ```bash
 ./llm-bench judge TESTED_MODEL JUDGE_MODEL
-./llm-bench judge TESTED_MODEL anthropic/claude-sonnet-4.6 \
-  --judge-backend openrouter
+./llm-bench judge TESTED_MODEL claude-opus-5-5 \
+  --judge-backend teamorouter
 ```
 
 ### compare

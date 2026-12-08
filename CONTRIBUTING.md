@@ -53,7 +53,7 @@ Backends live in `benchmark/backends/`:
 | Backend | Notes |
 |---------|--------|
 | `ollama` | Default local OpenAI-style generate API |
-| `openai` / `vllm` / `lmstudio` / `openrouter` | OpenAI-compatible chat completions |
+| `openai` / `vllm` / `lmstudio` / `openrouter` / `teamorouter` | OpenAI-compatible chat completions |
 
 To support a new OpenAI-compatible endpoint, usually you only need:
 
@@ -64,10 +64,10 @@ To support a new OpenAI-compatible endpoint, usually you only need:
 For judge-only remote backends (recommended for comparable Knowledge scores):
 
 ```bash
-export LLM_BENCH_API_KEY=sk-or-...
+export TEAMOROUTER_API_KEY=sk-teamo-...
 ./llm-bench test LOCAL_MODEL \
-  --judge anthropic/claude-sonnet-4.6 \
-  --judge-backend openrouter
+  --judge claude-opus-5-5 \
+  --judge-backend teamorouter
 ```
 
 A local judge is fine only if the model is strong and you trust its rubrics;

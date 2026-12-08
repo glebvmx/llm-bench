@@ -39,4 +39,6 @@ LLM Bench runs model-generated code through local validators (`go`, `terraform`,
 - The benchmark reads its key from `LLM_BENCH_API_KEY` in the process environment
 - Export it in the shell that runs the benchmark, or inject it from a secret manager
 - In GitHub Actions, store it as the repository secret `LLM_BENCH_API_KEY`
+- The judge backend reads its own key: `LLM_BENCH_JUDGE_API_KEY`, or `TEAMOROUTER_API_KEY`
+  when `--judge-backend teamorouter` is used; store it as the repository secret `TEAMOROUTER_API_KEY`
 - Never commit plaintext keys, `.env` files or credentials of any kind

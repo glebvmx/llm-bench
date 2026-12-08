@@ -7,7 +7,7 @@ from benchmark.backends.ollama import OllamaBackend
 from benchmark.backends.openai_compat import OpenAICompatBackend
 from benchmark.core.config import Config
 
-_OPENAI_COMPAT = frozenset({"openai", "vllm", "lmstudio", "openrouter"})
+_OPENAI_COMPAT = frozenset({"openai", "vllm", "lmstudio", "openrouter", "teamorouter"})
 
 
 def _make_backend(
@@ -60,4 +60,5 @@ def create_judge_backend(config: Config) -> Backend | None:
         retries=config.retries,
         backoff_sec=config.retry_backoff_sec,
         think=False,
+        max_tokens=config.judge_max_tokens,
     )

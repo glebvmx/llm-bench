@@ -14,6 +14,7 @@ DEFAULT_URLS = {
     "vllm": "http://127.0.0.1:8000/v1",
     "lmstudio": "http://127.0.0.1:1234/v1",
     "openrouter": "https://openrouter.ai/api/v1",
+    "teamorouter": "https://api.teamorouter.com/v1",
 }
 
 

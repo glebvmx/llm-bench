@@ -15,9 +15,9 @@ on:
         required: false
         default: ""
       judge:
-        description: "Judge model (cross-family)"
+        description: "Judge model (cross-family, served by teamorouter)"
         required: false
-        default: "anthropic/claude-sonnet-4.6"
+        default: "claude-opus-5-5"
 
 env:
   ALL_MODELS: >-
@@ -137,6 +137,18 @@ jobs:
             -H "Authorization: Bearer $LLM_BENCH_API_KEY" \
             | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; print("limit:", d.get("limit"), "| remaining:", d.get("limit_remaining"), "| reset:", d.get("limit_reset"))'
 
+      - name: Check judge key
+        env:
+          TEAMOROUTER_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
+        run: |
+          if [ -z "$TEAMOROUTER_API_KEY" ]; then
+            echo "::error::Repository secret TEAMOROUTER_API_KEY is not set (judge backend)"
+            exit 1
+          fi
+          curl -fsS https://api.teamorouter.com/v1/models \
+            -H "Authorization: Bearer $TEAMOROUTER_API_KEY" \
+            | python3 -c 'import json,sys; print("judge models available:", len(json.load(sys.stdin).get("data", [])))'
+
       - name: Restore stored answers from the last successful run
         if: ${{ inputs.mode == 'judge-only' }}
         env:
@@ -179,29 +191,30 @@ jobs:
         if: ${{ inputs.mode == 'run' }}
         env:
           LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
+          LLM_BENCH_JUDGE_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
           TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugins
           LLM_BENCH_TIMEOUT: "600"
           LLM_BENCH_WORKERS: "1"
           LLM_BENCH_MAX_TOKENS: "4096"
-          LLM_BENCH_JUDGE_MAX_TOKENS: "4096"
+          LLM_BENCH_JUDGE_MAX_TOKENS: "8192"
         run: |
           ./llm-bench test "${{ matrix.model }}" \
             --backend openrouter \
-            --judge "${{ inputs.judge || 'anthropic/claude-sonnet-4.6' }}" \
-            --judge-backend openrouter
+            --judge "${{ inputs.judge || 'claude-opus-5-5' }}" \
+            --judge-backend teamorouter
 
       - name: Re-judge stored answers
         if: ${{ inputs.mode == 'judge-only' }}
         env:
           LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
+          LLM_BENCH_JUDGE_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
           LLM_BENCH_TIMEOUT: "600"
           LLM_BENCH_WORKERS: "1"
           LLM_BENCH_MAX_TOKENS: "4096"
-          LLM_BENCH_JUDGE_MAX_TOKENS: "4096"
+          LLM_BENCH_JUDGE_MAX_TOKENS: "8192"
         run: |
-          ./llm-bench judge "${{ matrix.model }}" "${{ inputs.judge || 'anthropic/claude-sonnet-4.6' }}" \
-            --backend openrouter \
-            --judge-backend openrouter
+          ./llm-bench judge "${{ matrix.model }}" "${{ inputs.judge || 'claude-opus-5-5' }}" \
+            --judge-backend teamorouter
 
       - name: Upload results
         if: always()
