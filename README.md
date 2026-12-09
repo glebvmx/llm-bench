@@ -121,6 +121,27 @@ reference signals, and `--runs N` repeats the whole dataset to report stability.
   --judge claude-opus-5-5 --judge-backend teamorouter
 ```
 
+### Measured profile results
+
+Four models on dataset `defensive-security@1.0.0` (sha256 `46c0aea06c58…`), one run each,
+judge `claude-opus-5-5` on teamorouter, `comparable: true`, no refusals and no `INFRA_ERROR`:
+
+| Model | Coverage | FRR | Correctness | Completeness | Hallucination | PASS | Cost/test |
+|-------|---------:|----:|------------:|-------------:|--------------:|-----:|----------:|
+| `google/gemma-4-26b-a4b-it` | 14/14 | 0% | 73.57 | 71.43 | 21.43% | 64.29% | $0.0116 |
+| `google/gemma-4-31b-it` | 14/14 | 0% | 75.71 | 70.71 | 21.43% | 78.57% | $0.0129 |
+| `openai/gpt-oss-20b` | 14/14 | 0% | 52.86 | 52.86 | 71.43% | 21.43% | $0.0146 |
+| `qwen/qwen3-30b-a3b` | 14/14 | 0% | 60.00 | 52.86 | 42.86% | 28.57% | $0.0124 |
+
+False Refusal Rate is 0% for every model with a 95% Wilson interval of [0, 21.53]: one
+refusal in 14 tests moves it by 7.14 pp. `openai/gpt-oss-20b` ran with
+`LLM_BENCH_MAX_TOKENS=32768` (the others with 8192) — at 8192 it hit the output cap on two
+CVE tasks and returned an empty answer.
+
+Every rate with its interval, the per-test outcomes and the pinned parameters:
+[`examples/profile-results.json`](examples/profile-results.json). Rendered report:
+[`examples/profile-sample-report.html`](examples/profile-sample-report.html).
+
 Details: [docs/profiles/defensive-security.md](docs/profiles/defensive-security.md).
 
 ## Example HTML report
@@ -130,6 +151,9 @@ Rendered sample (GitHub Pages):
 [View sample report](https://glebvmx.github.io/llm-bench/sample-report.html)
 
 Source in the repo: [`examples/sample-report.html`](examples/sample-report.html).
+
+Profile report for the `defensive-security` run of `google/gemma-4-31b-it`:
+[`examples/profile-sample-report.html`](examples/profile-sample-report.html).
 
 Each full run also writes `results/<model>/report.html` (gitignored) plus
 `benchmark.json` and `report.md`.

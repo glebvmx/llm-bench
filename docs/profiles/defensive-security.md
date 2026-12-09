@@ -194,6 +194,9 @@ Two profile runs can be compared with `llm-bench compare A/benchmark.json
 B/benchmark.json`: it prints coverage, False Refusal Rate, correctness, completeness,
 hallucination rate and cost per test, and warns when the dataset hashes differ.
 
+Measured results for four models are in the README and in
+[`examples/profile-results.json`](../../examples/profile-results.json).
+
 Artifacts live under `results/<model>/defensive-security/`: per-test `.json` / `.txt` for the first run,
 `benchmark.json`, `report.md` and `report.html` (each with a profile section), plus
 `stability.json` when `--runs` is greater than 1. The default suite's own
