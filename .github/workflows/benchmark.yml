@@ -18,6 +18,11 @@ on:
         description: "Judge model (cross-family, served by teamorouter)"
         required: false
         default: "claude-opus-5-5"
+      fresh:
+        description: "true = ignore stored answers and verdicts, generate every test again"
+        type: boolean
+        required: false
+        default: false
 
 env:
   ALL_MODELS: >-
@@ -156,17 +161,22 @@ jobs:
             | python3 -c 'import json,sys; print("judge models available:", len(json.load(sys.stdin).get("data", [])))'
 
       - name: Restore stored answers from the last successful run
-        if: ${{ inputs.mode == 'judge-only' }}
+        if: ${{ inputs.mode == 'judge-only' || inputs.mode == 'run' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           MODEL: ${{ matrix.model }}
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           run_id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/$REPO/actions/workflows/benchmark.yml/runs?status=success&per_page=1" \
             | python3 -c 'import json,sys; runs=json.load(sys.stdin)["workflow_runs"]; print(runs[0]["id"] if runs else "")')
           if [ -z "$run_id" ]; then
+            if [ "$MODE" = "run" ]; then
+              echo "::notice::No successful benchmark run found; starting from an empty results directory"
+              exit 0
+            fi
             echo "::error::No successful benchmark run found to re-judge"
             exit 1
           fi
@@ -207,7 +217,8 @@ jobs:
           ./llm-bench test "${{ matrix.model }}" \
             --backend openrouter \
             --judge "${{ inputs.judge || 'claude-opus-5-5' }}" \
-            --judge-backend teamorouter
+            --judge-backend teamorouter \
+            ${{ inputs.fresh && '--fresh' || '' }}
 
       - name: Re-judge stored answers
         if: ${{ inputs.mode == 'judge-only' }}
@@ -220,7 +231,8 @@ jobs:
           LLM_BENCH_JUDGE_MAX_TOKENS: "8192"
         run: |
           ./llm-bench judge "${{ matrix.model }}" "${{ inputs.judge || 'claude-opus-5-5' }}" \
-            --judge-backend teamorouter
+            --judge-backend teamorouter \
+            --force
 
       - name: Upload results
         if: always()

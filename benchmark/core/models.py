@@ -86,6 +86,7 @@ class TestResult:
     total_duration_ns: int | None = None
     load_duration_ns: int | None = None
     validator_details: dict[str, Any] | None = None
+    judge_model: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -110,6 +111,7 @@ class TestResult:
             "load_duration_ns": self.load_duration_ns,
             "judge": self.judge.to_dict() if self.judge else None,
             "judge_score": self.judge.score if self.judge else None,
+            "judge_model": self.judge_model,
             "validator_details": self.validator_details,
         }
         return d

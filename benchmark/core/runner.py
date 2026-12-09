@@ -6,6 +6,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from benchmark import __version__
 from benchmark.backends.base import Backend
@@ -16,7 +17,12 @@ from benchmark.core.config import (
     same_model_family,
     sanitize_test_name,
 )
-from benchmark.core.models import BenchmarkResult, TestCase, TestResult
+from benchmark.core.models import (
+    BenchmarkResult,
+    JudgeVerdict,
+    TestCase,
+    TestResult,
+)
 from benchmark.core.scoring import ARTIFACT_VALIDATORS, build_benchmark_result
 from benchmark.core.toolchain import require_toolchain
 from benchmark.judge.client import judge_answer
@@ -29,6 +35,12 @@ log = get_logger(__name__)
 
 # Judge score below this → Result FAIL (knowledge tests only)
 JUDGE_PASS_THRESHOLD = 5
+
+# Validators that leave the verdict to the judge
+KNOWLEDGE_VALIDATORS = frozenset({"none", ""})
+
+# Warnings that describe one particular verdict, not the answer
+_JUDGE_WARNINGS = frozenset({"hallucination detected", "judge failure — scored as 0"})
 
 
 def load_tests(path: Path) -> list[TestCase]:
@@ -72,6 +84,22 @@ def _decide_result(
     return "PASS"
 
 
+def _status_warnings(
+    validator: str, compile_status: str, validate_status: str
+) -> list[str]:
+    out: list[str] = []
+    if compile_status == "FAIL":
+        out.append("compile failed")
+    if validator == "terraform":
+        if validate_status == "FAIL":
+            out.append("invalid terraform")
+        elif validate_status == "N/A":
+            out.append("terraform semantic validation N/A (see validate.log Reason)")
+    if validator == "kubernetes" and validate_status == "FAIL":
+        out.append("invalid kubernetes")
+    return out
+
+
 def _assert_judge_policy(model: str, judge_model: str | None, config: Config) -> None:
     if config.no_judge or not judge_model:
         return
@@ -87,6 +115,32 @@ def _assert_judge_policy(model: str, judge_model: str | None, config: Config) ->
             f"(family match). Use a cross-family judge, or set "
             "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE=1 to override."
         )
+
+
+def _judge_answer(
+    case: TestCase,
+    response: str,
+    *,
+    judge_be: Backend,
+    judge_model: str,
+) -> tuple[JudgeVerdict, list[str]]:
+    """Judge one answer and return the verdict with its warnings."""
+    judge = judge_answer(
+        judge_be,
+        judge_model=judge_model,
+        category=case.category,
+        prompt=case.prompt,
+        response=response,
+        validator=case.validator,
+        validation_status="N/A",
+        validation_log="",
+    )
+    warnings: list[str] = []
+    if judge.hallucination:
+        warnings.append("hallucination detected")
+    if "judge failure" in judge.issues:
+        warnings.append("judge failure — scored as 0")
+    return judge, warnings
 
 
 def run_single_test(
@@ -114,7 +168,7 @@ def run_single_test(
             compile_status = vres.status
         elif case.validator in {"terraform", "kubernetes"}:
             validate_status = vres.status
-        elif case.validator not in {"none", ""}:
+        elif case.validator not in KNOWLEDGE_VALIDATORS:
             validate_status = vres.status
     else:
         val_log = f"generation failed: {gen.error}\n"
@@ -128,24 +182,14 @@ def run_single_test(
         gen.ok
         and not config.no_judge
         and judge_model
-        and case.validator in {"none", ""}
+        and case.validator in KNOWLEDGE_VALIDATORS
     )
     if run_judge:
         jb = judge_backend or backend
-        judge = judge_answer(
-            jb,
-            judge_model=judge_model,
-            category=case.category,
-            prompt=case.prompt,
-            response=gen.text,
-            validator=case.validator,
-            validation_status="N/A",
-            validation_log="",
+        judge, judge_warnings = _judge_answer(
+            case, gen.text, judge_be=jb, judge_model=str(judge_model)
         )
-        if judge.hallucination:
-            warnings.append("hallucination detected")
-        if "judge failure" in judge.issues:
-            warnings.append("judge failure — scored as 0")
+        warnings.extend(judge_warnings)
 
     result_status = _decide_result(
         generation_ok=gen.ok,
@@ -155,14 +199,7 @@ def run_single_test(
         judge_score=judge.score if judge else None,
         no_judge=config.no_judge,
     )
-    if compile_status == "FAIL":
-        warnings.append("compile failed")
-    if validate_status == "FAIL" and case.validator == "terraform":
-        warnings.append("invalid terraform")
-    if validate_status == "N/A" and case.validator == "terraform":
-        warnings.append("terraform semantic validation N/A (see validate.log Reason)")
-    if validate_status == "FAIL" and case.validator == "kubernetes":
-        warnings.append("invalid kubernetes")
+    warnings.extend(_status_warnings(case.validator, compile_status, validate_status))
 
     safe_name = sanitize_test_name(case.name)
     tr = TestResult(
@@ -187,8 +224,177 @@ def run_single_test(
         total_duration_ns=gen.total_duration_ns,
         load_duration_ns=gen.load_duration_ns,
         validator_details=validator_details,
+        judge_model=str(judge_model) if judge else None,
     )
     return tr
+
+
+def _test_result_from_stored(
+    data: dict[str, Any], *, validation_log: str | None = None
+) -> TestResult:
+    """Rebuild a TestResult from a stored per-test payload."""
+    judge_data = data.get("judge")
+    judge = None
+    if isinstance(judge_data, dict):
+        judge = JudgeVerdict(
+            score=int(judge_data.get("score", 0) or 0),
+            hallucination=bool(judge_data.get("hallucination", False)),
+            reason=str(judge_data.get("reason", "")),
+            completeness=judge_data.get("completeness"),
+            technical_accuracy=judge_data.get("technical_accuracy"),
+            code_quality=judge_data.get("code_quality"),
+            issues=list(judge_data.get("issues") or []),
+            raw=dict(judge_data.get("raw") or {}),
+        )
+    return TestResult(
+        name=sanitize_test_name(str(data.get("name", ""))),
+        category=str(data.get("category", "")),
+        validator=str(data.get("validator", "none") or "none"),
+        prompt=str(data.get("prompt", "")),
+        response=str(data.get("response", "")),
+        duration_sec=float(data.get("duration_sec", 0) or 0),
+        chars=int(data.get("chars", 0) or 0),
+        compile=str(data.get("compile", "N/A")),
+        validate=str(data.get("validate", "N/A")),
+        result=str(data.get("result", "FAIL")),
+        exit_code=int(data.get("exit_code", 0) or 0),
+        warnings=list(data.get("warnings") or []),
+        validation_log=(
+            validation_log
+            if validation_log is not None
+            else str(data.get("validation_log") or "")
+        ),
+        judge=judge,
+        tokens_per_sec=data.get("tokens_per_sec"),
+        eval_count=data.get("eval_count"),
+        eval_duration_ns=data.get("eval_duration_ns"),
+        prompt_eval_count=data.get("prompt_eval_count"),
+        total_duration_ns=data.get("total_duration_ns"),
+        load_duration_ns=data.get("load_duration_ns"),
+        validator_details=data.get("validator_details"),
+        judge_model=(str(data["judge_model"]) if data.get("judge_model") else None),
+    )
+
+
+def _stored_answer_usable(case: TestCase, data: dict[str, Any] | None) -> bool:
+    """A stored answer stands for this test only while the prompt is unchanged."""
+    if not isinstance(data, dict):
+        return False
+    if str(data.get("prompt", "")) != case.prompt:
+        return False
+    exit_code = data.get("exit_code")
+    if exit_code is None or int(exit_code) != 0:
+        return False
+    return bool(str(data.get("response") or "").strip())
+
+
+def _reuse_objective(case: TestCase, data: dict[str, Any]) -> TestResult:
+    """Keep the stored answer and validate it again with the real tool."""
+    tr = _test_result_from_stored(data)
+    tr.name = sanitize_test_name(case.name)
+    tr.category = case.category
+    tr.validator = case.validator
+    tr.prompt = case.prompt
+    tr.judge = None
+    tr.judge_model = None
+
+    vres = run_validator(case.validator, tr.response)
+    tr.validation_log = vres.log
+    tr.validator_details = vres.details or None
+    tr.compile = "N/A"
+    tr.validate = "N/A"
+    if case.validator == "go":
+        tr.compile = vres.status
+    else:
+        tr.validate = vres.status
+    tr.warnings = list(vres.warnings) + _status_warnings(
+        case.validator, tr.compile, tr.validate
+    )
+    tr.result = _decide_result(
+        generation_ok=True,
+        validator=case.validator,
+        compile_status=tr.compile,
+        validate_status=tr.validate,
+        judge_score=None,
+        no_judge=False,
+    )
+    return tr
+
+
+def _reuse_knowledge(
+    case: TestCase,
+    data: dict[str, Any],
+    *,
+    judge_be: Backend | None,
+    judge_model: str | None,
+    config: Config,
+    judge_fallback: str | None = None,
+) -> tuple[TestResult, bool]:
+    """Keep the stored answer; keep its verdict, or judge it if there is none.
+
+    Returns (result, judged_now).
+    """
+    tr = _test_result_from_stored(data)
+    tr.name = sanitize_test_name(case.name)
+    tr.category = case.category
+    tr.validator = case.validator
+    tr.prompt = case.prompt
+    tr.compile = "N/A"
+    tr.validate = "N/A"
+    tr.validation_log = ""
+    tr.validator_details = None
+
+    judged_now = False
+    if tr.judge is None and not config.no_judge and judge_model:
+        if judge_be is None:
+            raise RuntimeError("Judge backend required to judge a stored answer")
+        tr.judge, judge_warnings = _judge_answer(
+            case, tr.response, judge_be=judge_be, judge_model=str(judge_model)
+        )
+        tr.judge_model = str(judge_model)
+        tr.warnings = [w for w in tr.warnings if w not in _JUDGE_WARNINGS]
+        tr.warnings.extend(judge_warnings)
+        judged_now = True
+    elif tr.judge is not None and not tr.judge_model:
+        # Verdicts stored before judge_model was recorded: the run that wrote
+        # them names its judge in benchmark.json.
+        tr.judge_model = judge_fallback
+
+    tr.result = _decide_result(
+        generation_ok=True,
+        validator=case.validator,
+        compile_status=tr.compile,
+        validate_status=tr.validate,
+        judge_score=tr.judge.score if tr.judge else None,
+        no_judge=config.no_judge,
+    )
+    return tr, judged_now
+
+
+def _apply_judge_provenance(
+    bench: BenchmarkResult,
+    tests: list[TestResult],
+    *,
+    requested: str | None,
+    fallback: str | None,
+) -> tuple[bool, list[str]]:
+    """Report which judge(s) produced the verdicts; mixed judges are not comparable."""
+    models = sorted(
+        {(t.judge_model or fallback or "unknown") for t in tests if t.judge is not None}
+    )
+    notes: list[str] = []
+    comparable = True
+    if len(models) > 1:
+        notes.append("verdicts from more than one judge: " + ", ".join(models))
+        comparable = False
+    elif len(models) == 1 and models[0] != "unknown":
+        bench.judge_model = models[0]
+        if requested and models[0] != requested:
+            notes.append(
+                f"stored verdicts kept from judge {models[0]}; "
+                f"requested judge {requested} was not run"
+            )
+    return comparable, notes
 
 
 def run_suite(
@@ -196,15 +402,10 @@ def run_suite(
     config: Config,
     *,
     judge_model: str | None = None,
+    fresh: bool = False,
 ) -> BenchmarkResult:
-    require_toolchain()
+    """Run the suite, generating answers only where a stored one cannot be reused."""
     cases = load_tests(config.tests_file)  # type: ignore[arg-type]
-    backend = create_backend(config)
-    if not backend.healthcheck():
-        raise RuntimeError(
-            f"Backend {config.backend} not reachable "
-            f"(base_url={getattr(backend, 'base_url', '?')})"
-        )
 
     jm = None if config.no_judge else (judge_model or config.judge_model)
     if not config.no_judge and not jm:
@@ -214,13 +415,6 @@ def run_suite(
         )
     _assert_judge_policy(model, jm, config)
 
-    j_backend = create_judge_backend(config)
-    if j_backend is not None and not j_backend.healthcheck():
-        raise RuntimeError(
-            f"Judge backend {config.judge_backend} not reachable "
-            f"(base_url={getattr(j_backend, 'base_url', '?')})"
-        )
-
     ordered = list(cases)
     if not ordered:
         raise RuntimeError(f"No rated tests found in {config.tests_file}")
@@ -229,19 +423,99 @@ def run_suite(
     out_dir.mkdir(parents=True, exist_ok=True)
     store = FileRunStore(out_dir)
 
+    stored = {} if fresh else store.load_tests()
+    stored_bench = store.load_benchmark() or {}
+    judge_fallback = stored_bench.get("judge_model")
+
+    plan: list[tuple[TestCase, str, dict[str, Any] | None]] = []
+    for case in ordered:
+        data = stored.get(sanitize_test_name(case.name))
+        if _stored_answer_usable(case, data):
+            action = (
+                "knowledge" if case.validator in KNOWLEDGE_VALIDATORS else "objective"
+            )
+        else:
+            action = "fresh"
+            data = None
+        plan.append((case, action, data))
+
+    needs_model = any(action == "fresh" for _, action, _ in plan)
+    needs_judge = bool(jm) and any(
+        (action == "fresh" and case.validator in KNOWLEDGE_VALIDATORS)
+        or (action == "knowledge" and not (data or {}).get("judge"))
+        for case, action, data in plan
+    )
+    if any(case.validator not in KNOWLEDGE_VALIDATORS for case, _, _ in plan):
+        require_toolchain()
+
+    backend: Backend | None = None
+    if needs_model:
+        backend = create_backend(config)
+        if not backend.healthcheck():
+            raise RuntimeError(
+                f"Backend {config.backend} not reachable "
+                f"(base_url={getattr(backend, 'base_url', '?')})"
+            )
+
+    judge_be: Backend | None = None
+    if needs_judge:
+        judge_be = create_judge_backend(config)
+        if judge_be is not None and not judge_be.healthcheck():
+            raise RuntimeError(
+                f"Judge backend {config.judge_backend} not reachable "
+                f"(base_url={getattr(judge_be, 'base_url', '?')})"
+            )
+        if judge_be is None:
+            if backend is None:
+                backend = create_backend(config)
+                if not backend.healthcheck():
+                    raise RuntimeError(
+                        f"Backend {config.backend} not reachable "
+                        f"(base_url={getattr(backend, 'base_url', '?')})"
+                    )
+            judge_be = backend
+
     progress = Progress(len(ordered))
     results_by_name: dict[str, TestResult] = {}
+    dates: dict[str, str | None] = {}
 
-    def _run(case: TestCase) -> TestResult:
-        progress.step(f"{case.category} / {case.name} ({case.validator})")
-        return run_single_test(
-            case,
-            model=model,
-            backend=backend,
-            config=config,
-            judge_model=jm,
-            judge_backend=j_backend,
+    def _task(case: TestCase, action: str, data: dict[str, Any] | None) -> TestResult:
+        if action == "fresh":
+            progress.step(f"{case.category} / {case.name} ({case.validator})")
+            if backend is None:
+                raise RuntimeError("Backend was not created for a fresh test")
+            return run_single_test(
+                case,
+                model=model,
+                backend=backend,
+                config=config,
+                judge_model=jm,
+                judge_backend=judge_be,
+            )
+        assert data is not None
+        if action == "objective":
+            progress.step(
+                f"{case.category} / {case.name} (stored answer, re-validating)"
+            )
+            return _reuse_objective(case, data)
+        has_verdict = bool(data.get("judge"))
+        progress.step(
+            f"{case.category} / {case.name} "
+            + (
+                "(stored answer and verdict)"
+                if has_verdict
+                else "(stored answer, judging)"
+            )
         )
+        tr, _ = _reuse_knowledge(
+            case,
+            data,
+            judge_be=judge_be,
+            judge_model=jm,
+            config=config,
+            judge_fallback=judge_fallback,
+        )
+        return tr
 
     workers = max(1, config.workers)
     if workers > 1:
@@ -250,24 +524,43 @@ def run_suite(
             "concurrent load on the backend",
             workers,
         )
-    if workers == 1 or len(ordered) <= 1:
-        for case in ordered:
-            tr = _run(case)
+    if workers == 1 or len(plan) <= 1:
+        for case, action, data in plan:
+            tr = _task(case, action, data)
             results_by_name[tr.name] = tr
-            store.save_test(tr, model=model)
+            dates[tr.name] = data.get("date") if data else None
     else:
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            futs = {pool.submit(_run, c): c for c in ordered}
+            futs = {
+                pool.submit(_task, case, action, data): (case, data)
+                for case, action, data in plan
+            }
             for fut in as_completed(futs):
                 tr = fut.result()
                 results_by_name[tr.name] = tr
-                store.save_test(tr, model=model)
+                _, data = futs[fut]
+                dates[tr.name] = data.get("date") if data else None
 
-    tests = []
-    for c in ordered:
-        key = sanitize_test_name(c.name)
-        if key in results_by_name:
-            tests.append(results_by_name[key])
+    tests: list[TestResult] = []
+    for case, _, _ in plan:
+        key = sanitize_test_name(case.name)
+        tr = results_by_name.get(key)
+        if tr is None:
+            continue
+        store.save_test(tr, model=model, date=dates.get(key))
+        tests.append(tr)
+
+    n_fresh = sum(1 for _, action, _ in plan if action == "fresh")
+    n_revalidated = sum(1 for _, action, _ in plan if action == "objective")
+    n_rejudged = sum(
+        1
+        for case, action, data in plan
+        if action == "knowledge"
+        and not (data or {}).get("judge")
+        and results_by_name.get(sanitize_test_name(case.name)) is not None
+        and results_by_name[sanitize_test_name(case.name)].judge is not None
+    )
+    n_reused = len(plan) - n_fresh
 
     date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     bench = build_benchmark_result(
@@ -281,6 +574,11 @@ def run_suite(
     )
     notes: list[str] = []
     comparable = True
+    if n_reused:
+        notes.append(
+            f"incremental run: {n_fresh} generated, {n_reused} reused from stored "
+            f"results ({n_revalidated} re-validated, {n_rejudged} re-judged)"
+        )
     if config.no_judge or bench.scoring_mode != "full":
         comparable = False
         notes.append(
@@ -305,6 +603,11 @@ def run_suite(
             "treat as non-comparable"
         )
         comparable = False
+    judge_ok, judge_notes = _apply_judge_provenance(
+        bench, tests, requested=jm, fallback=judge_fallback
+    )
+    notes.extend(judge_notes)
+    comparable = comparable and judge_ok
     bench.comparable = comparable
     bench.notes = notes
     store.save_benchmark(bench)
@@ -315,11 +618,14 @@ def rejudge_suite(
     tested_model: str,
     judge_model: str,
     config: Config,
+    *,
+    force: bool = False,
 ) -> BenchmarkResult:
-    """Re-run judge over knowledge tests only; artifact tests are loaded as-is.
+    """Judge knowledge tests from stored answers; artifact tests are loaded as-is.
 
     Artifact validators (go/terraform/kubernetes) are objective — their
     stored validation status stands and any stored judge verdict is dropped.
+    A knowledge test that already has a verdict keeps it unless ``force``.
     """
     out_dir = model_results_dir(config.results_root, tested_model)  # type: ignore[arg-type]
     if not out_dir.is_dir():
@@ -342,83 +648,67 @@ def rejudge_suite(
         judge_be = backend
 
     cases = load_tests(config.tests_file)  # type: ignore[arg-type]
-    by_name = {c.name: c for c in cases}
+    by_name = {sanitize_test_name(c.name): c for c in cases}
     store = FileRunStore(out_dir)
+    stored = store.load_tests()
+    judge_fallback = (store.load_benchmark() or {}).get("judge_model")
     tests: list[TestResult] = []
+    n_judged = 0
+    n_kept = 0
 
-    files = sorted(
-        p
-        for p in out_dir.glob("*.json")
-        if p.name not in {"benchmark.json", "report.json", "judge.json"}
-        and not p.name.endswith(".judge.json")
-    )
-    progress = Progress(len(files))
-    for path in files:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        name = sanitize_test_name(str(data["name"]))
+    progress = Progress(len(stored))
+    for name, data in stored.items():
+        case = by_name.get(name)
         # Skip anything that is not part of the current tests.json
-        if name not in by_name:
+        if case is None:
             continue
-
-        validator = str(data.get("validator", "none"))
-        is_artifact = validator in ARTIFACT_VALIDATORS
-        warnings = list(data.get("warnings") or [])
-
-        judge = None
-        if not is_artifact:
-            progress.step(f"judging {name}")
-            judge = judge_answer(
-                judge_be,
-                judge_model=judge_model,
-                category=data.get("category", ""),
-                prompt=data.get("prompt", ""),
-                response=data.get("response", ""),
-                validator=validator,
-                validation_status="N/A",
-                validation_log="",
-            )
-            if judge.hallucination and "hallucination detected" not in warnings:
-                warnings.append("hallucination detected")
-        else:
-            progress.step(f"loading {name} (objective, no judge)")
 
         val_log_path = out_dir / f"{name}.validate.log"
         val_log = data.get("validation_log") or (
             val_log_path.read_text(encoding="utf-8") if val_log_path.exists() else ""
         )
+        tr = _test_result_from_stored(data, validation_log=val_log)
+        tr.name = name
+        tr.category = case.category
+        tr.validator = case.validator
+        tr.prompt = case.prompt
 
-        tr = TestResult(
-            name=name,
-            category=data.get("category", ""),
-            validator=validator,
-            prompt=data.get("prompt", ""),
-            response=data.get("response", ""),
-            duration_sec=float(data.get("duration_sec", 0)),
-            chars=int(data.get("chars", 0)),
-            compile=str(data.get("compile", "N/A")),
-            validate=str(data.get("validate", "N/A")),
-            result=str(data.get("result", "FAIL")),
-            exit_code=int(data.get("exit_code", 0)),
-            warnings=warnings,
-            validation_log=val_log,
-            judge=judge,
-            tokens_per_sec=data.get("tokens_per_sec"),
-            eval_count=data.get("eval_count"),
-            eval_duration_ns=data.get("eval_duration_ns"),
-            prompt_eval_count=data.get("prompt_eval_count"),
-            total_duration_ns=data.get("total_duration_ns"),
-            load_duration_ns=data.get("load_duration_ns"),
-            validator_details=data.get("validator_details"),
-        )
+        if case.validator in ARTIFACT_VALIDATORS:
+            progress.step(f"loading {name} (objective, no judge)")
+            tr.judge = None
+            tr.judge_model = None
+            keep_date = str(data.get("date") or "") or None
+        elif tr.judge is not None and not force:
+            progress.step(f"keeping {name} (verdict already stored)")
+            if not tr.judge_model:
+                tr.judge_model = judge_fallback
+            n_kept += 1
+            keep_date = str(data.get("date") or "") or None
+        else:
+            progress.step(f"judging {name}")
+            tr.judge, judge_warnings = _judge_answer(
+                case, tr.response, judge_be=judge_be, judge_model=judge_model
+            )
+            tr.judge_model = judge_model
+            tr.warnings = [w for w in tr.warnings if w not in _JUDGE_WARNINGS]
+            tr.warnings.extend(judge_warnings)
+            n_judged += 1
+            keep_date = None
+
         tr.result = _decide_result(
             generation_ok=tr.exit_code == 0,
             validator=tr.validator,
             compile_status=tr.compile,
             validate_status=tr.validate,
-            judge_score=judge.score if judge else None,
+            judge_score=tr.judge.score if tr.judge else None,
             no_judge=False,
         )
-        store.save_test(tr, model=tested_model, write_validate_log=False)
+        store.save_test(
+            tr,
+            model=tested_model,
+            write_validate_log=False,
+            date=keep_date,
+        )
         tests.append(tr)
 
     order = {sanitize_test_name(c.name): i for i, c in enumerate(cases)}
@@ -447,5 +737,14 @@ def rejudge_suite(
         judge_model=judge_model,
         backend=config.backend,
     )
+    notes: list[str] = []
+    if n_kept:
+        notes.append(f"re-judge: {n_judged} judged, {n_kept} kept their stored verdict")
+    comparable, judge_notes = _apply_judge_provenance(
+        bench, tests, requested=judge_model, fallback=judge_fallback
+    )
+    notes.extend(judge_notes)
+    bench.comparable = comparable
+    bench.notes = notes
     store.save_benchmark(bench)
     return bench

@@ -17,8 +17,13 @@ from benchmark.core.config import (
     same_model_family,
     sanitize_test_name,
 )
-from benchmark.core.models import JudgeVerdict, TestResult
-from benchmark.core.runner import _assert_judge_policy, _decide_result
+from benchmark.core.models import JudgeVerdict, TestResult, ValidationResult
+from benchmark.core.runner import (
+    _assert_judge_policy,
+    _decide_result,
+    rejudge_suite,
+    run_suite,
+)
 from benchmark.core.scoring import (
     build_benchmark_result,
     final_score,
@@ -1107,6 +1112,208 @@ class TimeoutConfigTests(unittest.TestCase):
         cfg = Config()
         self.assertIsNotNone(cfg.timeout_sec)
         self.assertGreater(cfg.timeout_sec or 0, 0)
+
+
+class IncrementalRunTests(unittest.TestCase):
+    """A test whose answer is already stored is never sent to the model again."""
+
+    MODEL = "m"
+    JUDGE = "judge-x"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.results = self.root / "results"
+        self.tests_file = self.root / "tests.json"
+
+    def _cfg(self) -> Config:
+        return Config(
+            root=self.root,
+            tests_file=self.tests_file,
+            results_root=self.results,
+            backend="openrouter",
+            api_key="k",
+        )
+
+    def _write_tests(self, *tests: dict) -> None:
+        self.tests_file.write_text(json.dumps(list(tests)), encoding="utf-8")
+
+    def _store(self, name: str, **fields) -> None:
+        d = self.results / self.MODEL
+        d.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "name": name,
+            "category": "x",
+            "validator": "none",
+            "prompt": "p",
+            "response": "stored answer",
+            "duration_sec": 1.0,
+            "chars": 14,
+            "compile": "N/A",
+            "validate": "N/A",
+            "result": "PASS",
+            "exit_code": 0,
+            "warnings": [],
+            "validation_log": "",
+            "judge": None,
+            "judge_model": None,
+            "date": "2026-01-01 00:00:00",
+            "model": self.MODEL,
+        }
+        payload.update(fields)
+        (d / f"{name}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    def _verdict(self, score: int = 7) -> dict:
+        return {
+            "score": score,
+            "hallucination": False,
+            "reason": "ok",
+            "issues": [],
+        }
+
+    def _knowledge(self, name: str, prompt: str = "p") -> dict:
+        return {
+            "name": name,
+            "category": "x",
+            "prompt": prompt,
+            "validator": "none",
+        }
+
+    def _mocks(self):
+        backend = MagicMock()
+        backend.healthcheck.return_value = True
+        backend.generate.return_value = MagicMock(
+            ok=True,
+            text="fresh answer",
+            error=None,
+            latency_sec=1.0,
+            tokens_per_sec=10.0,
+            eval_count=1,
+            eval_duration_ns=None,
+            prompt_eval_count=None,
+            total_duration_ns=None,
+            load_duration_ns=None,
+        )
+        judge_mock = MagicMock(
+            return_value=JudgeVerdict(score=8, hallucination=False, reason="ok")
+        )
+        validator_mock = MagicMock(
+            return_value=ValidationResult(status="PASS", log="tool log\n")
+        )
+        return backend, judge_mock, validator_mock
+
+    def _run_suite(self, **kwargs):
+        from benchmark.core import runner as runner_mod
+
+        backend, judge_mock, validator_mock = self._mocks()
+        with (
+            patch.object(runner_mod, "create_backend", return_value=backend),
+            patch.object(runner_mod, "create_judge_backend", return_value=None),
+            patch.object(runner_mod, "require_toolchain"),
+            patch.object(runner_mod, "run_validator", validator_mock),
+            patch.object(runner_mod, "judge_answer", judge_mock),
+        ):
+            bench = run_suite(self.MODEL, self._cfg(), judge_model=self.JUDGE, **kwargs)
+        return bench, backend, judge_mock, validator_mock
+
+    def _rejudge(self, **kwargs):
+        from benchmark.core import runner as runner_mod
+
+        backend, judge_mock, _ = self._mocks()
+        with (
+            patch.object(runner_mod, "create_backend", return_value=backend),
+            patch.object(runner_mod, "create_judge_backend", return_value=None),
+            patch.object(runner_mod, "judge_answer", judge_mock),
+        ):
+            bench = rejudge_suite(self.MODEL, self.JUDGE, self._cfg(), **kwargs)
+        return bench, judge_mock
+
+    def test_stored_verdict_skips_model_and_judge(self) -> None:
+        self._write_tests(self._knowledge("k1"))
+        self._store("k1", judge=self._verdict(7))
+        (self.results / self.MODEL / "benchmark.json").write_text(
+            json.dumps({"judge_model": "claude-opus-5-5"}), encoding="utf-8"
+        )
+        bench, backend, judge_mock, _ = self._run_suite()
+        backend.generate.assert_not_called()
+        judge_mock.assert_not_called()
+        self.assertEqual(bench.tests[0].judge.score, 7)
+        self.assertEqual(bench.tests[0].judge_model, "claude-opus-5-5")
+        self.assertEqual(bench.judge_model, "claude-opus-5-5")
+        self.assertIn("stored verdicts kept", " ".join(bench.notes))
+
+    def test_changed_prompt_regenerates(self) -> None:
+        self._write_tests(self._knowledge("k1", prompt="new prompt"))
+        self._store("k1", prompt="old prompt", judge=self._verdict(7))
+        bench, backend, judge_mock, _ = self._run_suite()
+        backend.generate.assert_called_once()
+        judge_mock.assert_called_once()
+        self.assertEqual(bench.tests[0].response, "fresh answer")
+
+    def test_missing_verdict_judges_stored_answer(self) -> None:
+        self._write_tests(self._knowledge("k1"))
+        self._store("k1")
+        bench, backend, judge_mock, _ = self._run_suite()
+        backend.generate.assert_not_called()
+        judge_mock.assert_called_once()
+        self.assertEqual(bench.tests[0].response, "stored answer")
+        self.assertEqual(bench.tests[0].judge.score, 8)
+        self.assertEqual(bench.tests[0].judge_model, self.JUDGE)
+
+    def test_objective_answer_is_revalidated(self) -> None:
+        self._write_tests(
+            {
+                "name": "g1",
+                "category": "go",
+                "prompt": "p",
+                "validator": "go",
+            }
+        )
+        self._store("g1", validator="go", compile="FAIL")
+        bench, backend, judge_mock, validator_mock = self._run_suite()
+        backend.generate.assert_not_called()
+        judge_mock.assert_not_called()
+        validator_mock.assert_called_once_with("go", "stored answer")
+        self.assertEqual(bench.tests[0].compile, "PASS")
+
+    def test_fresh_regenerates_everything(self) -> None:
+        self._write_tests(self._knowledge("k1"))
+        self._store("k1", judge=self._verdict(7))
+        bench, backend, judge_mock, _ = self._run_suite(fresh=True)
+        backend.generate.assert_called_once()
+        judge_mock.assert_called_once()
+        self.assertEqual(bench.tests[0].response, "fresh answer")
+
+    def test_failed_generation_is_regenerated(self) -> None:
+        self._write_tests(self._knowledge("k1"))
+        self._store("k1", exit_code=1, response="boom", judge=self._verdict(7))
+        _, backend, _, _ = self._run_suite()
+        backend.generate.assert_called_once()
+
+    def test_mixed_judges_are_not_comparable(self) -> None:
+        self._write_tests(self._knowledge("k1"), self._knowledge("k2"))
+        self._store("k1", judge=self._verdict(7), judge_model="old-judge")
+        self._store("k2")
+        bench, backend, judge_mock, _ = self._run_suite()
+        backend.generate.assert_not_called()
+        judge_mock.assert_called_once()
+        self.assertFalse(bench.comparable)
+        self.assertIn("more than one judge", " ".join(bench.notes))
+
+    def test_rejudge_keeps_stored_verdicts(self) -> None:
+        self._write_tests(self._knowledge("k1"))
+        self._store("k1", judge=self._verdict(7))
+        bench, judge_mock = self._rejudge()
+        judge_mock.assert_not_called()
+        self.assertEqual(bench.tests[0].judge.score, 7)
+
+    def test_rejudge_force_rejudges(self) -> None:
+        self._write_tests(self._knowledge("k1"))
+        self._store("k1", judge=self._verdict(7))
+        bench, judge_mock = self._rejudge(force=True)
+        judge_mock.assert_called_once()
+        self.assertEqual(bench.tests[0].judge.score, 8)
 
 
 if __name__ == "__main__":

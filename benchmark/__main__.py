@@ -54,7 +54,12 @@ def cmd_test(args: argparse.Namespace) -> int:
         judge = args.judge_positional
         cfg.judge_model = judge
     try:
-        bench = run_suite(args.model, cfg, judge_model=judge)
+        bench = run_suite(
+            args.model,
+            cfg,
+            judge_model=judge,
+            fresh=bool(getattr(args, "fresh", False)),
+        )
     except Exception as exc:
         from benchmark.core.toolchain import ToolchainError
 
@@ -72,6 +77,8 @@ def cmd_test(args: argparse.Namespace) -> int:
     print(f"Report:             {out / 'report.md'}")
     print(f"HTML report:        {out / 'report.html'}")
     print(f"Benchmark JSON:     {out / 'benchmark.json'}")
+    for note in bench.notes:
+        print(f"Note:               {note}")
 
     from benchmark.report.console import (
         render_leaderboard,
@@ -95,7 +102,12 @@ def cmd_judge(args: argparse.Namespace) -> int:
     cfg = _build_config(args)
     setup_logging(log_json=cfg.log_json)
     try:
-        bench = rejudge_suite(args.tested_model, args.judge_model, cfg)
+        bench = rejudge_suite(
+            args.tested_model,
+            args.judge_model,
+            cfg,
+            force=bool(getattr(args, "force", False)),
+        )
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
@@ -107,6 +119,8 @@ def cmd_judge(args: argparse.Namespace) -> int:
     out = cfg.results_root / sanitize_model(args.tested_model)  # type: ignore[operator]
     print(f"Report:             {out / 'report.md'}")
     print(f"HTML report:        {out / 'report.html'}")
+    for note in bench.notes:
+        print(f"Note:               {note}")
     return 0
 
 
@@ -141,6 +155,11 @@ def main(argv: list[str] | None = None) -> int:
     p_test.add_argument("--judge", default=None, help="Judge model")
     p_test.add_argument("--no-judge", action="store_true")
     p_test.add_argument(
+        "--fresh",
+        action="store_true",
+        help="Ignore stored answers and verdicts; generate every test again",
+    )
+    p_test.add_argument(
         "--allow-same-family-judge",
         action="store_true",
         help="Allow judge from the same model family (not recommended)",
@@ -173,6 +192,11 @@ def main(argv: list[str] | None = None) -> int:
     p_judge = sub.add_parser("judge", help="Re-judge existing results")
     p_judge.add_argument("tested_model")
     p_judge.add_argument("judge_model")
+    p_judge.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-judge knowledge tests that already have a stored verdict",
+    )
     p_judge.add_argument(
         "--backend",
         default="openrouter",

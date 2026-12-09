@@ -25,6 +25,7 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 ./llm-bench test MODEL --no-judge
 ./llm-bench test MODEL --backend openrouter # openai | vllm | lmstudio | openrouter | teamorouter
 ./llm-bench test MODEL --allow-same-family-judge
+./llm-bench test MODEL --fresh # ignore stored answers and verdicts, generate every test again
 
 # Recommended: OpenRouter DUT + strong cross-family judge on teamorouter
 ./llm-bench test MODEL --backend openrouter \
@@ -32,7 +33,9 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
   --judge-backend teamorouter
 ```
 
-Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`.
+Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`, `--fresh`.
+
+By default a test whose answer is already stored is not sent to the model again: a knowledge test with an unchanged prompt and a stored verdict is reused as-is, an objective test keeps its answer and is validated again. Only tests without a stored answer, with a changed prompt, or with a failed generation are generated. `--fresh` turns this off.
 
 Or via Make:
 
@@ -66,7 +69,11 @@ so keep it well above the DUT budget).
 ./llm-bench judge TESTED_MODEL JUDGE_MODEL
 ./llm-bench judge TESTED_MODEL claude-opus-5-5 \
   --judge-backend teamorouter
+./llm-bench judge TESTED_MODEL claude-opus-5-5 \
+  --judge-backend teamorouter --force # also re-judge tests that already have a verdict
 ```
+
+Without `--force`, a knowledge test that already has a stored verdict keeps it and only gaps are judged.
 
 ### compare
 

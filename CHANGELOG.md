@@ -13,6 +13,13 @@ scoring model.
 
 ### Added
 
+- Incremental runs: `llm-bench test` reuses stored answers and verdicts, so growing `tests.json`
+  costs only the new tests; `--fresh` forces a full run and `llm-bench judge --force` re-judges
+  knowledge tests that already have a verdict
+- Per-test results record `judge_model`; a run whose verdicts come from more than one judge is
+  marked `comparable: false`
+- Benchmark workflow input `fresh`; mode `run` now restores the artifacts of the last successful
+  run before starting
 - 70-test suite in `tests.json`: 43 objective tests validated by real tools (go, kubernetes,
   terraform) and 27 knowledge tests scored by the judge
 - Backends: `openrouter` (default), `teamorouter`, `openai`, `vllm`, `lmstudio`

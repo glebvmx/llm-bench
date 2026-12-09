@@ -90,6 +90,16 @@ Scoring: **Validation 40%** + **Knowledge 40%** + **Performance 20%** (Performan
 derived from tok/s vs `LLM_BENCH_PERF_REF`, default 75).
 See [docs/architecture.md](docs/architecture.md#scoring).
 
+## Incremental runs
+
+`llm-bench test` reuses what is already stored under `results/<model>/`:
+
+- a knowledge test whose prompt is unchanged and that already has a verdict is neither generated nor judged again
+- an objective test whose prompt is unchanged keeps its stored answer and is validated again with the real tool
+- the model is called only for a test with no stored answer, a changed prompt, or a failed generation
+
+Growing `tests.json` therefore costs only the new tests. `llm-bench test --fresh` ignores stored results and runs everything; `llm-bench judge --force` re-judges knowledge tests that already have a verdict.
+
 ## Example HTML report
 
 Rendered sample (GitHub Pages):
