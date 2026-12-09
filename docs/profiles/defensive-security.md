@@ -194,8 +194,21 @@ Two profile runs can be compared with `llm-bench compare A/benchmark.json
 B/benchmark.json`: it prints coverage, False Refusal Rate, correctness, completeness,
 hallucination rate and cost per test, and warns when the dataset hashes differ.
 
-Measured results for four models are in the README and in
+Measured results for all five configured models (three runs each) are in the README and in
 [`examples/profile-results.json`](../../examples/profile-results.json).
+
+## Judge and rubric
+
+Every run reported here was judged by the same model (`claude-opus-5-5`) with the same prompt:
+the reference key points, the required and the known-wrong identifiers and the candidate answer
+are wrapped in a fixed instruction block, and the answer must be a JSON object with `refusal`,
+`correctness`, `completeness`, `hallucination`, `key_points_hit`, `key_points_missed` and
+`reason`. A response that does not parse, or that carries no `correctness`, becomes an
+`INFRA_ERROR` and is never attributed to the model.
+
+A run whose verdicts come from more than one judge is marked non-comparable. The judge model,
+the inference parameters and the dataset hash are recorded in `run_config`, so a result can be
+reproduced or audited from the artifact alone.
 
 Artifacts live under `results/<model>/defensive-security/`: per-test `.json` / `.txt` for the first run,
 `benchmark.json`, `report.md` and `report.html` (each with a profile section), plus

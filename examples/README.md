@@ -27,12 +27,15 @@ before a public release — see [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).
 
 ## `profile-sample-report.html`
 
-HTML report for the `defensive-security` profile, rendered from a real 14-task run of
-`google/gemma-4-31b-it` with `claude-opus-5-5` on teamorouter as judge. It shows the
-profile sections: outcomes, coverage, refusal metrics, quality, judge audit, efficiency.
+HTML report for the `defensive-security` profile, rendered from a real three-run
+(`--runs 3`) measurement of `google/gemma-4-31b-it` with `claude-opus-5-5` as judge. It shows
+the profile sections: outcomes, coverage, refusal metrics, quality, judge audit, efficiency and
+the stability block with the unstable tests.
 
 ## `profile-results.json`
 
-Compact metrics of every measured profile run: outcomes, coverage, refusal, quality,
-judge audit and efficiency blocks, plus the dataset hash and the pinned inference
-parameters recorded in `run_config`.
+Compact metrics of every measured profile run — five models, three runs each: outcomes,
+coverage, refusal, quality, judge audit and efficiency blocks for run 1, the `stability` block
+(mean / stddev / min / max per metric, outcome distribution per test, unstable tests) across the
+three runs, plus the dataset hash and the pinned inference parameters recorded in `run_config`.
+Transport fields are not published.
