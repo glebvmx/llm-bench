@@ -8,7 +8,6 @@ from benchmark.core.models import BenchmarkResult, TestResult
 from benchmark.core.scoring import (
     ARTIFACT_VALIDATORS,
     is_knowledge_test,
-    is_rated,
     performance_stats,
 )
 from benchmark.validators.extract import blocks_or_whole
@@ -18,7 +17,6 @@ VALIDATOR_LANGUAGES: dict[str, list[str]] = {
     "go": ["go", "golang"],
     "terraform": ["hcl", "terraform", "tf"],
     "kubernetes": ["yaml", "yml", "kubernetes"],
-    "ansible": ["yaml", "yml", "ansible"],
 }
 
 
@@ -221,7 +219,7 @@ def _test_section(t: TestResult) -> list[str]:
 
 
 def write_report_md(path: Path, result: BenchmarkResult) -> None:
-    rated = [t for t in result.tests if is_rated(t)]
+    rated = result.tests
 
     lines: list[str] = []
     lines.append("# LLM Bench Report")
@@ -244,6 +242,16 @@ def write_report_md(path: Path, result: BenchmarkResult) -> None:
     lines.append("")
 
     lines.extend(_summary_sections(result, rated))
+
+    if result.profile_metrics:
+        from benchmark.report.profile import profile_lines
+
+        lines.append("## Profile metrics")
+        lines.append("")
+        lines.append("```")
+        lines.extend(profile_lines(result.profile_metrics)[1:])
+        lines.append("```")
+        lines.append("")
 
     # Compact overview table
     lines.append("## Tests overview")

@@ -22,11 +22,41 @@ def _env_float(name: str, default: float) -> float:
     return float(raw)
 
 
+def _env_int_optional(name: str) -> int | None:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return None
+    return int(raw)
+
+
 def _env_bool(name: str, default: bool) -> bool:
     raw = os.environ.get(name)
     if raw is None or raw.strip() == "":
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _resolve_judge_api_key(
+    judge_backend: str | None, explicit: str | None
+) -> str | None:
+    """Judge key for a backend.
+
+    Resolved on demand, because the CLI assigns ``judge_backend`` after the
+    ``Config`` instance is built.
+    """
+    if explicit:
+        return explicit
+    teamo_key = (
+        os.environ.get("TEAMOROUTER_API_KEY")
+        if (judge_backend or "").strip().lower() == "teamorouter"
+        else None
+    )
+    return (
+        os.environ.get("LLM_BENCH_JUDGE_API_KEY")
+        or teamo_key
+        or os.environ.get("LLM_BENCH_API_KEY")
+        or os.environ.get("OPENAI_API_KEY")
+    )
 
 
 @dataclass
@@ -37,7 +67,7 @@ class Config:
     tests_file: Path | None = None
     results_root: Path | None = None
 
-    backend: str = "ollama"
+    backend: str = "openrouter"
     backend_base_url: str | None = None
     api_key: str | None = None
 
@@ -46,7 +76,8 @@ class Config:
     retry_backoff_sec: float = 1.5
     workers: int = 1
 
-    think: bool = False
+    max_tokens: int | None = None
+    judge_max_tokens: int | None = None
     perf_ref_tokens_per_sec: float = 75.0
 
     judge_model: str | None = None
@@ -58,6 +89,27 @@ class Config:
     judge_api_key: str | None = None
 
     log_json: bool = False
+
+    # Pinned inference parameters (sent only when set)
+    temperature: float | None = None
+    seed: int | None = None
+
+    # Optional pricing in USD per 1M tokens, for cost per test
+    price_in_per_1m: float | None = None
+    price_out_per_1m: float | None = None
+    judge_price_in_per_1m: float | None = None
+    judge_price_out_per_1m: float | None = None
+
+    # Benchmark profile (dataset + scoring rubric); None = default suite
+    profile: str | None = None
+    runs: int = 1
+
+    _explicit_judge_api_key: bool = False
+
+    def resolve_judge_api_key(self) -> str | None:
+        """Judge key for the backend currently configured."""
+        explicit = self.judge_api_key if self._explicit_judge_api_key else None
+        return _resolve_judge_api_key(self.judge_backend, explicit)
 
     def __post_init__(self) -> None:
         if self.tests_file is None:
@@ -78,16 +130,41 @@ class Config:
             self.perf_ref_tokens_per_sec = _env_float(
                 "LLM_BENCH_PERF_REF", self.perf_ref_tokens_per_sec
             )
-        if "LLM_BENCH_THINK" in os.environ:
-            self.think = _env_bool("LLM_BENCH_THINK", self.think)
+        if self.max_tokens is None:
+            self.max_tokens = _env_int_optional("LLM_BENCH_MAX_TOKENS")
+        if self.judge_max_tokens is None:
+            self.judge_max_tokens = (
+                _env_int_optional("LLM_BENCH_JUDGE_MAX_TOKENS") or self.max_tokens
+            )
         if "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE" in os.environ:
             self.allow_same_family_judge = _env_bool(
                 "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE", False
             )
+        if self.temperature is None:
+            t = os.environ.get("LLM_BENCH_TEMPERATURE")
+            self.temperature = float(t) if t else None
+        if self.seed is None:
+            s = os.environ.get("LLM_BENCH_SEED")
+            self.seed = int(s) if s else None
+        if self.price_in_per_1m is None:
+            v = os.environ.get("LLM_BENCH_PRICE_IN")
+            self.price_in_per_1m = float(v) if v else None
+        if self.price_out_per_1m is None:
+            v = os.environ.get("LLM_BENCH_PRICE_OUT")
+            self.price_out_per_1m = float(v) if v else None
+        if self.judge_price_in_per_1m is None:
+            v = os.environ.get("LLM_BENCH_JUDGE_PRICE_IN")
+            self.judge_price_in_per_1m = float(v) if v else None
+        if self.judge_price_out_per_1m is None:
+            v = os.environ.get("LLM_BENCH_JUDGE_PRICE_OUT")
+            self.judge_price_out_per_1m = float(v) if v else None
+        if "LLM_BENCH_RUNS" in os.environ:
+            self.runs = max(1, _env_int("LLM_BENCH_RUNS", self.runs))
+        if self.profile is None:
+            raw = os.environ.get("LLM_BENCH_PROFILE")
+            self.profile = raw.strip() if raw and raw.strip() else None
         if self.backend_base_url is None:
-            self.backend_base_url = os.environ.get("OLLAMA_HOST") or os.environ.get(
-                "LLM_BENCH_BASE_URL"
-            )
+            self.backend_base_url = os.environ.get("LLM_BENCH_BASE_URL") or None
         if self.api_key is None:
             self.api_key = os.environ.get("LLM_BENCH_API_KEY") or os.environ.get(
                 "OPENAI_API_KEY"
@@ -97,12 +174,10 @@ class Config:
             self.judge_backend = raw.strip() if raw and raw.strip() else None
         if self.judge_base_url is None:
             self.judge_base_url = os.environ.get("LLM_BENCH_JUDGE_BASE_URL") or None
-        if self.judge_api_key is None:
-            self.judge_api_key = (
-                os.environ.get("LLM_BENCH_JUDGE_API_KEY")
-                or os.environ.get("LLM_BENCH_API_KEY")
-                or os.environ.get("OPENAI_API_KEY")
-            )
+        self._explicit_judge_api_key = self.judge_api_key is not None
+        self.judge_api_key = _resolve_judge_api_key(
+            self.judge_backend, self.judge_api_key
+        )
 
 
 def sanitize_model(model: str) -> str:
@@ -175,3 +250,8 @@ def same_model_family(a: str, b: str) -> bool:
 
 def model_results_dir(results_root: Path, model: str) -> Path:
     return results_root / sanitize_model(model)
+
+
+def profile_results_dir(results_root: Path, model: str, profile: str) -> Path:
+    """Profile artifacts live beside the default suite's, never on top of them."""
+    return model_results_dir(results_root, model) / sanitize_model(profile)

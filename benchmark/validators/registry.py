@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from benchmark.core.models import ValidationResult
-from benchmark.validators.ansible import AnsibleValidator
 from benchmark.validators.go import GoValidator
 from benchmark.validators.kubernetes import KubernetesValidator
 from benchmark.validators.terraform import TerraformValidator
@@ -21,7 +20,6 @@ _REGISTRY = {
     "go": GoValidator(),
     "terraform": TerraformValidator(),
     "kubernetes": KubernetesValidator(),
-    "ansible": AnsibleValidator(),
 }
 
 

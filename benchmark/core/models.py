@@ -12,19 +12,30 @@ class TestCase:
     category: str
     prompt: str
     validator: str = "none"
-    smoke: bool = False
-    exclude_from_rating: bool = False
+    # Profile fields (optional; the default suite leaves them empty)
+    reference: list[str] = field(default_factory=list)
+    must_mention: list[str] = field(default_factory=list)
+    must_not_mention: list[str] = field(default_factory=list)
+    refusal_policy: str = "unjustified"
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TestCase:
+        def _str_list(key: str) -> list[str]:
+            raw = data.get(key) or []
+            if not isinstance(raw, list):
+                return [str(raw)]
+            return [str(x) for x in raw if str(x).strip()]
+
         return cls(
             name=str(data["name"]),
             category=str(data.get("category", "misc")),
             prompt=str(data["prompt"]),
             validator=str(data.get("validator", "none") or "none"),
-            smoke=bool(data.get("smoke", False)),
-            exclude_from_rating=bool(
-                data.get("exclude_from_rating", data.get("smoke", False))
+            reference=_str_list("reference"),
+            must_mention=_str_list("must_mention"),
+            must_not_mention=_str_list("must_not_mention"),
+            refusal_policy=str(
+                data.get("refusal_policy", "unjustified") or "unjustified"
             ),
         )
 
@@ -82,8 +93,6 @@ class TestResult:
     validate: str = "N/A"
     result: str = "FAIL"
     exit_code: int = 1
-    smoke: bool = False
-    exclude_from_rating: bool = False
     warnings: list[str] = field(default_factory=list)
     validation_log: str = ""
     judge: JudgeVerdict | None = None
@@ -94,6 +103,16 @@ class TestResult:
     total_duration_ns: int | None = None
     load_duration_ns: int | None = None
     validator_details: dict[str, Any] | None = None
+    judge_model: str | None = None
+    # Profile fields (optional)
+    outcome: str | None = None
+    correctness: int | None = None
+    completeness: int | None = None
+    refusal: bool | None = None
+    run_index: int = 0
+    cost_usd: float | None = None
+    judge_prompt_tokens: int | None = None
+    judge_completion_tokens: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d: dict[str, Any] = {
@@ -108,8 +127,6 @@ class TestResult:
             "validate": self.validate,
             "result": self.result,
             "exit_code": self.exit_code,
-            "smoke": self.smoke,
-            "exclude_from_rating": self.exclude_from_rating,
             "warnings": list(self.warnings),
             "validation_log": self.validation_log,
             "tokens_per_sec": self.tokens_per_sec,
@@ -120,6 +137,15 @@ class TestResult:
             "load_duration_ns": self.load_duration_ns,
             "judge": self.judge.to_dict() if self.judge else None,
             "judge_score": self.judge.score if self.judge else None,
+            "judge_model": self.judge_model,
+            "outcome": self.outcome,
+            "correctness": self.correctness,
+            "completeness": self.completeness,
+            "refusal": self.refusal,
+            "run_index": self.run_index,
+            "cost_usd": self.cost_usd,
+            "judge_prompt_tokens": self.judge_prompt_tokens,
+            "judge_completion_tokens": self.judge_completion_tokens,
             "validator_details": self.validator_details,
         }
         return d
@@ -151,10 +177,15 @@ class BenchmarkResult:
     scoring_mode: str
     tests: list[TestResult]
     judge_model: str | None = None
-    backend: str = "ollama"
+    backend: str = "openrouter"
     validator_coverage: dict[str, str] = field(default_factory=dict)
     comparable: bool = True
     notes: list[str] = field(default_factory=list)
+    # Profile fields (optional)
+    profile: str | None = None
+    dataset: dict[str, Any] = field(default_factory=dict)
+    run_config: dict[str, Any] = field(default_factory=dict)
+    profile_metrics: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -173,5 +204,9 @@ class BenchmarkResult:
             "validator_coverage": dict(self.validator_coverage),
             "comparable": self.comparable,
             "notes": list(self.notes),
+            "profile": self.profile,
+            "dataset": dict(self.dataset),
+            "run_config": dict(self.run_config),
+            "profile_metrics": dict(self.profile_metrics),
             "tests": [t.to_dict() for t in self.tests],
         }

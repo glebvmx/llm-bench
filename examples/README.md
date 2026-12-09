@@ -4,9 +4,9 @@ Sample artifacts you can open without running a full benchmark.
 
 ## `sample-report.html`
 
-HTML report produced by LLM Bench for a local model run
-(`gpt-oss:20b`) with an OpenRouter judge
-(`anthropic/claude-sonnet-4.6` via `--judge-backend openrouter`).
+HTML report for `google/gemma-4-26b-a4b-it`, rendered with LLM Bench 2.3.0 from a stored
+70-test run; the judge was `claude-opus-5-5` on teamorouter
+(`--judge-backend teamorouter`).
 
 Open it in a browser:
 
@@ -20,7 +20,7 @@ Scores and per-test detail match a real `results/<model>/report.html` layout:
 
 - Validation / Knowledge / Performance / Final cards
 - Per-test PASS/FAIL table
-- Full prompts, responses, extracted blocks, validator logs
+- Full prompts, responses, extracted blocks, validator logs, judge verdicts
 
 Fresh runs write reports under `results/` (gitignored). Refresh this sample
 before a public release — see [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).

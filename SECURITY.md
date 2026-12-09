@@ -27,18 +27,18 @@ on a fix and coordinated disclosure when appropriate.
 ## Scope Notes
 
 LLM Bench runs model-generated code through local validators (`go`, `terraform`,
-`kubeconform`, `ansible-lint`, etc.). Treat generated artifacts as untrusted:
+`kubeconform`, `terraform validate`, etc.). Treat generated artifacts as untrusted:
 
 - Prefer an isolated machine or container for full benchmark runs
 - Do not point validators at production clusters or cloud accounts
-- Keep API keys in encrypted secrets (`sops` / `age`); never commit plaintext keys
+- Keep API keys in the environment (`LLM_BENCH_API_KEY`) or a secret manager; never commit plaintext keys
 - Go validation disables cgo (`CGO_ENABLED=0`) and rejects `import "C"`
 
 ## Secrets
 
-- Copy `.sops.yaml.example` → `.sops.yaml` and set your age public key
-- Copy `secrets/llm-bench.env.example` → `secrets/llm-bench.env`, fill values, encrypt with `sops -e -i`
-- Use `./scripts/with-secrets.sh` to inject env vars for a single command
-  (`SOPS_AGE_KEY_FILE` defaults to `$HOME/age.key`)
-- Never commit `age.key`, `.sops.yaml`, plaintext `.env`, or `secrets/*.env`
-  (even sops-encrypted env files are gitignored)
+- The benchmark reads its key from `LLM_BENCH_API_KEY` in the process environment
+- Export it in the shell that runs the benchmark, or inject it from a secret manager
+- In GitHub Actions, store it as the repository secret `LLM_BENCH_API_KEY`
+- The judge backend reads its own key: `LLM_BENCH_JUDGE_API_KEY`, or `TEAMOROUTER_API_KEY`
+  when `--judge-backend teamorouter` is used; store it as the repository secret `TEAMOROUTER_API_KEY`
+- Never commit plaintext keys, `.env` files or credentials of any kind

@@ -16,7 +16,6 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 | `test` | Run the professional suite against a model |
 | `judge` | Re-judge existing results with another judge model |
 | `compare` | Diff two `benchmark.json` files |
-| `smoke` | Offline validators + scoring (no live model) |
 
 ### test
 
@@ -24,30 +23,55 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
 ./llm-bench test MODEL
 ./llm-bench test MODEL --judge JUDGE
 ./llm-bench test MODEL --no-judge
-./llm-bench test MODEL --smoke          # live connectivity only; does not update scores
-./llm-bench test MODEL --backend ollama # ollama | openai | vllm | lmstudio | openrouter
+./llm-bench test MODEL --backend openrouter # openai | vllm | lmstudio | openrouter | teamorouter
 ./llm-bench test MODEL --allow-same-family-judge
+./llm-bench test MODEL --fresh # ignore stored answers and verdicts, generate every test again
 
-# Recommended: local DUT + strong OpenRouter judge
-./scripts/with-secrets.sh ./llm-bench test MODEL \
-  --judge anthropic/claude-sonnet-4.6 \
-  --judge-backend openrouter
+# Recommended: OpenRouter DUT + strong cross-family judge on teamorouter
+./llm-bench test MODEL --backend openrouter \
+  --judge claude-opus-5-5 \
+  --judge-backend teamorouter
 ```
 
-Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`.
+Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`, `--fresh`, `--profile NAME`, `--runs N`.
+
+By default a test whose answer is already stored is not sent to the model again: a knowledge test with an unchanged prompt and a stored verdict is reused as-is, an objective test keeps its answer and is validated again. Only tests without a stored answer, with a changed prompt, or with a failed generation are generated. `--fresh` turns this off.
 
 Or via Make:
 
 ```bash
-make benchmark MODEL=gemma4:26b-a4b-it-q4_K_M \
-  JUDGE=anthropic/claude-sonnet-4.6 JUDGE_BACKEND=openrouter
+make benchmark MODEL=google/gemma-4-26b-a4b-it \
+  JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter
 ```
+
+### Profiles
+
+```bash
+./llm-bench test MODEL --profile defensive-security \
+  --judge claude-opus-5-5 --judge-backend teamorouter
+./llm-bench test MODEL --profile defensive-security@1.0.0 --runs 3 --judge JUDGE
+./llm-bench test MODEL --profile ./datasets/defensive-security/1.0.0 --judge JUDGE
+```
+
+`--profile` accepts a dataset name (latest version), `name@version`, or a dataset
+directory. The dataset is verified against `tests_sha256` in its manifest before the run,
+and its name, version and hash are stored in `benchmark.json`. A profile run needs a
+judge model, never reuses stored answers, and reports refusal, quality and efficiency
+metrics separately instead of a final score.
+
+`--runs N` repeats the whole dataset N times and writes `stability.json` with per-run
+aggregates, mean / stddev / min / max of the headline metrics, the per-test outcome
+distribution and the list of unstable tests.
+
+Profile: [profiles/defensive-security.md](profiles/defensive-security.md).
 
 ### Choosing a judge
 
 Knowledge tasks (`validator: none`) are scored by an LLM judge. For comparable
-runs, use a **strong cross-family** model — typically via OpenRouter with a
-separate `--judge-backend` so the DUT can stay on Ollama / vLLM / LM Studio.
+runs, use a **strong cross-family** model — typically via teamorouter with a
+separate `--judge-backend` so the DUT can stay on vLLM / LM Studio / OpenRouter.
+TeamoRouter model ids have no vendor prefix and swap dots for hyphens
+(`claude-opus-5-5`).
 
 **Local judges:** only if you have a powerful model and are confident it can
 apply a calibration rubric (not a small coder). Weak local judges distort
@@ -55,15 +79,22 @@ Knowledge and make Final scores hard to trust. Prefer OpenRouter (or another
 frontier API) when publishing numbers.
 
 Env vars: `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`, `LLM_BENCH_JUDGE_BASE_URL`,
-`LLM_BENCH_JUDGE_API_KEY` (falls back to `LLM_BENCH_API_KEY` / `OPENAI_API_KEY`).
+`LLM_BENCH_JUDGE_API_KEY` (falls back to `TEAMOROUTER_API_KEY` when the judge backend is
+`teamorouter`, then to `LLM_BENCH_API_KEY` / `OPENAI_API_KEY`),
+`LLM_BENCH_JUDGE_MAX_TOKENS` (caps the judge output; the judge thinks before answering,
+so keep it well above the DUT budget).
 
 ### judge
 
 ```bash
 ./llm-bench judge TESTED_MODEL JUDGE_MODEL
-./scripts/with-secrets.sh ./llm-bench judge TESTED_MODEL anthropic/claude-sonnet-4.6 \
-  --judge-backend openrouter
+./llm-bench judge TESTED_MODEL claude-opus-5-5 \
+  --judge-backend teamorouter
+./llm-bench judge TESTED_MODEL claude-opus-5-5 \
+  --judge-backend teamorouter --force # also re-judge tests that already have a verdict
 ```
+
+Without `--force`, a knowledge test that already has a stored verdict keeps it and only gaps are judged.
 
 ### compare
 
@@ -71,19 +102,19 @@ Env vars: `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`, `LLM_BENCH_JUDGE_BASE_UR
 ./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
 ```
 
-### smoke
-
-```bash
-./llm-bench smoke
-# or
-./scripts/smoke_test.sh
-```
+For two profile runs the comparison adds coverage, False Refusal Rate, Technical
+Correctness, Analysis Completeness, Hallucination Rate and cost per test, and warns when
+the runs are of different kinds or were measured on different dataset content.
 
 ## Environment
 
-See [README](../README.md#requirements) for `LLM_BENCH_*`, `OLLAMA_HOST`, and `TF_PLUGIN_CACHE_DIR`.
+See [README](../README.md#requirements) for `LLM_BENCH_*` and `TF_PLUGIN_CACHE_DIR`.
+
+Profile and reproducibility variables: `LLM_BENCH_PROFILE`, `LLM_BENCH_RUNS`,
+`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`, `LLM_BENCH_PRICE_IN`, `LLM_BENCH_PRICE_OUT`,
+`LLM_BENCH_JUDGE_PRICE_IN`, `LLM_BENCH_JUDGE_PRICE_OUT`.
 
 ## Related
 
-- Scoring rules and trust notes: [SCORING_AUDIT.md](SCORING_AUDIT.md)
+- Architecture and scoring rules: [architecture.md](architecture.md)
 - Toolchain install: `./install_deps.sh --check`

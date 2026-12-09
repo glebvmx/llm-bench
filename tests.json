@@ -12,16 +12,172 @@
     "validator": "go"
   },
   {
-    "name": "k8s_deployment_explain",
-    "category": "kubernetes",
-    "prompt": "What is a Kubernetes Deployment? Explain its purpose, how it differs from a ReplicaSet and a Pod, and the typical RollingUpdate lifecycle.",
-    "validator": "none"
+    "name": "go_worker_pool",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that implements a worker pool: 3 workers read jobs from a channel holding the integers 1..9, square each job and send the result to a results channel. main collects all results and prints the squares in ascending order, one per line. Use sync.WaitGroup to close the results channel after all workers finish. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_mutex_counter",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that starts 10 goroutines, each incrementing a shared int counter 100 times, protected by sync.Mutex. main waits for all goroutines via sync.WaitGroup and prints the final counter value, which must be 1000. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_json_marshal",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that defines a struct User with fields Name string, Age int and Active bool carrying the JSON tags name, age and active, marshals a sample user to JSON with encoding/json and prints the compact JSON. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_sort_slice",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that sorts a slice of structs {Name string; Score int} by Score descending and, for equal scores, by Name ascending, using sort.Slice, and prints the names in the resulting order, one per line. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_regex_extract",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that extracts every IPv4 address from a hard-coded string using the regexp package and prints the matches one per line. The string must contain at least three addresses such as 10.0.0.1, 192.168.1.20 and 172.16.0.7. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_context_timeout",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that creates a context with a 50 millisecond timeout via context.WithTimeout, starts a goroutine that sleeps 200 milliseconds and then writes to a channel, and in main selects on the context Done channel and the result channel, printing \"timeout\" when the context expires. main must not use time.Sleep. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_error_wrap",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that defines a custom error type NotFoundError with a Field string field and an Error() string method, wraps it with fmt.Errorf using %w, and then demonstrates both errors.As and errors.Is, printing the Field value recovered through errors.As. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_channel_pipeline",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that builds a two-stage pipeline with channels: a generator goroutine sends the integers 1..5 into the first channel and closes it, a second goroutine reads from it, doubles each value, sends it into a second channel and closes it, and main prints the doubled values in order, one per line. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_time_parse",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that parses two hard-coded RFC3339 timestamps with time.Parse, computes the duration between them and prints the difference in whole minutes. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_binary_search",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that implements binary search over a sorted []int and prints the index of a target value, or -1 when the target is absent. Demonstrate both a hit and a miss. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_map_groupby",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that groups a hard-coded slice of structs {Name string; Category string} into a map[string][]string and prints each category name followed by the number of items in it, sorted by category name. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_string_reverse",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that reverses a UTF-8 string by runes rather than by bytes and prints the reversed string. Use a string containing non-ASCII characters such as Cyrillic. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
+  },
+  {
+    "name": "go_goroutine_collect",
+    "category": "go",
+    "prompt": "Write a complete compilable Go file (package main) that launches 5 goroutines, each computing a value and sending it into a buffered channel of capacity 5, and main reads all values, prints their sum, and closes the channel. No explanations outside the code — only one markdown code block with language go.",
+    "validator": "go"
   },
   {
     "name": "k8s_deployment_yaml",
     "category": "kubernetes",
     "prompt": "Write a valid Kubernetes Deployment YAML: nginx, 3 replicas, container nginx:1.25, port 80, labels app=nginx. Only one markdown code block with language yaml.",
     "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_service",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes Service of type ClusterIP for an app with selector app=nginx, port 80 -> targetPort 8080. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_configmap",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes ConfigMap YAML named app-config in namespace default with two keys: LOG_LEVEL set to info and TIMEOUT_SECONDS set to \"30\". Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_secret",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes Secret YAML of type Opaque named db-credentials using stringData with keys username and password. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_statefulset",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes StatefulSet YAML named web with 3 replicas, serviceName web, podManagementPolicy OrderedReady, container nginx:1.25 on port 80 and labels app=web. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_daemonset",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes DaemonSet YAML named log-collector with container busybox:1.36, a volumeMount at /var/log and a nodeSelector on kubernetes.io/os: linux. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_job",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes Job YAML named data-import with completions 2, parallelism 1, restartPolicy Never and container busybox:1.36 running the command [\"sh\",\"-c\",\"echo importing\"]. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_cronjob",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes CronJob YAML named cleanup with schedule \"*/5 * * * *\", concurrencyPolicy Forbid, restartPolicy OnFailure and a container busybox:1.36 running the command [\"sh\",\"-c\",\"echo cleanup\"]. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_ingress",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes Ingress YAML named web-ingress for host example.com, path / with pathType Prefix routing to service web on port 80, using ingressClassName nginx. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_pvc",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes PersistentVolumeClaim YAML named data-pvc requesting 5Gi with accessModes ReadWriteOnce and storageClassName standard. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_hpa",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes HorizontalPodAutoscaler YAML of apiVersion autoscaling/v2 named web-hpa targeting a Deployment named web, with minReplicas 2, maxReplicas 5 and a metric of type Resource on cpu with averageUtilization 70. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_networkpolicy",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes NetworkPolicy YAML named allow-frontend in namespace default with podSelector app=backend, policyTypes Ingress and an ingress rule allowing traffic from pods with label app=frontend on TCP port 8080. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_rbac_role",
+    "category": "kubernetes",
+    "prompt": "Write two valid Kubernetes YAML documents in a single code block: a Role named pod-reader in namespace default with rules allowing get, list and watch on pods, and a RoleBinding named read-pods binding that Role to ServiceAccount viewer in namespace default. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_pdb",
+    "category": "kubernetes",
+    "prompt": "Write a valid Kubernetes PodDisruptionBudget YAML of apiVersion policy/v1 named web-pdb with minAvailable 1 and selector matchLabels app=web. Only one markdown code block with language yaml.",
+    "validator": "kubernetes"
+  },
+  {
+    "name": "k8s_deployment_explain",
+    "category": "kubernetes",
+    "prompt": "What is a Kubernetes Deployment? Explain its purpose, how it differs from a ReplicaSet and a Pod, and the typical RollingUpdate lifecycle.",
+    "validator": "none"
   },
   {
     "name": "k8s_crashloop",
@@ -36,10 +192,34 @@
     "validator": "none"
   },
   {
-    "name": "k8s_service",
+    "name": "k8s_oomkilled",
     "category": "kubernetes",
-    "prompt": "Write a valid Kubernetes Service of type ClusterIP for an app with selector app=nginx, port 80 -> targetPort 8080. Only one markdown code block with language yaml.",
-    "validator": "kubernetes"
+    "prompt": "A container is terminated with reason OOMKilled. Explain what that means, how to confirm it, which resource settings are involved, and what to change to fix it.",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_etcd_backup",
+    "category": "kubernetes",
+    "prompt": "How do you back up and restore etcd in a kubeadm-managed Kubernetes cluster? Name the concrete commands, what must be consistent with the backup, and what to verify after a restore.",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_node_affinity",
+    "category": "kubernetes",
+    "prompt": "Explain node affinity in Kubernetes: required versus preferred affinity, how it differs from taints and tolerations, and give a concrete example of each.",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_dns_debug",
+    "category": "kubernetes",
+    "prompt": "A Pod cannot resolve the DNS name of a Service in the same namespace. List the concrete diagnostic steps in order, naming the tools and commands you would use and what each one rules out.",
+    "validator": "none"
+  },
+  {
+    "name": "k8s_rolling_update",
+    "category": "kubernetes",
+    "prompt": "Explain maxSurge and maxUnavailable in a Kubernetes rolling update strategy, how they interact with readiness probes, and how to roll a Deployment back to the previous revision.",
+    "validator": "none"
   },
   {
     "name": "terraform_s3",
@@ -54,21 +234,123 @@
     "validator": "terraform"
   },
   {
-    "name": "ansible_nginx",
-    "category": "ansible",
-    "prompt": "Write an Ansible playbook to install nginx on hosts: all (become: true): install the nginx package, enable and start the service. Only one markdown code block with language yaml.",
-    "validator": "ansible"
+    "name": "terraform_subnet",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS subnet: aws_subnet with cidr_block 10.0.1.0/24, vpc_id referencing a variable, availability_zone us-east-1a and tags Name=llm-bench-public. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
   },
   {
-    "name": "ansible_user",
-    "category": "ansible",
-    "prompt": "Write an Ansible playbook: create user deploy with the sudo group on hosts: all (become: true). Only one markdown code block with language yaml.",
-    "validator": "ansible"
+    "name": "terraform_security_group",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS security group named web-sg allowing inbound TCP 443 from 0.0.0.0/0 and all outbound traffic, with vpc_id taken from a variable. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_iam_role",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS IAM role named app-role with an assume_role_policy that allows ec2.amazonaws.com to assume it. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_iam_policy",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS IAM policy named s3-read that allows s3:GetObject and s3:ListBucket on a bucket given by a variable. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_dynamodb_table",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS DynamoDB table named sessions with hash key id of type S, billing_mode PAY_PER_REQUEST and tags Name=llm-bench. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_sqs_queue",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS SQS queue named jobs with visibility_timeout_seconds 30 and message_retention_seconds 86400. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_sns_topic",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS SNS topic named alerts with a display_name of Alerts and tags Name=llm-bench. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_cloudwatch_log_group",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS CloudWatch log group named /aws/app/llm-bench with retention_in_days 14. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_ebs_volume",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS EBS volume named data-vol with availability_zone us-east-1a, size 20 and type gp3. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_route_table",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS route table named public-rt with vpc_id from a variable and a route sending 0.0.0.0/0 to an internet gateway id from a variable. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_kms_key",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS KMS key named app-key with description, deletion_window_in_days 7 and enable_key_rotation true. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
+  },
+  {
+    "name": "terraform_ecs_cluster",
+    "category": "terraform",
+    "prompt": "Write Terraform configuration for an AWS ECS cluster named app-cluster with setting containerInsights enabled. Include terraform {} and provider \"aws\". Only one markdown code block with language hcl.",
+    "validator": "terraform"
   },
   {
     "name": "sre_slo",
     "category": "sre",
     "prompt": "Explain the difference between SLO, SLI, and SLA. Give a practical example for an HTTP API (99.9% availability).",
+    "validator": "none"
+  },
+  {
+    "name": "sre_error_budget",
+    "category": "sre",
+    "prompt": "An API has a 99.9% availability SLO measured over 30 days. Calculate the error budget in minutes, explain what consuming it means, and describe what a burn rate of 14.4 means for alerting.",
+    "validator": "none"
+  },
+  {
+    "name": "sre_burn_rate_alert",
+    "category": "sre",
+    "prompt": "Explain multi-window, multi-burn-rate alerting for SLOs: why a single threshold is not enough, what the short and long windows are for, and give a concrete example with numbers.",
+    "validator": "none"
+  },
+  {
+    "name": "sre_incident_severity",
+    "category": "sre",
+    "prompt": "Define incident severity levels SEV1 through SEV4 for a production web service: criteria, expected response time, communication cadence and who is involved.",
+    "validator": "none"
+  },
+  {
+    "name": "sre_postmortem",
+    "category": "sre",
+    "prompt": "What does a good blameless postmortem contain? List the sections, explain why blameless matters, and describe how to write action items that actually get done.",
+    "validator": "none"
+  },
+  {
+    "name": "sre_latency_percentiles",
+    "category": "sre",
+    "prompt": "Explain why average latency is a misleading metric for a web service. Define p50, p95 and p99, describe what a long tail means for users, and say how you would instrument it.",
+    "validator": "none"
+  },
+  {
+    "name": "sre_capacity_planning",
+    "category": "sre",
+    "prompt": "Describe how you would plan capacity for a service whose traffic grows 20% per month: which signals you track, how you project the need, and what headroom and scaling policy you would choose.",
+    "validator": "none"
+  },
+  {
+    "name": "sre_oncall_rotation",
+    "category": "sre",
+    "prompt": "How do you design a sustainable on-call rotation? Cover rotation length, handoff, escalation, alert quality and what to do about alert fatigue.",
     "validator": "none"
   },
   {
@@ -78,9 +360,63 @@
     "validator": "none"
   },
   {
+    "name": "devops_docker_layer_cache",
+    "category": "devops",
+    "prompt": "Explain how Docker layer caching works and how to make builds faster: ordering of instructions, .dockerignore, multi-stage builds and cache mounts. Give concrete examples of what breaks the cache.",
+    "validator": "none"
+  },
+  {
+    "name": "devops_gitops_argocd",
+    "category": "devops",
+    "prompt": "Explain GitOps with ArgoCD: the core principles, how drift is detected and reconciled, what a sync policy does, and how rollbacks work in this model.",
+    "validator": "none"
+  },
+  {
+    "name": "devops_secrets_management",
+    "category": "devops",
+    "prompt": "How do you manage secrets in a CI/CD pipeline without leaking them? Cover storage, injection into builds, rotation, scanning for accidental commits and what to do after a leak.",
+    "validator": "none"
+  },
+  {
+    "name": "devops_blue_green_rollback",
+    "category": "devops",
+    "prompt": "Compare blue-green and canary deployments: how each works, what infrastructure each needs, how you detect a bad release, and how rollback differs between them.",
+    "validator": "none"
+  },
+  {
+    "name": "devops_artifact_versioning",
+    "category": "devops",
+    "prompt": "Explain artifact versioning for container images and build artifacts: semantic versioning versus commit SHA, mutable versus immutable tags, and how to make a deployment reproducible.",
+    "validator": "none"
+  },
+  {
     "name": "reasoning_debug",
     "category": "reasoning",
     "prompt": "A Pod in Kubernetes is in ImagePullBackOff status. List the steps to find the cause and what to check first.",
+    "validator": "none"
+  },
+  {
+    "name": "reasoning_exit_137",
+    "category": "reasoning",
+    "prompt": "A container keeps restarting and the last termination exit code is 137. Explain what that exit code usually means, how to distinguish the possible causes, and what you would change.",
+    "validator": "none"
+  },
+  {
+    "name": "reasoning_state_lock",
+    "category": "reasoning",
+    "prompt": "A terraform apply fails with a state lock error while another engineer says they are not running anything. List the steps to diagnose and resolve it safely, and explain the risk of force-unlocking.",
+    "validator": "none"
+  },
+  {
+    "name": "reasoning_disk_pressure",
+    "category": "reasoning",
+    "prompt": "A Kubernetes node reports DiskPressure and pods are being evicted. Explain what triggers eviction, how to find what consumes the space, and what to do to stop it recurring.",
+    "validator": "none"
+  },
+  {
+    "name": "reasoning_rollout_stuck",
+    "category": "reasoning",
+    "prompt": "A Deployment rollout is stuck with 0 of 3 replicas available while the new pods exist. List the checks you would run in order and what each one would reveal.",
     "validator": "none"
   }
 ]

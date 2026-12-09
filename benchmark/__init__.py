@@ -1,3 +1,3 @@
-"""LLM Bench — professional benchmark framework for local LLMs."""
+"""LLM Bench — benchmark framework for LLMs on real DevOps and SRE tasks."""
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"

@@ -10,8 +10,6 @@ REQUIRED_TOOLS: tuple[tuple[str, str], ...] = (
     ("terraform", "terraform"),
     ("kubectl", "kubectl"),
     ("kubeconform", "kubeconform"),
-    ("ansible-playbook", "ansible"),
-    ("ansible-lint", "ansible-lint"),
 )
 
 

@@ -10,9 +10,9 @@ from benchmark.core.models import BenchmarkResult, TestResult
 from benchmark.core.scoring import (
     ARTIFACT_VALIDATORS,
     is_knowledge_test,
-    is_rated,
     performance_stats,
 )
+from benchmark.report.profile import profile_lines
 
 
 def _validation_cell(t: TestResult) -> str:
@@ -25,7 +25,7 @@ def _validation_cell(t: TestResult) -> str:
 
 def render_summary_sections(result: BenchmarkResult) -> str:
     """Three independent sections: Validation / Knowledge / Performance."""
-    rated = [t for t in result.tests if is_rated(t)]
+    rated = result.tests
     lines: list[str] = []
 
     lines.append("======== Validation (objective tools) ========")
@@ -64,12 +64,14 @@ def render_summary_sections(result: BenchmarkResult) -> str:
         lines.append("  (no timing data)")
     lines.append(f"  Score: {result.performance_score}")
 
+    lines.extend(profile_lines(result.profile_metrics))
+
     return "\n".join(lines)
 
 
 def render_test_details(result: BenchmarkResult) -> str:
     """Fixed-width per-test table for terminal output."""
-    rated = [t for t in result.tests if is_rated(t)]
+    rated = result.tests
     rows: list[tuple[str, ...]] = [
         ("Test", "Category", "Time", "Validation", "Knowledge", "Overall")
     ]

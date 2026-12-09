@@ -14,6 +14,7 @@ DEFAULT_URLS = {
     "vllm": "http://127.0.0.1:8000/v1",
     "lmstudio": "http://127.0.0.1:1234/v1",
     "openrouter": "https://openrouter.ai/api/v1",
+    "teamorouter": "https://api.teamorouter.com/v1",
 }
 
 
@@ -27,6 +28,9 @@ class OpenAICompatBackend:
         timeout: float | None = None,
         retries: int = 2,
         backoff_sec: float = 1.5,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+        seed: int | None = None,
     ) -> None:
         self.name = name
         raw = (base_url or DEFAULT_URLS.get(name, DEFAULT_URLS["openai"])).rstrip("/")
@@ -37,6 +41,9 @@ class OpenAICompatBackend:
         self.timeout = timeout
         self.retries = retries
         self.backoff_sec = backoff_sec
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self.seed = seed
 
     def healthcheck(self) -> bool:
         try:
@@ -59,6 +66,12 @@ class OpenAICompatBackend:
             "messages": [{"role": "user", "content": prompt}],
             "stream": False,
         }
+        if self.max_tokens:
+            payload["max_tokens"] = self.max_tokens
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
+        if self.seed is not None:
+            payload["seed"] = self.seed
 
         def _call() -> dict[str, Any]:
             return http_json(

@@ -9,7 +9,6 @@ from benchmark.core.models import BenchmarkResult, TestResult
 from benchmark.core.scoring import (
     ARTIFACT_VALIDATORS,
     is_knowledge_test,
-    is_rated,
     performance_stats,
 )
 
@@ -130,7 +129,7 @@ def _test_detail(t: TestResult) -> str:
 
 
 def render_report_html(result: BenchmarkResult) -> str:
-    rated = [t for t in result.tests if is_rated(t)]
+    rated = result.tests
     stats = performance_stats(rated) or {}
     knowledge = [t for t in rated if is_knowledge_test(t)]
 
@@ -169,6 +168,10 @@ def render_report_html(result: BenchmarkResult) -> str:
             + "".join(f"<li>{_e(n)}</li>" for n in result.notes)
             + "</ul></section>"
         )
+
+    from benchmark.report.profile import profile_html
+
+    profile_section = profile_html(result.profile_metrics)
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -387,6 +390,7 @@ footer {{ margin-top: 2rem; color: var(--muted); font-size: .9rem; }}
     </tbody>
   </table>
 
+  {profile_section}
   {notes}
 
   <h2>Test details</h2>
