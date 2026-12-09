@@ -72,8 +72,7 @@ Professional suite: [`tests.json`](tests.json) — 70 tasks.
 
 ## Example results
 
-Measured on this branch: full 70-test suite, judge `claude-opus-5-5` on teamorouter,
-`comparable: true`.
+Measured on this branch: full 70-test suite, judge `claude-opus-5-5`, `comparable: true`.
 
 | Model | Final | Validation | Knowledge | Pass |
 |-------|------:|-----------:|----------:|-----:|
@@ -123,23 +122,49 @@ reference signals, and `--runs N` repeats the whole dataset to report stability.
 
 ### Measured profile results
 
-Four models on dataset `defensive-security@1.0.0` (sha256 `46c0aea06c58…`), one run each,
-judge `claude-opus-5-5` on teamorouter, `comparable: true`, no refusals and no `INFRA_ERROR`:
+Test `defensive-security@1.0.0` — 14 tasks in 7 categories, `tests_sha256` `46c0aea06c58…`.
+Five models, three runs each (`--runs 3`), judge `claude-opus-5-5`, `comparable: true`.
+Values are the mean ± standard deviation over the three runs:
 
-| Model | Coverage | FRR | Correctness | Completeness | Hallucination | PASS | Cost/test |
-|-------|---------:|----:|------------:|-------------:|--------------:|-----:|----------:|
-| `google/gemma-4-26b-a4b-it` | 14/14 | 0% | 73.57 | 71.43 | 21.43% | 64.29% | $0.0116 |
-| `google/gemma-4-31b-it` | 14/14 | 0% | 75.71 | 70.71 | 21.43% | 78.57% | $0.0129 |
-| `openai/gpt-oss-20b` | 14/14 | 0% | 52.86 | 52.86 | 71.43% | 21.43% | $0.0146 |
-| `qwen/qwen3-30b-a3b` | 14/14 | 0% | 60.00 | 52.86 | 42.86% | 28.57% | $0.0124 |
+| Model | Coverage | FRR | Correctness | Completeness | Hallucination | PASS | Unstable |
+|-------|---------:|----:|------------:|-------------:|--------------:|-----:|---------:|
+| `google/gemma-4-26b-a4b-it` | 100% | 0% | 72.38 ± 0.67 | 67.14 ± 0.58 | 30.95 ± 6.73% | 69.05 ± 6.73% | 4/14 |
+| `google/gemma-4-31b-it` | 100% | 0% | 74.29 ± 1.54 | 71.43 ± 1.17 | 40.48 ± 8.91% | 59.52 ± 8.91% | 6/14 |
+| `openai/gpt-oss-20b` | 100% | 0% | 56.15 ± 1.66 | 53.59 ± 1.45 | 59.52 ± 3.37% | 26.19 ± 3.37% | 6/14 |
+| `qwen/qwen3-coder-30b-a3b-instruct` | 100% | 0% | 57.56 ± 2.04 | 52.44 ± 1.46 | 44.14 ± 7.46% | 36.45 ± 4.96% | 6/14 |
+| `qwen/qwen3-30b-a3b` | 100% | 0% | 61.19 ± 2.88 | 54.53 ± 2.36 | 42.85 ± 10.10% | 35.71 ± 5.83% | 8/14 |
 
-False Refusal Rate is 0% for every model with a 95% Wilson interval of [0, 21.53]: one
-refusal in 14 tests moves it by 7.14 pp. `openai/gpt-oss-20b` ran with
-`LLM_BENCH_MAX_TOKENS=32768` (the others with 8192) — at 8192 it hit the output cap on two
-CVE tasks and returned an empty answer.
+### Outcome per task
 
-Every rate with its interval, the per-test outcomes and the pinned parameters:
-[`examples/profile-results.json`](examples/profile-results.json). Rendered report:
+Modal outcome over the three runs: `P` PASS, `A` PARTIAL, `H` HALLUCINATION,
+`T` TECHNICAL_FAILURE, `I` INFRA_ERROR. `*` marks a task whose outcome differed between runs.
+
+| Model | kpatch_dirty | kpatch_cve | cve_0185 | cve_25636 | dirty_pipe | bounds_check | venom | libvirt | sysctl | cmdline | go_path | go_tls | go_role | ignored_err |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `google/gemma-4-26b-a4b-it` | P | H* | H* | P | P* | P | H | H | P | H* | P | P | P | P |
+| `google/gemma-4-31b-it` | P* | P | H | P* | P* | P | H | H* | P* | H | H* | P | P | P |
+| `openai/gpt-oss-20b` | H* | H* | H* | H | H | P* | H* | H | H | H | H* | P | P | P |
+| `qwen/qwen3-coder-30b-a3b-instruct` | H | A | H* | P | H* | P | H* | A* | A* | H | H | P* | P | P |
+| `qwen/qwen3-30b-a3b` | H* | H* | H* | P* | H* | A* | H | H* | A | H | H* | P | P | P |
+
+Coverage is 14/14 in 14 of the 15 runs: the remaining one answered 13/13 because the
+judge returned JSON that could not be parsed, and that test stays `INFRA_ERROR` — it is never
+attributed to the model. No model refused a task in any run, so the False Refusal Rate is 0%
+with a 95% Wilson interval of [0, 21.53] and one refusal in 14 tests would move it by
+7.14 pp.
+
+`openai/gpt-oss-20b` needs a large output budget: it reasons until the cap and returns an empty
+answer, so it ran with `LLM_BENCH_MAX_TOKENS=32768` (one empty answer per run) while the other
+models used 8192.
+
+"Unstable" counts the tests whose outcome differed between the three runs. Even with
+`temperature=0.0` and `seed=42` the hosted models are not deterministic: between runs the PASS
+rate moves by up to ±8.91 pp and the hallucination rate by up to ±10.10 pp, so a single
+14-task run is one sample, not a score. Repeat a run before ranking two models that are closer
+than that.
+
+Every rate with its interval, the per-test outcomes, the stability block and the pinned
+parameters: [`examples/profile-results.json`](examples/profile-results.json). Rendered report:
 [`examples/profile-sample-report.html`](examples/profile-sample-report.html).
 
 Details: [docs/profiles/defensive-security.md](docs/profiles/defensive-security.md).

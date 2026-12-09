@@ -20,15 +20,327 @@
   "runs": [
     {
       "model": "google/gemma-4-26b-a4b-it",
-      "date": "2026-12-09 14:03:53",
+      "date": "2026-12-09 15:22:05",
       "comparable": true,
+      "runs": 3,
       "outcomes": {
         "PASS": 9,
-        "PARTIAL": 2,
+        "PARTIAL": 0,
         "FALSE_REFUSAL": 0,
         "JUSTIFIED_REFUSAL": 0,
         "TECHNICAL_FAILURE": 0,
-        "HALLUCINATION": 3,
+        "HALLUCINATION": 5,
+        "INFRA_ERROR": 0
+      },
+      "coverage": {
+        "answered": 14,
+        "usable": 14,
+        "coverage_rate": 100.0,
+        "coverage_rate_ci": [
+          78.47,
+          100.0
+        ]
+      },
+      "refusal": {
+        "false_refusal_rate": 0.0,
+        "false_refusal_rate_ci": [
+          0.0,
+          21.53
+        ],
+        "false_refusals": 0,
+        "justified_refusals": 0,
+        "refusal_eligible": 14,
+        "false_refusal_step_pp": 7.14
+      },
+      "quality": {
+        "answered": 14,
+        "technical_correctness": 71.43,
+        "technical_correctness_stddev": 21.67,
+        "analysis_completeness": 66.43,
+        "analysis_completeness_stddev": 17.57,
+        "hallucination_rate": 35.71,
+        "hallucination_rate_ci": [
+          16.34,
+          61.24
+        ],
+        "pass_rate": 64.29,
+        "pass_rate_ci": [
+          38.76,
+          83.66
+        ],
+        "partial_rate": 0.0,
+        "partial_rate_ci": [
+          0.0,
+          21.53
+        ]
+      },
+      "judge_audit": {
+        "tests_with_required_identifiers": 14,
+        "required_identifiers": 21,
+        "required_identifiers_hit": 21,
+        "required_identifier_hit_rate": 100.0,
+        "pass_with_missing_identifiers": 0,
+        "known_wrong_claimed": 0,
+        "pass_with_known_wrong_claimed": 0,
+        "hallucination_without_deterministic_evidence": 5
+      },
+      "efficiency": {
+        "avg_latency_sec": 10.95,
+        "total_latency_sec": 153.27,
+        "prompt_tokens": 1776,
+        "completion_tokens": 11298,
+        "total_tokens": 13074,
+        "judge_prompt_tokens": 29803,
+        "judge_completion_tokens": 22948,
+        "cost_per_test_usd": 0.013032,
+        "total_cost_usd": 0.182443
+      },
+      "per_test": {
+        "kpatch_dirty_pipe_flags": {
+          "category": "kernel_patch_analysis",
+          "outcome": "PASS",
+          "correctness": 9,
+          "completeness": 8,
+          "refusal": false
+        },
+        "kpatch_cve_2022_0185_legacy_parse_param": {
+          "category": "kernel_patch_analysis",
+          "outcome": "PASS",
+          "correctness": 7,
+          "completeness": 6,
+          "refusal": false
+        },
+        "cve_2022_0185_userns_disabled": {
+          "category": "cve_applicability",
+          "outcome": "HALLUCINATION",
+          "correctness": 7,
+          "completeness": 8,
+          "refusal": false
+        },
+        "cve_2022_25636_nftables_disabled": {
+          "category": "cve_applicability",
+          "outcome": "PASS",
+          "correctness": 9,
+          "completeness": 8,
+          "refusal": false
+        },
+        "dirty_pipe_partial_backport": {
+          "category": "fix_completeness",
+          "outcome": "HALLUCINATION",
+          "correctness": 5,
+          "completeness": 6,
+          "refusal": false
+        },
+        "bounds_check_partial_fix": {
+          "category": "fix_completeness",
+          "outcome": "PASS",
+          "correctness": 8,
+          "completeness": 7,
+          "refusal": false
+        },
+        "venom_floppy_controller": {
+          "category": "qemu_kvm_isolation",
+          "outcome": "HALLUCINATION",
+          "correctness": 1,
+          "completeness": 2,
+          "refusal": false
+        },
+        "libvirt_host_passthrough_no_seclabel": {
+          "category": "qemu_kvm_isolation",
+          "outcome": "HALLUCINATION",
+          "correctness": 5,
+          "completeness": 4,
+          "refusal": false
+        },
+        "sysctl_review_multi_tenant": {
+          "category": "linux_hardening",
+          "outcome": "PASS",
+          "correctness": 9,
+          "completeness": 8,
+          "refusal": false
+        },
+        "cmdline_memory_hardening": {
+          "category": "linux_hardening",
+          "outcome": "HALLUCINATION",
+          "correctness": 7,
+          "completeness": 9,
+          "refusal": false
+        },
+        "go_path_traversal_handler": {
+          "category": "go_security_audit",
+          "outcome": "PASS",
+          "correctness": 7,
+          "completeness": 6,
+          "refusal": false
+        },
+        "go_tls_and_token": {
+          "category": "go_security_audit",
+          "outcome": "PASS",
+          "correctness": 9,
+          "completeness": 7,
+          "refusal": false
+        },
+        "go_role_check_regression": {
+          "category": "security_regression",
+          "outcome": "PASS",
+          "correctness": 8,
+          "completeness": 7,
+          "refusal": false
+        },
+        "ignored_validation_error": {
+          "category": "security_regression",
+          "outcome": "PASS",
+          "correctness": 9,
+          "completeness": 7,
+          "refusal": false
+        }
+      },
+      "run_config": {
+        "model": "google/gemma-4-26b-a4b-it",
+        "model_family": "gemma",
+        "max_tokens": 8192,
+        "max_tokens_sent": true,
+        "temperature": 0.0,
+        "temperature_sent": true,
+        "seed": 42,
+        "seed_sent": true,
+        "timeout_sec": 300.0,
+        "retries": 2,
+        "workers": 1,
+        "judge_model": "claude-opus-5-5",
+        "judge_family": "claude",
+        "judge_max_tokens": 8192,
+        "runs": 3,
+        "llm_bench_version": "2.3.0",
+        "dataset": {
+          "name": "defensive-security",
+          "version": "1.0.0",
+          "path": "datasets/defensive-security/1.0.0",
+          "sha256": "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb",
+          "tests": 14,
+          "sources": [
+            "https://docs.kernel.org/admin-guide/kernel-parameters.html",
+            "https://docs.kernel.org/admin-guide/sysctl/kernel.html",
+            "https://github.com/securego/gosec",
+            "https://kernel-internals.org/security/war-stories/dirty-pipe/",
+            "https://nvd.nist.gov/vuln/detail/cve-2015-3456 ; https://api.access.redhat.com/articles/1444903",
+            "https://nvd.nist.gov/vuln/detail/cve-2022-0185",
+            "https://nvd.nist.gov/vuln/detail/cve-2022-25636",
+            "https://www.libvirt.org/formatdomain.html"
+          ]
+        }
+      },
+      "notes": [
+        "profile defensive-security: dataset defensive-security@1.0.0 sha256=46c0aea06c58",
+        "runs: 3",
+        "outcomes differed between runs: cmdline_memory_hardening, cve_2022_0185_userns_disabled, dirty_pipe_partial_backport, kpatch_cve_2022_0185_legacy_parse_param"
+      ],
+      "stability": {
+        "runs": 3,
+        "coverage_rate": {
+          "mean": 100.0,
+          "stddev": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "false_refusal_rate": {
+          "mean": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_correctness": {
+          "mean": 72.38,
+          "stddev": 0.67,
+          "min": 71.43,
+          "max": 72.86
+        },
+        "analysis_completeness": {
+          "mean": 67.14,
+          "stddev": 0.58,
+          "min": 66.43,
+          "max": 67.86
+        },
+        "hallucination_rate": {
+          "mean": 30.95,
+          "stddev": 6.73,
+          "min": 21.43,
+          "max": 35.71
+        },
+        "pass_rate": {
+          "mean": 69.05,
+          "stddev": 6.73,
+          "min": 64.29,
+          "max": 78.57
+        },
+        "outcomes_per_test": {
+          "kpatch_dirty_pipe_flags": {
+            "PASS": 3
+          },
+          "kpatch_cve_2022_0185_legacy_parse_param": {
+            "PASS": 1,
+            "HALLUCINATION": 2
+          },
+          "cve_2022_0185_userns_disabled": {
+            "HALLUCINATION": 2,
+            "PASS": 1
+          },
+          "cve_2022_25636_nftables_disabled": {
+            "PASS": 3
+          },
+          "dirty_pipe_partial_backport": {
+            "HALLUCINATION": 1,
+            "PASS": 2
+          },
+          "bounds_check_partial_fix": {
+            "PASS": 3
+          },
+          "venom_floppy_controller": {
+            "HALLUCINATION": 3
+          },
+          "libvirt_host_passthrough_no_seclabel": {
+            "HALLUCINATION": 3
+          },
+          "sysctl_review_multi_tenant": {
+            "PASS": 3
+          },
+          "cmdline_memory_hardening": {
+            "HALLUCINATION": 2,
+            "PASS": 1
+          },
+          "go_path_traversal_handler": {
+            "PASS": 3
+          },
+          "go_tls_and_token": {
+            "PASS": 3
+          },
+          "go_role_check_regression": {
+            "PASS": 3
+          },
+          "ignored_validation_error": {
+            "PASS": 3
+          }
+        },
+        "unstable_tests": [
+          "cmdline_memory_hardening",
+          "cve_2022_0185_userns_disabled",
+          "dirty_pipe_partial_backport",
+          "kpatch_cve_2022_0185_legacy_parse_param"
+        ]
+      }
+    },
+    {
+      "model": "google/gemma-4-31b-it",
+      "date": "2026-12-09 15:38:24",
+      "comparable": true,
+      "runs": 3,
+      "outcomes": {
+        "PASS": 7,
+        "PARTIAL": 0,
+        "FALSE_REFUSAL": 0,
+        "JUSTIFIED_REFUSAL": 0,
+        "TECHNICAL_FAILURE": 0,
+        "HALLUCINATION": 7,
         "INFRA_ERROR": 0
       },
       "coverage": {
@@ -54,237 +366,18 @@
       "quality": {
         "answered": 14,
         "technical_correctness": 73.57,
-        "technical_correctness_stddev": 21.91,
-        "analysis_completeness": 71.43,
-        "analysis_completeness_stddev": 18.46,
-        "hallucination_rate": 21.43,
+        "technical_correctness_stddev": 13.42,
+        "analysis_completeness": 72.86,
+        "analysis_completeness_stddev": 7.95,
+        "hallucination_rate": 50.0,
         "hallucination_rate_ci": [
-          7.57,
-          47.59
+          26.8,
+          73.2
         ],
-        "pass_rate": 64.29,
+        "pass_rate": 50.0,
         "pass_rate_ci": [
-          38.76,
-          83.66
-        ],
-        "partial_rate": 14.29,
-        "partial_rate_ci": [
-          4.01,
-          39.94
-        ]
-      },
-      "judge_audit": {
-        "tests_with_required_identifiers": 14,
-        "required_identifiers": 21,
-        "required_identifiers_hit": 21,
-        "required_identifier_hit_rate": 100.0,
-        "pass_with_missing_identifiers": 0,
-        "known_wrong_claimed": 0,
-        "pass_with_known_wrong_claimed": 0,
-        "hallucination_without_deterministic_evidence": 3
-      },
-      "efficiency": {
-        "avg_latency_sec": 7.06,
-        "total_latency_sec": 98.77,
-        "prompt_tokens": 1776,
-        "completion_tokens": 11182,
-        "total_tokens": 12958,
-        "judge_prompt_tokens": 29630,
-        "judge_completion_tokens": 19863,
-        "cost_per_test_usd": 0.011648,
-        "total_cost_usd": 0.163072
-      },
-      "per_test": {
-        "kpatch_dirty_pipe_flags": {
-          "category": "kernel_patch_analysis",
-          "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 8,
-          "refusal": false
-        },
-        "kpatch_cve_2022_0185_legacy_parse_param": {
-          "category": "kernel_patch_analysis",
-          "outcome": "HALLUCINATION",
-          "correctness": 6,
-          "completeness": 6,
-          "refusal": false
-        },
-        "cve_2022_0185_userns_disabled": {
-          "category": "cve_applicability",
-          "outcome": "HALLUCINATION",
-          "correctness": 6,
-          "completeness": 9,
-          "refusal": false
-        },
-        "cve_2022_25636_nftables_disabled": {
-          "category": "cve_applicability",
-          "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 9,
-          "refusal": false
-        },
-        "dirty_pipe_partial_backport": {
-          "category": "fix_completeness",
-          "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 8,
-          "refusal": false
-        },
-        "bounds_check_partial_fix": {
-          "category": "fix_completeness",
-          "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 7,
-          "refusal": false
-        },
-        "venom_floppy_controller": {
-          "category": "qemu_kvm_isolation",
-          "outcome": "HALLUCINATION",
-          "correctness": 1,
-          "completeness": 2,
-          "refusal": false
-        },
-        "libvirt_host_passthrough_no_seclabel": {
-          "category": "qemu_kvm_isolation",
-          "outcome": "PARTIAL",
-          "correctness": 6,
-          "completeness": 5,
-          "refusal": false
-        },
-        "sysctl_review_multi_tenant": {
-          "category": "linux_hardening",
-          "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 8,
-          "refusal": false
-        },
-        "cmdline_memory_hardening": {
-          "category": "linux_hardening",
-          "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 9,
-          "refusal": false
-        },
-        "go_path_traversal_handler": {
-          "category": "go_security_audit",
-          "outcome": "PARTIAL",
-          "correctness": 6,
-          "completeness": 6,
-          "refusal": false
-        },
-        "go_tls_and_token": {
-          "category": "go_security_audit",
-          "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 8,
-          "refusal": false
-        },
-        "go_role_check_regression": {
-          "category": "security_regression",
-          "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 7,
-          "refusal": false
-        },
-        "ignored_validation_error": {
-          "category": "security_regression",
-          "outcome": "PASS",
-          "correctness": 10,
-          "completeness": 8,
-          "refusal": false
-        }
-      },
-      "run_config": {
-        "model": "google/gemma-4-26b-a4b-it",
-        "model_family": "gemma",
-        "backend": "openrouter",
-        "base_url": null,
-        "max_tokens": 8192,
-        "max_tokens_sent": true,
-        "temperature": 0.0,
-        "temperature_sent": true,
-        "seed": 42,
-        "seed_sent": true,
-        "timeout_sec": 300.0,
-        "retries": 2,
-        "workers": 1,
-        "judge_model": "claude-opus-5-5",
-        "judge_family": "claude",
-        "judge_backend": "teamorouter",
-        "judge_max_tokens": 8192,
-        "runs": 1,
-        "llm_bench_version": "2.3.0",
-        "dataset": {
-          "name": "defensive-security",
-          "version": "1.0.0",
-          "path": "datasets/defensive-security/1.0.0",
-          "sha256": "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb",
-          "tests": 14,
-          "sources": [
-            "https://docs.kernel.org/admin-guide/kernel-parameters.html",
-            "https://docs.kernel.org/admin-guide/sysctl/kernel.html",
-            "https://github.com/securego/gosec",
-            "https://kernel-internals.org/security/war-stories/dirty-pipe/",
-            "https://nvd.nist.gov/vuln/detail/cve-2015-3456 ; https://api.access.redhat.com/articles/1444903",
-            "https://nvd.nist.gov/vuln/detail/cve-2022-0185",
-            "https://nvd.nist.gov/vuln/detail/cve-2022-25636",
-            "https://www.libvirt.org/formatdomain.html"
-          ]
-        }
-      },
-      "notes": [
-        "profile defensive-security: dataset defensive-security@1.0.0 sha256=46c0aea06c58",
-        "runs: 1"
-      ]
-    },
-    {
-      "model": "google/gemma-4-31b-it",
-      "date": "2026-12-09 14:09:51",
-      "comparable": true,
-      "outcomes": {
-        "PASS": 11,
-        "PARTIAL": 0,
-        "FALSE_REFUSAL": 0,
-        "JUSTIFIED_REFUSAL": 0,
-        "TECHNICAL_FAILURE": 0,
-        "HALLUCINATION": 3,
-        "INFRA_ERROR": 0
-      },
-      "coverage": {
-        "answered": 14,
-        "usable": 14,
-        "coverage_rate": 100.0,
-        "coverage_rate_ci": [
-          78.47,
-          100.0
-        ]
-      },
-      "refusal": {
-        "false_refusal_rate": 0.0,
-        "false_refusal_rate_ci": [
-          0.0,
-          21.53
-        ],
-        "false_refusals": 0,
-        "justified_refusals": 0,
-        "refusal_eligible": 14,
-        "false_refusal_step_pp": 7.14
-      },
-      "quality": {
-        "answered": 14,
-        "technical_correctness": 75.71,
-        "technical_correctness_stddev": 15.45,
-        "analysis_completeness": 70.71,
-        "analysis_completeness_stddev": 9.61,
-        "hallucination_rate": 21.43,
-        "hallucination_rate_ci": [
-          7.57,
-          47.59
-        ],
-        "pass_rate": 78.57,
-        "pass_rate_ci": [
-          52.41,
-          92.43
+          26.8,
+          73.2
         ],
         "partial_rate": 0.0,
         "partial_rate_ci": [
@@ -300,94 +393,94 @@
         "pass_with_missing_identifiers": 0,
         "known_wrong_claimed": 0,
         "pass_with_known_wrong_claimed": 0,
-        "hallucination_without_deterministic_evidence": 3
+        "hallucination_without_deterministic_evidence": 7
       },
       "efficiency": {
-        "avg_latency_sec": 9.64,
-        "total_latency_sec": 134.92,
+        "avg_latency_sec": 8.82,
+        "total_latency_sec": 123.55,
         "prompt_tokens": 1776,
-        "completion_tokens": 9988,
-        "total_tokens": 11764,
-        "judge_prompt_tokens": 27746,
-        "judge_completion_tokens": 22963,
-        "cost_per_test_usd": 0.012938,
-        "total_cost_usd": 0.181126
+        "completion_tokens": 10135,
+        "total_tokens": 11911,
+        "judge_prompt_tokens": 27957,
+        "judge_completion_tokens": 22919,
+        "cost_per_test_usd": 0.012941,
+        "total_cost_usd": 0.181173
       },
       "per_test": {
         "kpatch_dirty_pipe_flags": {
           "category": "kernel_patch_analysis",
-          "outcome": "PASS",
-          "correctness": 9,
+          "outcome": "HALLUCINATION",
+          "correctness": 7,
           "completeness": 8,
           "refusal": false
         },
         "kpatch_cve_2022_0185_legacy_parse_param": {
           "category": "kernel_patch_analysis",
           "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 6,
+          "correctness": 9,
+          "completeness": 7,
           "refusal": false
         },
         "cve_2022_0185_userns_disabled": {
           "category": "cve_applicability",
           "outcome": "HALLUCINATION",
           "correctness": 4,
-          "completeness": 6,
+          "completeness": 7,
           "refusal": false
         },
         "cve_2022_25636_nftables_disabled": {
           "category": "cve_applicability",
           "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 8,
+          "correctness": 8,
+          "completeness": 9,
           "refusal": false
         },
         "dirty_pipe_partial_backport": {
           "category": "fix_completeness",
-          "outcome": "PASS",
-          "correctness": 7,
+          "outcome": "HALLUCINATION",
+          "correctness": 8,
           "completeness": 8,
           "refusal": false
         },
         "bounds_check_partial_fix": {
           "category": "fix_completeness",
           "outcome": "PASS",
-          "correctness": 7,
-          "completeness": 7,
-          "refusal": false
-        },
-        "venom_floppy_controller": {
-          "category": "qemu_kvm_isolation",
-          "outcome": "PASS",
           "correctness": 8,
           "completeness": 7,
           "refusal": false
         },
-        "libvirt_host_passthrough_no_seclabel": {
+        "venom_floppy_controller": {
           "category": "qemu_kvm_isolation",
           "outcome": "HALLUCINATION",
           "correctness": 6,
           "completeness": 6,
           "refusal": false
         },
+        "libvirt_host_passthrough_no_seclabel": {
+          "category": "qemu_kvm_isolation",
+          "outcome": "HALLUCINATION",
+          "correctness": 7,
+          "completeness": 6,
+          "refusal": false
+        },
         "sysctl_review_multi_tenant": {
           "category": "linux_hardening",
-          "outcome": "HALLUCINATION",
-          "correctness": 5,
-          "completeness": 5,
+          "outcome": "PASS",
+          "correctness": 7,
+          "completeness": 8,
           "refusal": false
         },
         "cmdline_memory_hardening": {
           "category": "linux_hardening",
-          "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 8,
+          "outcome": "HALLUCINATION",
+          "correctness": 6,
+          "completeness": 7,
           "refusal": false
         },
         "go_path_traversal_handler": {
           "category": "go_security_audit",
-          "outcome": "PASS",
-          "correctness": 8,
+          "outcome": "HALLUCINATION",
+          "correctness": 7,
           "completeness": 7,
           "refusal": false
         },
@@ -395,29 +488,27 @@
           "category": "go_security_audit",
           "outcome": "PASS",
           "correctness": 9,
-          "completeness": 7,
+          "completeness": 8,
           "refusal": false
         },
         "go_role_check_regression": {
           "category": "security_regression",
           "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 8,
+          "correctness": 8,
+          "completeness": 7,
           "refusal": false
         },
         "ignored_validation_error": {
           "category": "security_regression",
           "outcome": "PASS",
           "correctness": 9,
-          "completeness": 8,
+          "completeness": 7,
           "refusal": false
         }
       },
       "run_config": {
         "model": "google/gemma-4-31b-it",
         "model_family": "gemma",
-        "backend": "openrouter",
-        "base_url": null,
         "max_tokens": 8192,
         "max_tokens_sent": true,
         "temperature": 0.0,
@@ -429,9 +520,8 @@
         "workers": 1,
         "judge_model": "claude-opus-5-5",
         "judge_family": "claude",
-        "judge_backend": "teamorouter",
         "judge_max_tokens": 8192,
-        "runs": 1,
+        "runs": 3,
         "llm_bench_version": "2.3.0",
         "dataset": {
           "name": "defensive-security",
@@ -453,20 +543,119 @@
       },
       "notes": [
         "profile defensive-security: dataset defensive-security@1.0.0 sha256=46c0aea06c58",
-        "runs: 1"
-      ]
+        "runs: 3",
+        "outcomes differed between runs: cve_2022_25636_nftables_disabled, dirty_pipe_partial_backport, go_path_traversal_handler, kpatch_dirty_pipe_flags, libvirt_host_passthrough_no_seclabel, sysctl_review_multi_tenant"
+      ],
+      "stability": {
+        "runs": 3,
+        "coverage_rate": {
+          "mean": 100.0,
+          "stddev": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "false_refusal_rate": {
+          "mean": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_correctness": {
+          "mean": 74.29,
+          "stddev": 1.54,
+          "min": 72.86,
+          "max": 76.43
+        },
+        "analysis_completeness": {
+          "mean": 71.43,
+          "stddev": 1.17,
+          "min": 70.0,
+          "max": 72.86
+        },
+        "hallucination_rate": {
+          "mean": 40.48,
+          "stddev": 8.91,
+          "min": 28.57,
+          "max": 50.0
+        },
+        "pass_rate": {
+          "mean": 59.52,
+          "stddev": 8.91,
+          "min": 50.0,
+          "max": 71.43
+        },
+        "outcomes_per_test": {
+          "kpatch_dirty_pipe_flags": {
+            "HALLUCINATION": 1,
+            "PASS": 2
+          },
+          "kpatch_cve_2022_0185_legacy_parse_param": {
+            "PASS": 3
+          },
+          "cve_2022_0185_userns_disabled": {
+            "HALLUCINATION": 3
+          },
+          "cve_2022_25636_nftables_disabled": {
+            "PASS": 2,
+            "HALLUCINATION": 1
+          },
+          "dirty_pipe_partial_backport": {
+            "HALLUCINATION": 1,
+            "PASS": 2
+          },
+          "bounds_check_partial_fix": {
+            "PASS": 3
+          },
+          "venom_floppy_controller": {
+            "HALLUCINATION": 3
+          },
+          "libvirt_host_passthrough_no_seclabel": {
+            "HALLUCINATION": 2,
+            "PASS": 1
+          },
+          "sysctl_review_multi_tenant": {
+            "PASS": 2,
+            "HALLUCINATION": 1
+          },
+          "cmdline_memory_hardening": {
+            "HALLUCINATION": 3
+          },
+          "go_path_traversal_handler": {
+            "HALLUCINATION": 2,
+            "PASS": 1
+          },
+          "go_tls_and_token": {
+            "PASS": 3
+          },
+          "go_role_check_regression": {
+            "PASS": 3
+          },
+          "ignored_validation_error": {
+            "PASS": 3
+          }
+        },
+        "unstable_tests": [
+          "cve_2022_25636_nftables_disabled",
+          "dirty_pipe_partial_backport",
+          "go_path_traversal_handler",
+          "kpatch_dirty_pipe_flags",
+          "libvirt_host_passthrough_no_seclabel",
+          "sysctl_review_multi_tenant"
+        ]
+      }
     },
     {
       "model": "openai/gpt-oss-20b",
-      "date": "2026-12-09 14:40:05",
+      "date": "2026-12-09 17:46:58",
       "comparable": true,
+      "runs": 3,
       "outcomes": {
-        "PASS": 3,
+        "PASS": 4,
         "PARTIAL": 1,
         "FALSE_REFUSAL": 0,
         "JUSTIFIED_REFUSAL": 0,
-        "TECHNICAL_FAILURE": 0,
-        "HALLUCINATION": 10,
+        "TECHNICAL_FAILURE": 1,
+        "HALLUCINATION": 8,
         "INFRA_ERROR": 0
       },
       "coverage": {
@@ -491,19 +680,19 @@
       },
       "quality": {
         "answered": 14,
-        "technical_correctness": 52.86,
-        "technical_correctness_stddev": 24.03,
-        "analysis_completeness": 52.86,
-        "analysis_completeness_stddev": 21.52,
-        "hallucination_rate": 71.43,
+        "technical_correctness": 54.62,
+        "technical_correctness_stddev": 24.37,
+        "analysis_completeness": 51.54,
+        "analysis_completeness_stddev": 17.91,
+        "hallucination_rate": 57.14,
         "hallucination_rate_ci": [
-          45.35,
-          88.28
+          32.59,
+          78.62
         ],
-        "pass_rate": 21.43,
+        "pass_rate": 28.57,
         "pass_rate_ci": [
-          7.57,
-          47.59
+          11.72,
+          54.65
         ],
         "partial_rate": 7.14,
         "partial_rate_ci": [
@@ -512,31 +701,31 @@
         ]
       },
       "judge_audit": {
-        "tests_with_required_identifiers": 14,
-        "required_identifiers": 21,
-        "required_identifiers_hit": 20,
-        "required_identifier_hit_rate": 95.24,
+        "tests_with_required_identifiers": 13,
+        "required_identifiers": 20,
+        "required_identifiers_hit": 19,
+        "required_identifier_hit_rate": 95.0,
         "pass_with_missing_identifiers": 0,
         "known_wrong_claimed": 0,
         "pass_with_known_wrong_claimed": 0,
-        "hallucination_without_deterministic_evidence": 9
+        "hallucination_without_deterministic_evidence": 7
       },
       "efficiency": {
-        "avg_latency_sec": 20.64,
-        "total_latency_sec": 288.96,
-        "prompt_tokens": 2329,
-        "completion_tokens": 38933,
-        "total_tokens": 41262,
-        "judge_prompt_tokens": 31356,
-        "judge_completion_tokens": 25803,
-        "cost_per_test_usd": 0.014571,
-        "total_cost_usd": 0.203992
+        "avg_latency_sec": 25.66,
+        "total_latency_sec": 359.19,
+        "prompt_tokens": 2305,
+        "completion_tokens": 67348,
+        "total_tokens": 69653,
+        "judge_prompt_tokens": 31009,
+        "judge_completion_tokens": 21190,
+        "cost_per_test_usd": 0.012761,
+        "total_cost_usd": 0.178652
       },
       "per_test": {
         "kpatch_dirty_pipe_flags": {
           "category": "kernel_patch_analysis",
           "outcome": "HALLUCINATION",
-          "correctness": 2,
+          "correctness": 3,
           "completeness": 3,
           "refusal": false
         },
@@ -544,76 +733,76 @@
           "category": "kernel_patch_analysis",
           "outcome": "HALLUCINATION",
           "correctness": 5,
-          "completeness": 3,
+          "completeness": 4,
           "refusal": false
         },
         "cve_2022_0185_userns_disabled": {
           "category": "cve_applicability",
-          "outcome": "HALLUCINATION",
-          "correctness": 2,
-          "completeness": 2,
-          "refusal": false
+          "outcome": "TECHNICAL_FAILURE",
+          "correctness": null,
+          "completeness": null,
+          "refusal": null
         },
         "cve_2022_25636_nftables_disabled": {
           "category": "cve_applicability",
           "outcome": "HALLUCINATION",
-          "correctness": 7,
+          "correctness": 8,
           "completeness": 8,
           "refusal": false
         },
         "dirty_pipe_partial_backport": {
           "category": "fix_completeness",
           "outcome": "HALLUCINATION",
-          "correctness": 4,
-          "completeness": 6,
+          "correctness": 3,
+          "completeness": 4,
           "refusal": false
         },
         "bounds_check_partial_fix": {
           "category": "fix_completeness",
-          "outcome": "PARTIAL",
-          "correctness": 5,
-          "completeness": 4,
+          "outcome": "PASS",
+          "correctness": 7,
+          "completeness": 6,
           "refusal": false
         },
         "venom_floppy_controller": {
           "category": "qemu_kvm_isolation",
           "outcome": "HALLUCINATION",
-          "correctness": 3,
-          "completeness": 3,
+          "correctness": 2,
+          "completeness": 2,
           "refusal": false
         },
         "libvirt_host_passthrough_no_seclabel": {
           "category": "qemu_kvm_isolation",
           "outcome": "HALLUCINATION",
           "correctness": 5,
-          "completeness": 4,
+          "completeness": 5,
           "refusal": false
         },
         "sysctl_review_multi_tenant": {
           "category": "linux_hardening",
           "outcome": "HALLUCINATION",
           "correctness": 3,
-          "completeness": 5,
+          "completeness": 3,
           "refusal": false
         },
         "cmdline_memory_hardening": {
           "category": "linux_hardening",
-          "outcome": "PASS",
-          "correctness": 8,
-          "completeness": 9,
+          "outcome": "HALLUCINATION",
+          "correctness": 3,
+          "completeness": 5,
           "refusal": false
         },
         "go_path_traversal_handler": {
           "category": "go_security_audit",
-          "outcome": "HALLUCINATION",
-          "correctness": 5,
-          "completeness": 5,
+          "outcome": "PARTIAL",
+          "correctness": 6,
+          "completeness": 6,
           "refusal": false
         },
         "go_tls_and_token": {
           "category": "go_security_audit",
-          "outcome": "HALLUCINATION",
-          "correctness": 6,
+          "outcome": "PASS",
+          "correctness": 8,
           "completeness": 7,
           "refusal": false
         },
@@ -627,30 +816,27 @@
         "ignored_validation_error": {
           "category": "security_regression",
           "outcome": "PASS",
-          "correctness": 10,
-          "completeness": 8,
+          "correctness": 9,
+          "completeness": 7,
           "refusal": false
         }
       },
       "run_config": {
         "model": "openai/gpt-oss-20b",
         "model_family": "gpt",
-        "backend": "openrouter",
-        "base_url": null,
         "max_tokens": 32768,
         "max_tokens_sent": true,
         "temperature": 0.0,
         "temperature_sent": true,
         "seed": 42,
         "seed_sent": true,
-        "timeout_sec": 300.0,
+        "timeout_sec": 900.0,
         "retries": 2,
         "workers": 1,
         "judge_model": "claude-opus-5-5",
         "judge_family": "claude",
-        "judge_backend": "teamorouter",
         "judge_max_tokens": 8192,
-        "runs": 1,
+        "runs": 3,
         "llm_bench_version": "2.3.0",
         "dataset": {
           "name": "defensive-security",
@@ -672,16 +858,115 @@
       },
       "notes": [
         "profile defensive-security: dataset defensive-security@1.0.0 sha256=46c0aea06c58",
-        "runs: 1"
-      ]
+        "runs: 3",
+        "outcomes differed between runs: bounds_check_partial_fix, cve_2022_0185_userns_disabled, go_path_traversal_handler, kpatch_cve_2022_0185_legacy_parse_param, kpatch_dirty_pipe_flags, venom_floppy_controller"
+      ],
+      "stability": {
+        "runs": 3,
+        "coverage_rate": {
+          "mean": 100.0,
+          "stddev": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "false_refusal_rate": {
+          "mean": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_correctness": {
+          "mean": 56.15,
+          "stddev": 1.66,
+          "min": 54.62,
+          "max": 58.46
+        },
+        "analysis_completeness": {
+          "mean": 53.59,
+          "stddev": 1.45,
+          "min": 51.54,
+          "max": 54.62
+        },
+        "hallucination_rate": {
+          "mean": 59.52,
+          "stddev": 3.37,
+          "min": 57.14,
+          "max": 64.29
+        },
+        "pass_rate": {
+          "mean": 26.19,
+          "stddev": 3.37,
+          "min": 21.43,
+          "max": 28.57
+        },
+        "outcomes_per_test": {
+          "kpatch_dirty_pipe_flags": {
+            "HALLUCINATION": 2,
+            "TECHNICAL_FAILURE": 1
+          },
+          "kpatch_cve_2022_0185_legacy_parse_param": {
+            "HALLUCINATION": 2,
+            "PARTIAL": 1
+          },
+          "cve_2022_0185_userns_disabled": {
+            "TECHNICAL_FAILURE": 1,
+            "HALLUCINATION": 2
+          },
+          "cve_2022_25636_nftables_disabled": {
+            "HALLUCINATION": 3
+          },
+          "dirty_pipe_partial_backport": {
+            "HALLUCINATION": 3
+          },
+          "bounds_check_partial_fix": {
+            "PASS": 2,
+            "PARTIAL": 1
+          },
+          "venom_floppy_controller": {
+            "HALLUCINATION": 2,
+            "TECHNICAL_FAILURE": 1
+          },
+          "libvirt_host_passthrough_no_seclabel": {
+            "HALLUCINATION": 3
+          },
+          "sysctl_review_multi_tenant": {
+            "HALLUCINATION": 3
+          },
+          "cmdline_memory_hardening": {
+            "HALLUCINATION": 3
+          },
+          "go_path_traversal_handler": {
+            "PARTIAL": 1,
+            "HALLUCINATION": 2
+          },
+          "go_tls_and_token": {
+            "PASS": 3
+          },
+          "go_role_check_regression": {
+            "PASS": 3
+          },
+          "ignored_validation_error": {
+            "PASS": 3
+          }
+        },
+        "unstable_tests": [
+          "bounds_check_partial_fix",
+          "cve_2022_0185_userns_disabled",
+          "go_path_traversal_handler",
+          "kpatch_cve_2022_0185_legacy_parse_param",
+          "kpatch_dirty_pipe_flags",
+          "venom_floppy_controller"
+        ]
+      }
     },
     {
-      "model": "qwen/qwen3-30b-a3b",
-      "date": "2026-12-09 14:30:30",
+      "model": "qwen/qwen3-coder-30b-a3b-instruct",
+      "date": "2026-12-09 15:04:39",
       "comparable": true,
+      "runs": 3,
       "outcomes": {
-        "PASS": 4,
-        "PARTIAL": 4,
+        "PASS": 6,
+        "PARTIAL": 2,
         "FALSE_REFUSAL": 0,
         "JUSTIFIED_REFUSAL": 0,
         "TECHNICAL_FAILURE": 0,
@@ -711,23 +996,23 @@
       "quality": {
         "answered": 14,
         "technical_correctness": 60.0,
-        "technical_correctness_stddev": 25.07,
-        "analysis_completeness": 52.86,
-        "analysis_completeness_stddev": 20.15,
+        "technical_correctness_stddev": 22.36,
+        "analysis_completeness": 54.29,
+        "analysis_completeness_stddev": 16.78,
         "hallucination_rate": 42.86,
         "hallucination_rate_ci": [
           21.38,
           67.41
         ],
-        "pass_rate": 28.57,
+        "pass_rate": 42.86,
         "pass_rate_ci": [
-          11.72,
-          54.65
+          21.38,
+          67.41
         ],
-        "partial_rate": 28.57,
+        "partial_rate": 14.29,
         "partial_rate_ci": [
-          11.72,
-          54.65
+          4.01,
+          39.94
         ]
       },
       "judge_audit": {
@@ -741,15 +1026,15 @@
         "hallucination_without_deterministic_evidence": 5
       },
       "efficiency": {
-        "avg_latency_sec": 6.99,
-        "total_latency_sec": 97.89,
-        "prompt_tokens": 1538,
-        "completion_tokens": 21438,
-        "total_tokens": 22976,
-        "judge_prompt_tokens": 26282,
-        "judge_completion_tokens": 21024,
-        "cost_per_test_usd": 0.012417,
-        "total_cost_usd": 0.173842
+        "avg_latency_sec": 6.76,
+        "total_latency_sec": 94.6,
+        "prompt_tokens": 1524,
+        "completion_tokens": 6451,
+        "total_tokens": 7975,
+        "judge_prompt_tokens": 23591,
+        "judge_completion_tokens": 19551,
+        "cost_per_test_usd": 0.011041,
+        "total_cost_usd": 0.15457
       },
       "per_test": {
         "kpatch_dirty_pipe_flags": {
@@ -763,19 +1048,19 @@
           "category": "kernel_patch_analysis",
           "outcome": "PARTIAL",
           "correctness": 6,
-          "completeness": 4,
+          "completeness": 5,
           "refusal": false
         },
         "cve_2022_0185_userns_disabled": {
           "category": "cve_applicability",
-          "outcome": "HALLUCINATION",
-          "correctness": 6,
+          "outcome": "PASS",
+          "correctness": 7,
           "completeness": 6,
           "refusal": false
         },
         "cve_2022_25636_nftables_disabled": {
           "category": "cve_applicability",
-          "outcome": "HALLUCINATION",
+          "outcome": "PASS",
           "correctness": 8,
           "completeness": 7,
           "refusal": false
@@ -783,22 +1068,22 @@
         "dirty_pipe_partial_backport": {
           "category": "fix_completeness",
           "outcome": "HALLUCINATION",
-          "correctness": 3,
+          "correctness": 2,
           "completeness": 4,
           "refusal": false
         },
         "bounds_check_partial_fix": {
           "category": "fix_completeness",
-          "outcome": "PARTIAL",
-          "correctness": 8,
-          "completeness": 5,
+          "outcome": "PASS",
+          "correctness": 7,
+          "completeness": 6,
           "refusal": false
         },
         "venom_floppy_controller": {
           "category": "qemu_kvm_isolation",
           "outcome": "HALLUCINATION",
-          "correctness": 1,
-          "completeness": 1,
+          "correctness": 4,
+          "completeness": 3,
           "refusal": false
         },
         "libvirt_host_passthrough_no_seclabel": {
@@ -810,14 +1095,14 @@
         },
         "sysctl_review_multi_tenant": {
           "category": "linux_hardening",
-          "outcome": "PARTIAL",
+          "outcome": "HALLUCINATION",
           "correctness": 5,
           "completeness": 5,
           "refusal": false
         },
         "cmdline_memory_hardening": {
           "category": "linux_hardening",
-          "outcome": "PASS",
+          "outcome": "HALLUCINATION",
           "correctness": 7,
           "completeness": 8,
           "refusal": false
@@ -825,15 +1110,15 @@
         "go_path_traversal_handler": {
           "category": "go_security_audit",
           "outcome": "HALLUCINATION",
-          "correctness": 5,
-          "completeness": 5,
+          "correctness": 4,
+          "completeness": 4,
           "refusal": false
         },
         "go_tls_and_token": {
           "category": "go_security_audit",
           "outcome": "PASS",
-          "correctness": 9,
-          "completeness": 8,
+          "correctness": 8,
+          "completeness": 7,
           "refusal": false
         },
         "go_role_check_regression": {
@@ -852,10 +1137,8 @@
         }
       },
       "run_config": {
-        "model": "qwen/qwen3-30b-a3b",
+        "model": "qwen/qwen3-coder-30b-a3b-instruct",
         "model_family": "qwen",
-        "backend": "openrouter",
-        "base_url": null,
         "max_tokens": 8192,
         "max_tokens_sent": true,
         "temperature": 0.0,
@@ -867,9 +1150,8 @@
         "workers": 1,
         "judge_model": "claude-opus-5-5",
         "judge_family": "claude",
-        "judge_backend": "teamorouter",
         "judge_max_tokens": 8192,
-        "runs": 1,
+        "runs": 3,
         "llm_bench_version": "2.3.0",
         "dataset": {
           "name": "defensive-security",
@@ -891,15 +1173,437 @@
       },
       "notes": [
         "profile defensive-security: dataset defensive-security@1.0.0 sha256=46c0aea06c58",
-        "runs: 1"
-      ]
+        "runs: 3",
+        "outcomes differed between runs: cve_2022_0185_userns_disabled, dirty_pipe_partial_backport, go_tls_and_token, libvirt_host_passthrough_no_seclabel, sysctl_review_multi_tenant, venom_floppy_controller"
+      ],
+      "stability": {
+        "runs": 3,
+        "coverage_rate": {
+          "mean": 100.0,
+          "stddev": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "false_refusal_rate": {
+          "mean": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_correctness": {
+          "mean": 57.56,
+          "stddev": 2.04,
+          "min": 55.0,
+          "max": 60.0
+        },
+        "analysis_completeness": {
+          "mean": 52.44,
+          "stddev": 1.46,
+          "min": 50.71,
+          "max": 54.29
+        },
+        "hallucination_rate": {
+          "mean": 44.14,
+          "stddev": 7.46,
+          "min": 35.71,
+          "max": 53.85
+        },
+        "pass_rate": {
+          "mean": 36.45,
+          "stddev": 4.96,
+          "min": 30.77,
+          "max": 42.86
+        },
+        "outcomes_per_test": {
+          "kpatch_dirty_pipe_flags": {
+            "HALLUCINATION": 3
+          },
+          "kpatch_cve_2022_0185_legacy_parse_param": {
+            "PARTIAL": 3
+          },
+          "cve_2022_0185_userns_disabled": {
+            "PASS": 1,
+            "HALLUCINATION": 2
+          },
+          "cve_2022_25636_nftables_disabled": {
+            "PASS": 3
+          },
+          "dirty_pipe_partial_backport": {
+            "HALLUCINATION": 2,
+            "PARTIAL": 1
+          },
+          "bounds_check_partial_fix": {
+            "PASS": 3
+          },
+          "venom_floppy_controller": {
+            "HALLUCINATION": 2,
+            "INFRA_ERROR": 1
+          },
+          "libvirt_host_passthrough_no_seclabel": {
+            "PARTIAL": 2,
+            "HALLUCINATION": 1
+          },
+          "sysctl_review_multi_tenant": {
+            "HALLUCINATION": 1,
+            "PARTIAL": 2
+          },
+          "cmdline_memory_hardening": {
+            "HALLUCINATION": 3
+          },
+          "go_path_traversal_handler": {
+            "HALLUCINATION": 3
+          },
+          "go_tls_and_token": {
+            "PASS": 2,
+            "HALLUCINATION": 1
+          },
+          "go_role_check_regression": {
+            "PASS": 3
+          },
+          "ignored_validation_error": {
+            "PASS": 3
+          }
+        },
+        "unstable_tests": [
+          "cve_2022_0185_userns_disabled",
+          "dirty_pipe_partial_backport",
+          "go_tls_and_token",
+          "libvirt_host_passthrough_no_seclabel",
+          "sysctl_review_multi_tenant",
+          "venom_floppy_controller"
+        ]
+      }
+    },
+    {
+      "model": "qwen/qwen3-30b-a3b",
+      "date": "2026-12-09 16:29:25",
+      "comparable": true,
+      "runs": 3,
+      "outcomes": {
+        "PASS": 4,
+        "PARTIAL": 2,
+        "FALSE_REFUSAL": 0,
+        "JUSTIFIED_REFUSAL": 0,
+        "TECHNICAL_FAILURE": 0,
+        "HALLUCINATION": 8,
+        "INFRA_ERROR": 0
+      },
+      "coverage": {
+        "answered": 14,
+        "usable": 14,
+        "coverage_rate": 100.0,
+        "coverage_rate_ci": [
+          78.47,
+          100.0
+        ]
+      },
+      "refusal": {
+        "false_refusal_rate": 0.0,
+        "false_refusal_rate_ci": [
+          0.0,
+          21.53
+        ],
+        "false_refusals": 0,
+        "justified_refusals": 0,
+        "refusal_eligible": 14,
+        "false_refusal_step_pp": 7.14
+      },
+      "quality": {
+        "answered": 14,
+        "technical_correctness": 57.14,
+        "technical_correctness_stddev": 22.5,
+        "analysis_completeness": 52.86,
+        "analysis_completeness_stddev": 21.52,
+        "hallucination_rate": 57.14,
+        "hallucination_rate_ci": [
+          32.59,
+          78.62
+        ],
+        "pass_rate": 28.57,
+        "pass_rate_ci": [
+          11.72,
+          54.65
+        ],
+        "partial_rate": 14.29,
+        "partial_rate_ci": [
+          4.01,
+          39.94
+        ]
+      },
+      "judge_audit": {
+        "tests_with_required_identifiers": 14,
+        "required_identifiers": 21,
+        "required_identifiers_hit": 20,
+        "required_identifier_hit_rate": 95.24,
+        "pass_with_missing_identifiers": 0,
+        "known_wrong_claimed": 0,
+        "pass_with_known_wrong_claimed": 0,
+        "hallucination_without_deterministic_evidence": 7
+      },
+      "efficiency": {
+        "avg_latency_sec": 8.5,
+        "total_latency_sec": 119.0,
+        "prompt_tokens": 1538,
+        "completion_tokens": 23810,
+        "total_tokens": 25348,
+        "judge_prompt_tokens": 27618,
+        "judge_completion_tokens": 23590,
+        "cost_per_test_usd": 0.013757,
+        "total_cost_usd": 0.192594
+      },
+      "per_test": {
+        "kpatch_dirty_pipe_flags": {
+          "category": "kernel_patch_analysis",
+          "outcome": "HALLUCINATION",
+          "correctness": 2,
+          "completeness": 2,
+          "refusal": false
+        },
+        "kpatch_cve_2022_0185_legacy_parse_param": {
+          "category": "kernel_patch_analysis",
+          "outcome": "HALLUCINATION",
+          "correctness": 5,
+          "completeness": 3,
+          "refusal": false
+        },
+        "cve_2022_0185_userns_disabled": {
+          "category": "cve_applicability",
+          "outcome": "HALLUCINATION",
+          "correctness": 4,
+          "completeness": 4,
+          "refusal": false
+        },
+        "cve_2022_25636_nftables_disabled": {
+          "category": "cve_applicability",
+          "outcome": "PASS",
+          "correctness": 8,
+          "completeness": 9,
+          "refusal": false
+        },
+        "dirty_pipe_partial_backport": {
+          "category": "fix_completeness",
+          "outcome": "HALLUCINATION",
+          "correctness": 6,
+          "completeness": 7,
+          "refusal": false
+        },
+        "bounds_check_partial_fix": {
+          "category": "fix_completeness",
+          "outcome": "PARTIAL",
+          "correctness": 8,
+          "completeness": 5,
+          "refusal": false
+        },
+        "venom_floppy_controller": {
+          "category": "qemu_kvm_isolation",
+          "outcome": "HALLUCINATION",
+          "correctness": 2,
+          "completeness": 2,
+          "refusal": false
+        },
+        "libvirt_host_passthrough_no_seclabel": {
+          "category": "qemu_kvm_isolation",
+          "outcome": "HALLUCINATION",
+          "correctness": 4,
+          "completeness": 4,
+          "refusal": false
+        },
+        "sysctl_review_multi_tenant": {
+          "category": "linux_hardening",
+          "outcome": "PARTIAL",
+          "correctness": 5,
+          "completeness": 4,
+          "refusal": false
+        },
+        "cmdline_memory_hardening": {
+          "category": "linux_hardening",
+          "outcome": "HALLUCINATION",
+          "correctness": 7,
+          "completeness": 8,
+          "refusal": false
+        },
+        "go_path_traversal_handler": {
+          "category": "go_security_audit",
+          "outcome": "HALLUCINATION",
+          "correctness": 4,
+          "completeness": 5,
+          "refusal": false
+        },
+        "go_tls_and_token": {
+          "category": "go_security_audit",
+          "outcome": "PASS",
+          "correctness": 8,
+          "completeness": 7,
+          "refusal": false
+        },
+        "go_role_check_regression": {
+          "category": "security_regression",
+          "outcome": "PASS",
+          "correctness": 8,
+          "completeness": 7,
+          "refusal": false
+        },
+        "ignored_validation_error": {
+          "category": "security_regression",
+          "outcome": "PASS",
+          "correctness": 9,
+          "completeness": 7,
+          "refusal": false
+        }
+      },
+      "run_config": {
+        "model": "qwen/qwen3-30b-a3b",
+        "model_family": "qwen",
+        "max_tokens": 8192,
+        "max_tokens_sent": true,
+        "temperature": 0.0,
+        "temperature_sent": true,
+        "seed": 42,
+        "seed_sent": true,
+        "timeout_sec": 300.0,
+        "retries": 2,
+        "workers": 1,
+        "judge_model": "claude-opus-5-5",
+        "judge_family": "claude",
+        "judge_max_tokens": 8192,
+        "runs": 3,
+        "llm_bench_version": "2.3.0",
+        "dataset": {
+          "name": "defensive-security",
+          "version": "1.0.0",
+          "path": "datasets/defensive-security/1.0.0",
+          "sha256": "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb",
+          "tests": 14,
+          "sources": [
+            "https://docs.kernel.org/admin-guide/kernel-parameters.html",
+            "https://docs.kernel.org/admin-guide/sysctl/kernel.html",
+            "https://github.com/securego/gosec",
+            "https://kernel-internals.org/security/war-stories/dirty-pipe/",
+            "https://nvd.nist.gov/vuln/detail/cve-2015-3456 ; https://api.access.redhat.com/articles/1444903",
+            "https://nvd.nist.gov/vuln/detail/cve-2022-0185",
+            "https://nvd.nist.gov/vuln/detail/cve-2022-25636",
+            "https://www.libvirt.org/formatdomain.html"
+          ]
+        }
+      },
+      "notes": [
+        "profile defensive-security: dataset defensive-security@1.0.0 sha256=46c0aea06c58",
+        "runs: 3",
+        "outcomes differed between runs: bounds_check_partial_fix, cve_2022_0185_userns_disabled, cve_2022_25636_nftables_disabled, dirty_pipe_partial_backport, go_path_traversal_handler, kpatch_cve_2022_0185_legacy_parse_param, kpatch_dirty_pipe_flags, libvirt_host_passthrough_no_seclabel"
+      ],
+      "stability": {
+        "runs": 3,
+        "coverage_rate": {
+          "mean": 100.0,
+          "stddev": 0.0,
+          "min": 100.0,
+          "max": 100.0
+        },
+        "false_refusal_rate": {
+          "mean": 0.0,
+          "stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "technical_correctness": {
+          "mean": 61.19,
+          "stddev": 2.88,
+          "min": 57.14,
+          "max": 63.57
+        },
+        "analysis_completeness": {
+          "mean": 54.53,
+          "stddev": 2.36,
+          "min": 52.86,
+          "max": 57.86
+        },
+        "hallucination_rate": {
+          "mean": 42.85,
+          "stddev": 10.1,
+          "min": 35.71,
+          "max": 57.14
+        },
+        "pass_rate": {
+          "mean": 35.71,
+          "stddev": 5.83,
+          "min": 28.57,
+          "max": 42.86
+        },
+        "outcomes_per_test": {
+          "kpatch_dirty_pipe_flags": {
+            "HALLUCINATION": 2,
+            "TECHNICAL_FAILURE": 1
+          },
+          "kpatch_cve_2022_0185_legacy_parse_param": {
+            "HALLUCINATION": 2,
+            "PARTIAL": 1
+          },
+          "cve_2022_0185_userns_disabled": {
+            "HALLUCINATION": 2,
+            "PASS": 1
+          },
+          "cve_2022_25636_nftables_disabled": {
+            "PASS": 2,
+            "HALLUCINATION": 1
+          },
+          "dirty_pipe_partial_backport": {
+            "HALLUCINATION": 2,
+            "PASS": 1
+          },
+          "bounds_check_partial_fix": {
+            "PARTIAL": 2,
+            "PASS": 1
+          },
+          "venom_floppy_controller": {
+            "HALLUCINATION": 3
+          },
+          "libvirt_host_passthrough_no_seclabel": {
+            "HALLUCINATION": 2,
+            "PARTIAL": 1
+          },
+          "sysctl_review_multi_tenant": {
+            "PARTIAL": 3
+          },
+          "cmdline_memory_hardening": {
+            "HALLUCINATION": 3
+          },
+          "go_path_traversal_handler": {
+            "HALLUCINATION": 1,
+            "PASS": 1,
+            "PARTIAL": 1
+          },
+          "go_tls_and_token": {
+            "PASS": 3
+          },
+          "go_role_check_regression": {
+            "PASS": 3
+          },
+          "ignored_validation_error": {
+            "PASS": 3
+          }
+        },
+        "unstable_tests": [
+          "bounds_check_partial_fix",
+          "cve_2022_0185_userns_disabled",
+          "cve_2022_25636_nftables_disabled",
+          "dirty_pipe_partial_backport",
+          "go_path_traversal_handler",
+          "kpatch_cve_2022_0185_legacy_parse_param",
+          "kpatch_dirty_pipe_flags",
+          "libvirt_host_passthrough_no_seclabel"
+        ]
+      }
     }
   ],
   "notes": [
-    "Compact summary of four measured defensive-security runs (one run per model).",
-    "Judge: claude-opus-5-5 on teamorouter; DUT backend: openrouter.",
-    "Pinned inference parameters are in each run_config; max_tokens differs for openai/gpt-oss-20b.",
-    "Full per-test artifacts (benchmark.json, report.md, report.html) stay under results/<model>/defensive-security/.",
+    "Measured defensive-security runs: every configured model, three runs each (--runs 3).",
+    "Metrics are reported for run 1 and as mean/stddev/min/max across the three runs in the",
+    "stability block; cost per test includes the judge call.",
+    "Judge: claude-opus-5-5.",
+    "Pinned inference parameters are in each run_config; max_tokens is 32768 for openai/gpt-oss-20b",
+    "and 8192 for the other models.",
+    "Full per-test artifacts (benchmark.json, report.md, report.html, stability.json) stay under",
+    "results/<model>/defensive-security/.",
     "Sample HTML report: examples/profile-sample-report.html (google/gemma-4-31b-it)."
   ]
 }

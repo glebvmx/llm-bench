@@ -67,9 +67,10 @@ scoring model.
   so a small OpenRouter credit limit no longer fails with HTTP 402
 - Per-model reports in HTML, Markdown and JSON, plus `llm-bench compare` for two stored runs
 - Sample HTML report under `examples/`, published with GitHub Pages
-- Measured `defensive-security` results for four models (one run each, judge `claude-opus-5-5`
-  on teamorouter): table in `README.md`, compact metrics in `examples/profile-results.json`,
-  rendered report in `examples/profile-sample-report.html`
+- Measured `defensive-security` results for all five configured models (three runs each,
+  judge `claude-opus-5-5`): table with mean ± standard deviation and unstable-test counts plus
+  an outcome-per-task matrix in `README.md`, compact metrics and the stability block in
+  `examples/profile-results.json`, rendered report in `examples/profile-sample-report.html`
 
 ### Changed
 
