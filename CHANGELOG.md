@@ -22,6 +22,9 @@ scoring model.
 - Profile metrics aggregated separately: coverage, False Refusal Rate, Technical
   Correctness, Analysis Completeness, Hallucination Rate, latency, token usage and cost per
   test, shown in the console, Markdown and HTML reports
+- `llm-bench compare` shows profile metrics for two profile runs (coverage, False
+  Refusal Rate, Technical Correctness, Analysis Completeness, Hallucination Rate, cost
+  per test) and warns when the run kinds or the dataset hashes differ
 - Coverage (answered / usable tests) reported next to quality, so a model that answers 3 of
   14 tasks cannot look better than one that answers all of them
 - Every rate carries its denominator and a 95% Wilson interval, plus the percentage points

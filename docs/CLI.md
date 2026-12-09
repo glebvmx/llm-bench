@@ -102,6 +102,10 @@ Without `--force`, a knowledge test that already has a stored verdict keeps it a
 ./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
 ```
 
+For two profile runs the comparison adds coverage, False Refusal Rate, Technical
+Correctness, Analysis Completeness, Hallucination Rate and cost per test, and warns when
+the runs are of different kinds or were measured on different dataset content.
+
 ## Environment
 
 See [README](../README.md#requirements) for `LLM_BENCH_*` and `TF_PLUGIN_CACHE_DIR`.

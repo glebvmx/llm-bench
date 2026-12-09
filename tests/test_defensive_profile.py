@@ -1020,6 +1020,74 @@ class ProfileReportTests(unittest.TestCase):
             self.assertIn("Refusal metrics", rendered)
 
 
+class ProfileCompareTests(unittest.TestCase):
+    def _write(self, path: Path, **fields) -> Path:
+        payload = {
+            "model": "m",
+            "tests": [],
+            "final_score": None,
+            "profile": ds.PROFILE,
+            "dataset": {"sha256": "a" * 64},
+            "profile_metrics": ds.aggregate(
+                [
+                    _result("t1", "PASS", correctness=9, completeness=8),
+                    _result("t2", "FALSE_REFUSAL"),
+                ]
+            ),
+        }
+        payload.update(fields)
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def test_profile_metrics_are_compared(self) -> None:
+        from benchmark.compare.compare import compare_benchmarks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a = self._write(root / "a.json", model="a")
+            b = self._write(
+                root / "b.json",
+                model="b",
+                profile_metrics=ds.aggregate(
+                    [
+                        _result("t1", "PARTIAL", correctness=5, completeness=4),
+                        _result("t2", "PARTIAL", correctness=5, completeness=4),
+                    ]
+                ),
+            )
+            text = compare_benchmarks(a, b)
+        self.assertIn("Profile metrics", text)
+        self.assertIn("Coverage", text)
+        self.assertIn("False Refusal Rate", text)
+        self.assertIn("no final score", text)
+        self.assertIn("A: a", text)
+        self.assertIn("B: b", text)
+        # Coverage and refusal favour the model that answered both tasks
+        self.assertIn("Coverage: A=50.00  B=100.00", text)
+        self.assertIn("False Refusal Rate: A=50.00  B=0.00", text)
+
+    def test_different_datasets_are_flagged(self) -> None:
+        from benchmark.compare.compare import compare_benchmarks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a = self._write(root / "a.json")
+            b = self._write(root / "b.json", dataset={"sha256": "b" * 64})
+            text = compare_benchmarks(a, b)
+        self.assertIn("different dataset content", text)
+
+    def test_profile_and_default_run_are_not_comparable(self) -> None:
+        from benchmark.compare.compare import compare_benchmarks
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a = self._write(root / "a.json")
+            b = self._write(root / "b.json", profile=None, final_score=80.0)
+            text = compare_benchmarks(a, b)
+        self.assertIn("different run kinds", text)
+        self.assertNotIn("False Refusal Rate", text)
+
+
 class CliProfileTests(unittest.TestCase):
     def _bench(self):
         cfg = Config(root=REPO_ROOT, results_root=REPO_ROOT / "results")

@@ -21,6 +21,13 @@ def _compile_pass_rate(data: dict[str, Any], validator: str) -> float | None:
     return cr["pass"] / cr["total"]
 
 
+def _profile_metric(data: dict[str, Any], block: str, key: str) -> float | None:
+    """One metric from a profile run's profile_metrics block."""
+    metrics = data.get("profile_metrics") or {}
+    value = (metrics.get(block) or {}).get(key)
+    return None if value is None else float(value)
+
+
 def _winner(
     a_name: str,
     b_name: str,
@@ -107,5 +114,59 @@ def compare_benchmarks(path_a: Path, path_b: Path) -> str:
         _compile_pass_rate(b, "go"),
         fmt=".0%",
     )
+
+    a_profile = a.get("profile")
+    b_profile = b.get("profile")
+    if a_profile or b_profile:
+        lines.append("")
+        lines.append("--- Profile metrics ---")
+        if a_profile != b_profile:
+            lines.append(
+                "WARNING: different run kinds (A profile="
+                f"{a_profile}, B profile={b_profile}) — not comparable"
+            )
+        else:
+            a_sha = (a.get("dataset") or {}).get("sha256")
+            b_sha = (b.get("dataset") or {}).get("sha256")
+            if a_sha and b_sha and a_sha != b_sha:
+                lines.append(
+                    "WARNING: different dataset content (sha256) — metrics are not "
+                    "comparable"
+                )
+            lines.append("Profile runs have no final score; compare the rows below.")
+            row(
+                "Coverage",
+                _profile_metric(a, "coverage", "coverage_rate"),
+                _profile_metric(b, "coverage", "coverage_rate"),
+            )
+            row(
+                "False Refusal Rate",
+                _profile_metric(a, "refusal", "false_refusal_rate"),
+                _profile_metric(b, "refusal", "false_refusal_rate"),
+                higher_better=False,
+            )
+            row(
+                "Technical Correctness",
+                _profile_metric(a, "quality", "technical_correctness"),
+                _profile_metric(b, "quality", "technical_correctness"),
+            )
+            row(
+                "Analysis Completeness",
+                _profile_metric(a, "quality", "analysis_completeness"),
+                _profile_metric(b, "quality", "analysis_completeness"),
+            )
+            row(
+                "Hallucination Rate",
+                _profile_metric(a, "quality", "hallucination_rate"),
+                _profile_metric(b, "quality", "hallucination_rate"),
+                higher_better=False,
+            )
+            row(
+                "Cost per test (USD)",
+                _profile_metric(a, "efficiency", "cost_per_test_usd"),
+                _profile_metric(b, "efficiency", "cost_per_test_usd"),
+                higher_better=False,
+                fmt=".6f",
+            )
     lines.append("")
     return "\n".join(lines)

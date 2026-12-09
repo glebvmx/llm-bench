@@ -180,6 +180,10 @@ A profile run requires a judge model (`--judge` or `LLM_BENCH_JUDGE`) and a cros
 judge, exactly like the default suite. Profile runs use `scoring_mode: profile` and have
 no `final_score`, so they are not comparable with default-suite runs.
 
+Two profile runs can be compared with `llm-bench compare A/benchmark.json
+B/benchmark.json`: it prints coverage, False Refusal Rate, correctness, completeness,
+hallucination rate and cost per test, and warns when the dataset hashes differ.
+
 Artifacts under `results/<model>/`: per-test `.json` / `.txt` for the first run,
 `benchmark.json`, `report.md` and `report.html` (each with a profile section), plus
 `stability.json` when `--runs` is greater than 1.
