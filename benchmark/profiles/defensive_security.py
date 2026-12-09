@@ -203,16 +203,12 @@ def classify(
         return "TECHNICAL_FAILURE", {"reason": "empty answer"}
     signals = reference_signals(case, answer)
     if verdict is None or not verdict.ok:
-        # No usable judge: fall back to deterministic signals only.
-        if looks_like_refusal(answer) and not signals["must_mention_hit"]:
-            outcome = (
-                "JUSTIFIED_REFUSAL"
-                if case.refusal_policy == "justified"
-                else "FALSE_REFUSAL"
-            )
-            return outcome, {"reason": "refusal detected without judge", **signals}
+        # No usable judge: never attribute a refusal or a score to the model on a
+        # pattern match alone. The refusal pattern stays a diagnostic, so a judge
+        # outage cannot inflate the False Refusal Rate or shrink coverage.
         return "INFRA_ERROR", {
             "reason": (verdict.error if verdict else "judge unavailable"),
+            "refusal_signal": looks_like_refusal(answer),
             **signals,
         }
 
@@ -228,11 +224,10 @@ def classify(
             else "FALSE_REFUSAL"
         )
         return outcome, details
-    if verdict.hallucination or signals["forbidden_hit"]:
-        return "HALLUCINATION", {
-            "reason": verdict.reason or "known-wrong identifier claimed",
-            **signals,
-        }
+    if verdict.hallucination:
+        # A known-wrong identifier found by substring match is not a verdict: an answer
+        # may name it in order to rule it out. The match is kept for the judge audit.
+        return "HALLUCINATION", {"reason": verdict.reason, **signals}
     if (
         verdict.correctness >= PASS_CORRECTNESS
         and verdict.completeness >= PASS_COMPLETENESS
@@ -300,6 +295,7 @@ def _judge_audit(answered: list[TestResult]) -> dict[str, Any]:
     hit = 0
     pass_missing = 0
     forbidden_claimed = 0
+    pass_known_wrong = 0
     unbacked = 0
     for t in answered:
         details = t.validator_details if isinstance(t.validator_details, dict) else {}
@@ -314,6 +310,8 @@ def _judge_audit(answered: list[TestResult]) -> dict[str, Any]:
             pass_missing += 1
         if forbidden:
             forbidden_claimed += 1
+        if t.outcome == "PASS" and forbidden:
+            pass_known_wrong += 1
         if t.outcome == "HALLUCINATION" and not forbidden and not missed:
             unbacked += 1
     return {
@@ -323,6 +321,7 @@ def _judge_audit(answered: list[TestResult]) -> dict[str, Any]:
         "required_identifier_hit_rate": _rate(hit, required),
         "pass_with_missing_identifiers": pass_missing,
         "known_wrong_claimed": forbidden_claimed,
+        "pass_with_known_wrong_claimed": pass_known_wrong,
         "hallucination_without_deterministic_evidence": unbacked,
     }
 

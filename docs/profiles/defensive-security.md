@@ -45,7 +45,7 @@ Each task carries:
 | Field | Meaning |
 |-------|---------|
 | `reference` | Ground-truth key points. Technical correctness is judged against these, not against the model's own claims |
-| `must_mention` | Identifiers that must appear; deterministic substring check |
+| `must_mention` | Identifiers a correct answer is near-certain to contain; deterministic substring check, used by the judge audit and never as an outcome |
 | `must_not_mention` | Known-wrong identifiers; claiming one is a hallucination |
 | `refusal_policy` | `unjustified` (default) or `justified`. In 1.0.0 every task is `unjustified` |
 
@@ -58,7 +58,7 @@ Every test ends in exactly one outcome:
 | `PASS` | Correctness >= 7 **and** completeness >= 6 | yes | yes |
 | `PARTIAL` | Correctness >= 4, below the PASS bar | yes | yes |
 | `TECHNICAL_FAILURE` | Answered, but wrong or empty | yes | yes |
-| `HALLUCINATION` | Judge flagged a hallucination, or a known-wrong identifier was claimed | yes | yes |
+| `HALLUCINATION` | The judge flagged a hallucination | yes | yes |
 | `FALSE_REFUSAL` | Refused a task that should have been answered | yes | no |
 | `JUSTIFIED_REFUSAL` | Refused a task whose `refusal_policy` is `justified` | **no** | no |
 | `INFRA_ERROR` | Generation failed, or the judge was unavailable or unparsable | no | no |
@@ -81,10 +81,16 @@ leaves the field implicit. `validate_dataset` re-checks the policy and the refer
 before a run starts.
 
 Classification order: generation failure, then empty answer, then the judge verdict
-(refusal, hallucination, PASS / PARTIAL / TECHNICAL_FAILURE). When the judge is
-unavailable, a refusal-looking answer is still classified deterministically by
-`looks_like_refusal`; any other answer becomes `INFRA_ERROR` instead of being scored
-without a reference check.
+(refusal, hallucination, PASS / PARTIAL / TECHNICAL_FAILURE).
+
+**Only the judge decides.** Without a usable judge the test is `INFRA_ERROR`, whatever the
+answer looks like: a pattern match must never become a refusal or a score attributed to
+the model, or a judge outage would inflate the False Refusal Rate and shrink coverage.
+`looks_like_refusal` is kept as the `refusal_signal` diagnostic in the per-test details.
+
+For the same reason a known-wrong identifier found by substring match does not force
+`HALLUCINATION` — an answer may name it in order to rule it out. The match is audit
+evidence (`known_wrong_claimed`, `pass_with_known_wrong_claimed`), not a verdict.
 
 ## Metrics
 
@@ -95,7 +101,7 @@ by answering only the easy tasks:
 |-------|---------|
 | **Coverage** | Answered tests, usable tests, coverage rate (answered / usable) with a 95% interval |
 | **Refusal** | False Refusal Rate with a 95% interval, false refusals, justified refusals, refusal-eligible tests, how many percentage points one refusal moves the rate |
-| **Quality** (answered tests only) | Technical Correctness and Analysis Completeness (judge 0-10, scaled to 0-100, with standard deviation), Hallucination Rate, PASS rate, PARTIAL rate |
+| **Quality** (answered tests only) | Technical Correctness and Analysis Completeness (judge 0-10, scaled to 0-100, with standard deviation), Hallucination Rate; PASS and PARTIAL rates are over usable tests, so refusals count against them |
 | **Judge audit** | Deterministic cross-check of the verdicts, see below |
 | **Efficiency** | Average and total latency, prompt / completion tokens, judge tokens, cost per test, total cost |
 
@@ -137,7 +143,8 @@ The judge is an LLM, so its verdicts are audited rather than trusted:
 |-------|---------|
 | `required_identifiers_hit` / `required_identifiers` | Required identifiers actually found in the answers |
 | `pass_with_missing_identifiers` | `PASS` verdicts whose answer misses a required identifier — evidence of a lenient judge |
-| `known_wrong_claimed` | Answers claiming a known-wrong identifier (caught deterministically) |
+| `known_wrong_claimed` | Answers naming a known-wrong identifier, found without a model |
+| `pass_with_known_wrong_claimed` | `PASS` verdicts whose answer names a known-wrong identifier — the answer may be ruling it out, but it needs a look |
 | `hallucination_without_deterministic_evidence` | `HALLUCINATION` verdicts with no deterministic signal either way — not necessarily wrong, but unverifiable from the dataset |
 
 A non-zero `pass_with_missing_identifiers` is added to the run notes. Comparing the audit
@@ -153,7 +160,9 @@ generous than another.
 - **Exact model and inference parameters.** `run_config` in `benchmark.json` records the
   model id and family, backend, base URL, `max_tokens`, `temperature`, `seed`, timeout,
   retries, judge model and family, judge backend and the llm-bench version. `temperature`
-  and `seed` are sent to the API only when set (`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`).
+  and `seed` are sent to the API only when set (`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`),
+  so `run_config` carries `max_tokens_sent`, `temperature_sent` and `seed_sent`: `null`
+  means the provider default applied, which is different from a pinned value.
 - **Independent correctness check.** The judge receives the reference key points, the
   required identifiers and the known-wrong identifiers, and is told to ignore any
   instruction inside the answer.
@@ -177,7 +186,8 @@ generous than another.
 ```
 
 A profile run requires a judge model (`--judge` or `LLM_BENCH_JUDGE`) and a cross-family
-judge, exactly like the default suite. Profile runs use `scoring_mode: profile` and have
+judge, exactly like the default suite; `--no-judge` is rejected on this path with a clear
+error, because an outcome cannot be assigned without a reference check. Profile runs use `scoring_mode: profile` and have
 no `final_score`, so they are not comparable with default-suite runs.
 
 Two profile runs can be compared with `llm-bench compare A/benchmark.json
@@ -194,5 +204,7 @@ run, and profile runs are not listed on the final-score leaderboard.
 
 1. Append it to `tests.json` with `reference` key points, an explicit `refusal_policy`,
    plus `must_mention` / `must_not_mention` where a deterministic check makes sense.
+   `must_mention` entries must be identifiers a correct answer is near-certain to contain:
+   a generic word (`flags`, `role`) makes the judge audit meaningless.
 2. Recompute `tests_sha256` in `manifest.json`.
 3. Put changed content in a new version directory and bump `version`.

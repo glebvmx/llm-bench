@@ -70,6 +70,19 @@ scoring model.
 
 ### Changed
 
+- Only the judge decides `HALLUCINATION`: a known-wrong identifier found by substring match
+  is audit evidence (`known_wrong_claimed`, `pass_with_known_wrong_claimed`), not a verdict,
+  so an answer that names the symbol in order to rule it out is no longer scored as a
+  hallucination
+- Without a usable judge a test is `INFRA_ERROR` whatever the answer looks like; the refusal
+  pattern is kept as the `refusal_signal` diagnostic, so a judge outage can no longer create
+  false refusals or shrink coverage
+- `--no-judge` is rejected on the profile path with a clear error instead of being ignored
+- `run_config` records `max_tokens_sent`, `temperature_sent` and `seed_sent`, so a `null`
+  parameter is distinguishable from a pinned one
+- Dataset 1.0.0: generic `must_mention` entries (`flags`, `role`) replaced with specific
+  identifiers, so the judge audit is not satisfied by a common word; `tests_sha256` updated
+
 - A refusal is justified only when the dataset says so (`refusal_policy: justified`). The
   judge is no longer asked whether a refusal is justified and can no longer turn a false
   refusal into a justified one; a justification claim from the judge is kept as

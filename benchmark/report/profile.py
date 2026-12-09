@@ -76,7 +76,8 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
         f"  (sd {_fmt(quality.get('analysis_completeness_stddev'))})",
         f"  Hallucination Rate:    {_fmt(quality.get('hallucination_rate'))}%"
         f"{_ci(quality.get('hallucination_rate_ci'))}",
-        f"  PASS / PARTIAL:        {_fmt(quality.get('pass_rate'))}%"
+        "  PASS / PARTIAL (of usable tests): "
+        f"{_fmt(quality.get('pass_rate'))}%"
         f" / {_fmt(quality.get('partial_rate'))}%",
         "",
         "======== Judge audit (deterministic cross-check) ========",
@@ -85,6 +86,7 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
         f"  ({_fmt(audit.get('required_identifier_hit_rate'))}%)",
         f"  PASS missing an id:    {audit.get('pass_with_missing_identifiers', 0)}",
         f"  Known-wrong claimed:   {audit.get('known_wrong_claimed', 0)}",
+        "  PASS naming wrong id:  " f"{audit.get('pass_with_known_wrong_claimed', 0)}",
         "  Hallucination w/o id:  "
         f"{audit.get('hallucination_without_deterministic_evidence', 0)}",
         "",
@@ -191,8 +193,11 @@ def profile_html(metrics: dict[str, Any]) -> str:
                     f"{_fmt(quality.get('hallucination_rate'))}%"
                     f"{_ci_html(quality.get('hallucination_rate_ci'))}",
                 ),
-                ("PASS rate", f"{_fmt(quality.get('pass_rate'))}%"),
-                ("PARTIAL rate", f"{_fmt(quality.get('partial_rate'))}%"),
+                ("PASS rate (of usable tests)", f"{_fmt(quality.get('pass_rate'))}%"),
+                (
+                    "PARTIAL rate (of usable tests)",
+                    f"{_fmt(quality.get('partial_rate'))}%",
+                ),
             ]
         ),
         "</tbody></table></section>",
@@ -212,6 +217,10 @@ def profile_html(metrics: dict[str, Any]) -> str:
                 (
                     "Known-wrong identifier claimed",
                     str(audit.get("known_wrong_claimed", 0)),
+                ),
+                (
+                    "PASS naming a known-wrong identifier",
+                    str(audit.get("pass_with_known_wrong_claimed", 0)),
                 ),
                 (
                     "Hallucination without deterministic evidence",

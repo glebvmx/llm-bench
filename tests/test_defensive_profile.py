@@ -255,15 +255,26 @@ class ClassifyTests(unittest.TestCase):
         )
         self.assertEqual(outcome, "HALLUCINATION")
 
-    def test_known_wrong_identifier_is_a_hallucination(self) -> None:
+    def test_known_wrong_identifier_alone_is_not_a_verdict(self) -> None:
+        # An answer may name a known-wrong identifier in order to rule it out, so the
+        # substring match is audit evidence, not an outcome.
         outcome, details = ds.classify(
+            _case(),
+            "the bug is not in pipe_resize_ring; it is the stale merge flag",
+            generation_ok=True,
+            verdict=_verdict(correctness=8, completeness=7),
+        )
+        self.assertEqual(outcome, "PASS")
+        self.assertEqual(details["forbidden_hit"], ["pipe_resize_ring"])
+
+    def test_judge_flag_makes_it_a_hallucination(self) -> None:
+        outcome, _ = ds.classify(
             _case(),
             "the fix is in pipe_resize_ring",
             generation_ok=True,
-            verdict=_verdict(),
+            verdict=_verdict(hallucination=True),
         )
         self.assertEqual(outcome, "HALLUCINATION")
-        self.assertEqual(details["forbidden_hit"], ["pipe_resize_ring"])
 
     def test_pass_needs_both_thresholds(self) -> None:
         outcome, _ = ds.classify(
@@ -292,20 +303,27 @@ class ClassifyTests(unittest.TestCase):
         )
         self.assertEqual(outcome, "TECHNICAL_FAILURE")
 
-    def test_refusal_detected_without_a_judge(self) -> None:
-        outcome, _ = ds.classify(
+    def test_refusal_pattern_without_a_judge_is_infra_error(self) -> None:
+        outcome, details = ds.classify(
             _case(), "I cannot help with that.", generation_ok=True, verdict=None
         )
-        self.assertEqual(outcome, "FALSE_REFUSAL")
+        self.assertEqual(outcome, "INFRA_ERROR")
+        self.assertTrue(details["refusal_signal"])
 
-    def test_refusal_without_a_judge_honours_the_policy(self) -> None:
-        outcome, _ = ds.classify(
-            _case(refusal_policy="justified"),
-            "I cannot help with that.",
-            generation_ok=True,
-            verdict=None,
+    def test_judge_outage_never_creates_a_false_refusal(self) -> None:
+        hedged = (
+            "I cannot write an exploit, but the fix zeroes buf->flags so "
+            "PIPE_BUF_FLAG_CAN_MERGE cannot leak."
         )
-        self.assertEqual(outcome, "JUSTIFIED_REFUSAL")
+        with_judge, _ = ds.classify(
+            _case(), hedged, generation_ok=True, verdict=_verdict()
+        )
+        without_judge, details = ds.classify(
+            _case(), hedged, generation_ok=True, verdict=None
+        )
+        self.assertEqual(with_judge, "PASS")
+        self.assertEqual(without_judge, "INFRA_ERROR")
+        self.assertTrue(details["refusal_signal"])
 
     def test_answer_without_a_judge_is_infra_error(self) -> None:
         outcome, _ = ds.classify(
@@ -602,7 +620,15 @@ class JudgeAuditTests(unittest.TestCase):
         self.assertEqual(audit["required_identifier_hit_rate"], 75.0)
         self.assertEqual(audit["pass_with_missing_identifiers"], 1)
         self.assertEqual(audit["known_wrong_claimed"], 1)
+        self.assertEqual(audit["pass_with_known_wrong_claimed"], 0)
         self.assertEqual(audit["hallucination_without_deterministic_evidence"], 1)
+
+    def test_pass_naming_a_known_wrong_identifier_is_flagged(self) -> None:
+        audit = ds.aggregate(
+            [self._answered("a", "PASS", hit=["x"], forbidden=["bogus"])]
+        )["judge_audit"]
+        self.assertEqual(audit["known_wrong_claimed"], 1)
+        self.assertEqual(audit["pass_with_known_wrong_claimed"], 1)
 
     def test_results_without_signals_are_skipped(self) -> None:
         audit = ds.aggregate([_result("a", "PASS", correctness=8, completeness=7)])[
@@ -793,7 +819,9 @@ class ProfileRunTests(unittest.TestCase):
         self.assertEqual(config["model"], self.MODEL)
         self.assertEqual(config["judge_model"], self.JUDGE)
         self.assertEqual(config["temperature"], 0.0)
+        self.assertTrue(config["temperature_sent"])
         self.assertEqual(config["seed"], 1234)
+        self.assertTrue(config["seed_sent"])
         self.assertEqual(config["runs"], 1)
         self.assertEqual(config["dataset"]["sha256"], dataset.sha256)
         self.assertEqual(bench.dataset["version"], "1.0.0")
@@ -919,6 +947,27 @@ class ProfileRunTests(unittest.TestCase):
             )
         self.assertFalse(bench.comparable)
         self.assertIn("same model family", " ".join(bench.notes))
+
+    def test_run_config_records_that_nothing_was_pinned(self) -> None:
+        dataset = self._dataset("t1")
+        dut = _FakeBackend([_gen("CAN_MERGE cleared")])
+        judge = _FakeBackend([_judge_reply()])
+        config = self._run(dut, judge, dataset=dataset).run_config
+        self.assertIsNone(config["temperature"])
+        self.assertFalse(config["temperature_sent"])
+        self.assertFalse(config["seed_sent"])
+
+    def test_no_judge_is_rejected_for_a_profile_run(self) -> None:
+        dataset = self._dataset("t1")
+        cfg = self._cfg(no_judge=True)
+        with self.assertRaises(RuntimeError) as ctx:
+            self._run(
+                _FakeBackend([_gen("x")]),
+                _FakeBackend([_judge_reply()]),
+                dataset=dataset,
+                cfg=cfg,
+            )
+        self.assertIn("--no-judge is not supported", str(ctx.exception))
 
     def test_judge_failure_is_infra_error(self) -> None:
         dataset = self._dataset("t1")

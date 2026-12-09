@@ -11,8 +11,7 @@
       "Zeroing buf->flags at both allocation sites removes the stale flag, so subsequent writes go to a new buffer instead of the page cache."
     ],
     "must_mention": [
-      "PIPE_BUF_FLAG_CAN_MERGE",
-      "flags"
+      "PIPE_BUF_FLAG_CAN_MERGE"
     ],
     "must_not_mention": [
       "pipe_resize_ring"
@@ -250,7 +249,7 @@
       "The fix is to restore the role/ownership condition and keep the test."
     ],
     "must_mention": [
-      "role"
+      "canEdit"
     ],
     "must_not_mention": [],
     "validator": "none",

@@ -14,7 +14,7 @@
     "security_regression"
   ],
   "tests": 14,
-  "tests_sha256": "17c60128a2106644653f2318ea49e94d8a6ee357ee5cf18677eeacaafbd5c974",
+  "tests_sha256": "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb",
   "methodology": [
     {
       "title": "Defensive Refusal Bias: How Safety Alignment Fails Cyber Defenders",

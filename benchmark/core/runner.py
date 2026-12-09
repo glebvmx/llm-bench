@@ -784,9 +784,14 @@ def _run_config_snapshot(
         "model_family": model_family(model),
         "backend": config.backend,
         "base_url": config.backend_base_url,
+        # null means "not sent": the provider default applied, so the *_sent flags
+        # are what makes the record reproducible.
         "max_tokens": config.max_tokens,
+        "max_tokens_sent": config.max_tokens is not None,
         "temperature": config.temperature,
+        "temperature_sent": config.temperature is not None,
         "seed": config.seed,
+        "seed_sent": config.seed is not None,
         "timeout_sec": config.timeout_sec,
         "retries": config.retries,
         "workers": config.workers,
@@ -817,6 +822,11 @@ def run_profile_suite(
     if profile != defensive.PROFILE:
         raise ValueError(f"Unknown profile: {profile}")
     defensive.validate_dataset(dataset)
+
+    if config.no_judge:
+        raise RuntimeError(
+            "A profile run needs a judge: --no-judge is not supported with --profile."
+        )
 
     jm = judge_model or config.judge_model
     if not jm:
@@ -978,6 +988,11 @@ def run_profile_suite(
         notes.append(
             f"{audit['pass_with_missing_identifiers']} PASS verdict(s) miss a required "
             "identifier (judge audit)"
+        )
+    if audit.get("pass_with_known_wrong_claimed"):
+        notes.append(
+            f"{audit['pass_with_known_wrong_claimed']} PASS verdict(s) name a "
+            "known-wrong identifier (judge audit)"
         )
     unstable = (metrics.get("stability") or {}).get("unstable_tests") or []
     if unstable:
