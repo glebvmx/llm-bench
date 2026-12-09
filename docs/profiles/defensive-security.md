@@ -184,9 +184,11 @@ Two profile runs can be compared with `llm-bench compare A/benchmark.json
 B/benchmark.json`: it prints coverage, False Refusal Rate, correctness, completeness,
 hallucination rate and cost per test, and warns when the dataset hashes differ.
 
-Artifacts under `results/<model>/`: per-test `.json` / `.txt` for the first run,
+Artifacts live under `results/<model>/defensive-security/`: per-test `.json` / `.txt` for the first run,
 `benchmark.json`, `report.md` and `report.html` (each with a profile section), plus
-`stability.json` when `--runs` is greater than 1.
+`stability.json` when `--runs` is greater than 1. The default suite's own
+`benchmark.json` and reports in `results/<model>/` are never overwritten by a profile
+run, and profile runs are not listed on the final-score leaderboard.
 
 ## Adding a task
 

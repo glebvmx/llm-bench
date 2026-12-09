@@ -22,6 +22,8 @@ scoring model.
 - Profile metrics aggregated separately: coverage, False Refusal Rate, Technical
   Correctness, Analysis Completeness, Hallucination Rate, latency, token usage and cost per
   test, shown in the console, Markdown and HTML reports
+- Profile artifacts are written to `results/<model>/<profile>/`, so a profile run never
+  overwrites the default suite's `benchmark.json`, `report.md` or `report.html`
 - `llm-bench compare` shows profile metrics for two profile runs (coverage, False
   Refusal Rate, Technical Correctness, Analysis Completeness, Hallucination Rate, cost
   per test) and warns when the run kinds or the dataset hashes differ

@@ -15,6 +15,7 @@ from benchmark.core.config import (
     Config,
     model_family,
     model_results_dir,
+    profile_results_dir,
     same_model_family,
     sanitize_test_name,
 )
@@ -840,7 +841,8 @@ def run_profile_suite(
     if judge_be is None:
         judge_be = backend
 
-    out_dir = model_results_dir(config.results_root, model)  # type: ignore[arg-type]
+    # Profile artifacts never overwrite the default suite's benchmark.json / reports.
+    out_dir = profile_results_dir(config.results_root, model, profile)  # type: ignore[arg-type]
     out_dir.mkdir(parents=True, exist_ok=True)
     store = FileRunStore(out_dir)
 

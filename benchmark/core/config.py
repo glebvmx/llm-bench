@@ -250,3 +250,8 @@ def same_model_family(a: str, b: str) -> bool:
 
 def model_results_dir(results_root: Path, model: str) -> Path:
     return results_root / sanitize_model(model)
+
+
+def profile_results_dir(results_root: Path, model: str, profile: str) -> Path:
+    """Profile artifacts live beside the default suite's, never on top of them."""
+    return model_results_dir(results_root, model) / sanitize_model(profile)

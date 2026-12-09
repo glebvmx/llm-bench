@@ -6,7 +6,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from benchmark.core.config import Config, sanitize_model
+from benchmark.core.config import (
+    Config,
+    model_results_dir,
+    profile_results_dir,
+    sanitize_model,
+)
 from benchmark.core.runner import rejudge_suite, run_profile_suite, run_suite
 from benchmark.profiles import defensive_security as defensive
 from benchmark.profiles import load_dataset
@@ -95,7 +100,11 @@ def cmd_test(args: argparse.Namespace) -> int:
     print(f"Model:              {bench.model}")
     print(f"Final score:        {bench.final_score}")
     print(f"Tests:              {len(bench.tests)}")
-    out = cfg.results_root / sanitize_model(args.model)  # type: ignore[operator]
+    out = (
+        profile_results_dir(cfg.results_root, args.model, defensive.PROFILE)  # type: ignore[arg-type]
+        if cfg.profile
+        else model_results_dir(cfg.results_root, args.model)  # type: ignore[arg-type]
+    )
     print(f"Report:             {out / 'report.md'}")
     print(f"HTML report:        {out / 'report.html'}")
     print(f"Benchmark JSON:     {out / 'benchmark.json'}")

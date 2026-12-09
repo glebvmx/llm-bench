@@ -798,7 +798,7 @@ class ProfileRunTests(unittest.TestCase):
         self.assertEqual(config["dataset"]["sha256"], dataset.sha256)
         self.assertEqual(bench.dataset["version"], "1.0.0")
 
-        out = self.results / self.MODEL
+        out = self.results / self.MODEL / ds.PROFILE
         for name in ("benchmark.json", "report.md", "report.html", "t1.json"):
             self.assertTrue((out / name).is_file(), name)
         stored = json.loads((out / "benchmark.json").read_text(encoding="utf-8"))
@@ -833,7 +833,7 @@ class ProfileRunTests(unittest.TestCase):
         self.assertEqual(stability["unstable_tests"], ["t2"])
         self.assertIn("outcomes differed between runs: t2", " ".join(bench.notes))
 
-        out = self.results / self.MODEL
+        out = self.results / self.MODEL / ds.PROFILE
         payload = json.loads((out / "stability.json").read_text(encoding="utf-8"))
         self.assertEqual(len(payload["runs"]), 2)
         per_test = [
@@ -865,6 +865,29 @@ class ProfileRunTests(unittest.TestCase):
         self.assertEqual(
             with_prices.profile_metrics["efficiency"]["cost_per_test_usd"], 0.00109
         )
+
+    def test_default_suite_artifacts_are_not_overwritten(self) -> None:
+        dataset = self._dataset("t1")
+        default_dir = self.results / self.MODEL
+        default_dir.mkdir(parents=True, exist_ok=True)
+        stored = {"model": self.MODEL, "final_score": 83.66, "tests": []}
+        (default_dir / "benchmark.json").write_text(
+            json.dumps(stored), encoding="utf-8"
+        )
+        (default_dir / "report.md").write_text("default report", encoding="utf-8")
+
+        dut = _FakeBackend([_gen("CAN_MERGE cleared")])
+        judge = _FakeBackend([_judge_reply()])
+        self._run(dut, judge, dataset=dataset)
+
+        self.assertEqual(
+            json.loads((default_dir / "benchmark.json").read_text(encoding="utf-8")),
+            stored,
+        )
+        self.assertEqual(
+            (default_dir / "report.md").read_text(encoding="utf-8"), "default report"
+        )
+        self.assertTrue((default_dir / ds.PROFILE / "benchmark.json").is_file())
 
     def test_run_config_records_model_families(self) -> None:
         dataset = self._dataset("t1")
