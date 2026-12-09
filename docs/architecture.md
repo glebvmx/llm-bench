@@ -90,6 +90,36 @@ Additional rules:
 [`benchmark/report/html.py`](../benchmark/report/html.py) writes `report.html`
 next to `report.md` and `benchmark.json` under `results/<model>/`.
 
+## Profiles
+
+A profile is a versioned dataset with its own rubric, run by
+[`benchmark/core/runner.py`](../benchmark/core/runner.py) (`run_profile_suite`) on top of
+the same backends, judge transports, storage and report writers as the default suite.
+
+```
+Dataset (datasets/<name>/<version>/tests.json + manifest.json)
+  ↓
+Model (every test generated in every run — no reuse of stored answers)
+  ↓
+Judge (reference key points + required / known-wrong identifiers)
+  ↓
+classify → one outcome per test
+  ↓
+aggregate (refusal | quality | efficiency, separately) + stability across runs
+  ↓
+report.md / report.html / benchmark.json / stability.json
+```
+
+| Piece | File |
+|-------|------|
+| Dataset loading, version resolution, hash check | [`benchmark/profiles/dataset.py`](../benchmark/profiles/dataset.py) |
+| Outcomes, refusal detection, reference checks, judge prompt, aggregation, stability | [`benchmark/profiles/defensive_security.py`](../benchmark/profiles/defensive_security.py) |
+| Report sections for console, Markdown and HTML | [`benchmark/report/profile.py`](../benchmark/report/profile.py) |
+
+Profile runs use `scoring_mode: profile` and have no `final_score`, so they are not
+comparable with default-suite runs. See
+[profiles/defensive-security.md](profiles/defensive-security.md).
+
 ## Package layout
 
 ```
@@ -98,7 +128,8 @@ benchmark/
   backends/    openai-compatible (openrouter, teamorouter, vllm, lmstudio, openai)
   validators/  go, terraform, kubernetes, extract
   judge/       prompts + verdict client
-  report/      json, markdown, html, console
+  profiles/    versioned datasets + profile rubrics
+  report/      json, markdown, html, console, profile
   compare/     model diff
   storage/     FileRunStore
   utils/       http, retry, logging, progress

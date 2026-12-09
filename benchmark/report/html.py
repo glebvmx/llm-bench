@@ -169,6 +169,10 @@ def render_report_html(result: BenchmarkResult) -> str:
             + "</ul></section>"
         )
 
+    from benchmark.report.profile import profile_html
+
+    profile_section = profile_html(result.profile_metrics)
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -386,6 +390,7 @@ footer {{ margin-top: 2rem; color: var(--muted); font-size: .9rem; }}
     </tbody>
   </table>
 
+  {profile_section}
   {notes}
 
   <h2>Test details</h2>

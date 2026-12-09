@@ -18,6 +18,8 @@ def _make_backend(
     retries: int,
     backoff_sec: float,
     max_tokens: int | None = None,
+    temperature: float | None = None,
+    seed: int | None = None,
 ) -> Backend:
     key = (name or "openrouter").lower().strip()
     if key in _OPENAI_COMPAT:
@@ -26,6 +28,8 @@ def _make_backend(
             base_url=base_url,
             api_key=api_key,
             max_tokens=max_tokens,
+            temperature=temperature,
+            seed=seed,
             timeout=timeout,
             retries=retries,
             backoff_sec=backoff_sec,
@@ -42,6 +46,8 @@ def create_backend(config: Config) -> Backend:
         retries=config.retries,
         backoff_sec=config.retry_backoff_sec,
         max_tokens=config.max_tokens,
+        temperature=config.temperature,
+        seed=config.seed,
     )
 
 
@@ -57,4 +63,6 @@ def create_judge_backend(config: Config) -> Backend | None:
         retries=config.retries,
         backoff_sec=config.retry_backoff_sec,
         max_tokens=config.judge_max_tokens,
+        temperature=config.temperature,
+        seed=config.seed,
     )

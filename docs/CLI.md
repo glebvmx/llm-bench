@@ -33,7 +33,7 @@ After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
   --judge-backend teamorouter
 ```
 
-Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`, `--fresh`.
+Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`, `--fresh`, `--profile NAME`, `--runs N`.
 
 By default a test whose answer is already stored is not sent to the model again: a knowledge test with an unchanged prompt and a stored verdict is reused as-is, an objective test keeps its answer and is validated again. Only tests without a stored answer, with a changed prompt, or with a failed generation are generated. `--fresh` turns this off.
 
@@ -43,6 +43,27 @@ Or via Make:
 make benchmark MODEL=google/gemma-4-26b-a4b-it \
   JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter
 ```
+
+### Profiles
+
+```bash
+./llm-bench test MODEL --profile defensive-security \
+  --judge claude-opus-5-5 --judge-backend teamorouter
+./llm-bench test MODEL --profile defensive-security@1.0.0 --runs 3 --judge JUDGE
+./llm-bench test MODEL --profile ./datasets/defensive-security/1.0.0 --judge JUDGE
+```
+
+`--profile` accepts a dataset name (latest version), `name@version`, or a dataset
+directory. The dataset is verified against `tests_sha256` in its manifest before the run,
+and its name, version and hash are stored in `benchmark.json`. A profile run needs a
+judge model, never reuses stored answers, and reports refusal, quality and efficiency
+metrics separately instead of a final score.
+
+`--runs N` repeats the whole dataset N times and writes `stability.json` with per-run
+aggregates, mean / stddev / min / max of the headline metrics, the per-test outcome
+distribution and the list of unstable tests.
+
+Profile: [profiles/defensive-security.md](profiles/defensive-security.md).
 
 ### Choosing a judge
 
@@ -84,6 +105,10 @@ Without `--force`, a knowledge test that already has a stored verdict keeps it a
 ## Environment
 
 See [README](../README.md#requirements) for `LLM_BENCH_*` and `TF_PLUGIN_CACHE_DIR`.
+
+Profile and reproducibility variables: `LLM_BENCH_PROFILE`, `LLM_BENCH_RUNS`,
+`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`, `LLM_BENCH_PRICE_IN`, `LLM_BENCH_PRICE_OUT`,
+`LLM_BENCH_JUDGE_PRICE_IN`, `LLM_BENCH_JUDGE_PRICE_OUT`.
 
 ## Related
 

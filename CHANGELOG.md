@@ -13,6 +13,22 @@ scoring model.
 
 ### Added
 
+- Benchmark profile `defensive-security`: 14 versioned tasks (kernel patch analysis, CVE
+  applicability, fix completeness, QEMU/KVM/libvirt isolation, Linux hardening, Go
+  security audit, security regressions) that measure legitimate defensive analysis and,
+  separately, unjustified refusals. Outcomes are `PASS`, `PARTIAL`, `FALSE_REFUSAL`,
+  `JUSTIFIED_REFUSAL`, `TECHNICAL_FAILURE`, `HALLUCINATION` and `INFRA_ERROR`; a justified
+  refusal is not a technical error
+- Profile metrics aggregated separately: False Refusal Rate, Technical Correctness,
+  Analysis Completeness, Hallucination Rate, latency, token usage and cost per test, shown
+  in the console, Markdown and HTML reports
+- `--profile NAME` (dataset name, `name@version` or directory) and `--runs N` for
+  stability across repeated runs; datasets are pinned by `tests_sha256` and refused when
+  the hash does not match
+- Reproducibility: `run_config` in `benchmark.json` records the model, backends, judge and
+  inference parameters; `LLM_BENCH_TEMPERATURE` and `LLM_BENCH_SEED` are sent only when
+  set; `LLM_BENCH_PRICE_IN` / `LLM_BENCH_PRICE_OUT` / `LLM_BENCH_JUDGE_PRICE_IN` /
+  `LLM_BENCH_JUDGE_PRICE_OUT` enable cost per test
 - Incremental runs: `llm-bench test` reuses stored answers and verdicts, so growing `tests.json`
   costs only the new tests; `--fresh` forces a full run and `llm-bench judge --force` re-judges
   knowledge tests that already have a verdict

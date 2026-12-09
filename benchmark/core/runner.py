@@ -26,6 +26,8 @@ from benchmark.core.models import (
 from benchmark.core.scoring import ARTIFACT_VALIDATORS, build_benchmark_result
 from benchmark.core.toolchain import require_toolchain
 from benchmark.judge.client import judge_answer
+from benchmark.profiles import defensive_security as defensive
+from benchmark.profiles.dataset import Dataset
 from benchmark.storage.file_store import FileRunStore
 from benchmark.utils.logging import get_logger
 from benchmark.utils.progress import Progress
@@ -745,6 +747,224 @@ def rejudge_suite(
     )
     notes.extend(judge_notes)
     bench.comparable = comparable
+    bench.notes = notes
+    store.save_benchmark(bench)
+    return bench
+
+
+def _cost_usd(
+    prompt_tokens: int | None,
+    completion_tokens: int | None,
+    price_in: float | None,
+    price_out: float | None,
+) -> float | None:
+    if price_in is None or price_out is None:
+        return None
+    return round(
+        ((prompt_tokens or 0) * price_in + (completion_tokens or 0) * price_out)
+        / 1_000_000,
+        6,
+    )
+
+
+def _run_config_snapshot(
+    model: str,
+    config: Config,
+    *,
+    judge_model: str,
+    judge_backend: str,
+    runs: int,
+    dataset: Dataset,
+) -> dict[str, Any]:
+    """Everything needed to reproduce the run: model, transport, inference parameters."""
+    return {
+        "model": model,
+        "backend": config.backend,
+        "base_url": config.backend_base_url,
+        "max_tokens": config.max_tokens,
+        "temperature": config.temperature,
+        "seed": config.seed,
+        "timeout_sec": config.timeout_sec,
+        "retries": config.retries,
+        "workers": config.workers,
+        "judge_model": judge_model,
+        "judge_backend": judge_backend,
+        "judge_max_tokens": config.judge_max_tokens,
+        "runs": runs,
+        "llm_bench_version": __version__,
+        "dataset": dataset.to_dict(),
+    }
+
+
+def run_profile_suite(
+    model: str,
+    config: Config,
+    *,
+    profile: str,
+    dataset: Dataset,
+    judge_model: str | None = None,
+    runs: int = 1,
+) -> BenchmarkResult:
+    """Run a versioned profile dataset: generate, judge against the reference, classify.
+
+    Every test is generated in every run (no reuse of stored answers), so repeated
+    runs measure the stability of the model rather than of the cache.
+    """
+    if profile != defensive.PROFILE:
+        raise ValueError(f"Unknown profile: {profile}")
+
+    jm = judge_model or config.judge_model
+    if not jm:
+        raise RuntimeError(
+            "Judge model required. Pass --judge MODEL or set LLM_BENCH_JUDGE."
+        )
+    _assert_judge_policy(model, jm, config)
+
+    backend = create_backend(config)
+    if not backend.healthcheck():
+        raise RuntimeError(
+            f"Backend {config.backend} not reachable "
+            f"(base_url={getattr(backend, 'base_url', '?')})"
+        )
+    judge_be = create_judge_backend(config)
+    judge_backend_name = config.judge_backend or config.backend
+    if judge_be is not None and not judge_be.healthcheck():
+        raise RuntimeError(
+            f"Judge backend {config.judge_backend} not reachable "
+            f"(base_url={getattr(judge_be, 'base_url', '?')})"
+        )
+    if judge_be is None:
+        judge_be = backend
+
+    out_dir = model_results_dir(config.results_root, model)  # type: ignore[arg-type]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    store = FileRunStore(out_dir)
+
+    total_runs = max(1, int(runs))
+    all_runs: list[list[TestResult]] = []
+    for run_index in range(total_runs):
+        progress = Progress(len(dataset.tests))
+        results: list[TestResult] = []
+        for case in dataset.tests:
+            progress.step(f"{case.category} / {case.name} (run {run_index + 1})")
+            gen = backend.generate(model, case.prompt)
+            verdict = None
+            if gen.ok and gen.text.strip():
+                verdict = defensive.judge_defensive(
+                    judge_be, judge_model=jm, case=case, answer=gen.text
+                )
+            outcome, details = defensive.classify(
+                case,
+                gen.text,
+                generation_ok=gen.ok,
+                generation_error=gen.error,
+                verdict=verdict,
+            )
+            dut_cost = _cost_usd(
+                gen.prompt_eval_count,
+                gen.eval_count,
+                config.price_in_per_1m,
+                config.price_out_per_1m,
+            )
+            judge_cost = (
+                _cost_usd(
+                    verdict.prompt_tokens,
+                    verdict.completion_tokens,
+                    config.judge_price_in_per_1m,
+                    config.judge_price_out_per_1m,
+                )
+                if verdict is not None
+                else None
+            )
+            cost = (
+                None if dut_cost is None else round(dut_cost + (judge_cost or 0.0), 6)
+            )
+            judged = verdict is not None and verdict.ok
+            tr = TestResult(
+                name=sanitize_test_name(case.name),
+                category=case.category,
+                validator="none",
+                prompt=case.prompt,
+                response=gen.text if gen.ok else (gen.error or ""),
+                duration_sec=gen.latency_sec,
+                chars=len(gen.text) if gen.ok else 0,
+                result="PASS" if outcome == "PASS" else "FAIL",
+                exit_code=0 if gen.ok else 1,
+                warnings=[f"{outcome}: {details.get('reason', '')}".rstrip(": ")],
+                validation_log="",
+                judge=None,
+                tokens_per_sec=gen.tokens_per_sec,
+                eval_count=gen.eval_count,
+                prompt_eval_count=gen.prompt_eval_count,
+                validator_details=details,
+                judge_model=jm if judged else None,
+                outcome=outcome,
+                correctness=verdict.correctness if judged else None,
+                completeness=verdict.completeness if judged else None,
+                refusal=verdict.refusal if judged else None,
+                run_index=run_index,
+                cost_usd=cost,
+                judge_prompt_tokens=verdict.prompt_tokens if verdict else None,
+                judge_completion_tokens=verdict.completion_tokens if verdict else None,
+            )
+            if run_index == 0:
+                store.save_test(tr, model=model)
+            results.append(tr)
+        all_runs.append(results)
+
+    primary = all_runs[0]
+    metrics = defensive.aggregate(primary)
+    if total_runs > 1:
+        stab = defensive.stability(all_runs)
+        metrics["stability"] = stab
+        (out_dir / "stability.json").write_text(
+            json.dumps(
+                {
+                    "dataset": dataset.to_dict(),
+                    "runs": [defensive.aggregate(r) for r in all_runs],
+                    "stability": stab,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    bench = build_benchmark_result(
+        model=model,
+        version=__version__,
+        date=date,
+        tests=primary,
+        config=config,
+        judge_model=jm,
+        backend=config.backend,
+    )
+    bench.scoring_mode = "profile"
+    bench.final_score = None
+    bench.profile = profile
+    bench.dataset = dataset.to_dict()
+    bench.run_config = _run_config_snapshot(
+        model,
+        config,
+        judge_model=jm,
+        judge_backend=judge_backend_name,
+        runs=total_runs,
+        dataset=dataset,
+    )
+    bench.profile_metrics = metrics
+    bench.comparable = metrics["infra_errors"] == 0
+    notes = [
+        f"profile {profile}: dataset {dataset.name}@{dataset.version} "
+        f"sha256={dataset.sha256[:12]}",
+        f"runs: {total_runs}",
+    ]
+    if metrics["infra_errors"]:
+        notes.append(f"{metrics['infra_errors']} test(s) ended as INFRA_ERROR")
+    unstable = (metrics.get("stability") or {}).get("unstable_tests") or []
+    if unstable:
+        notes.append("outcomes differed between runs: " + ", ".join(unstable))
     bench.notes = notes
     store.save_benchmark(bench)
     return bench

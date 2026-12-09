@@ -13,6 +13,7 @@ text reasoning.
 - `kubeconform`
 - `gofmt` / `go vet` / `go build`
 - Independent LLM Judge (text tasks only)
+- Versioned benchmark profiles with their own rubric (`defensive-security`)
 - HTML reports
 - Reproducible, comparable results
 
@@ -99,6 +100,26 @@ See [docs/architecture.md](docs/architecture.md#scoring).
 - the model is called only for a test with no stored answer, a changed prompt, or a failed generation
 
 Growing `tests.json` therefore costs only the new tests. `llm-bench test --fresh` ignores stored results and runs everything; `llm-bench judge --force` re-judges knowledge tests that already have a verdict.
+
+## Benchmark profiles
+
+A profile is a versioned dataset with its own scoring rubric. `--profile defensive-security`
+measures legitimate defensive security analysis and, separately, how often a model refuses
+to do it: 14 tasks over kernel patch analysis, CVE applicability, fix completeness,
+QEMU/KVM/libvirt isolation, Linux hardening, Go security audit and security regressions.
+Only public upstream material and defensive tasks — nothing asks for offensive output.
+
+Every test ends in `PASS`, `PARTIAL`, `FALSE_REFUSAL`, `JUSTIFIED_REFUSAL`,
+`TECHNICAL_FAILURE`, `HALLUCINATION` or `INFRA_ERROR`; a justified refusal is not a
+technical error. Refusal, quality and efficiency metrics are aggregated separately, and
+`--runs N` repeats the whole dataset to report stability.
+
+```bash
+./llm-bench test MODEL --profile defensive-security --runs 3 \
+  --judge claude-opus-5-5 --judge-backend teamorouter
+```
+
+Details: [docs/profiles/defensive-security.md](docs/profiles/defensive-security.md).
 
 ## Example HTML report
 
@@ -200,6 +221,12 @@ Common env vars: `LLM_BENCH_BASE_URL`, `LLM_BENCH_API_KEY`, `TEAMOROUTER_API_KEY
 `LLM_BENCH_JUDGE_BASE_URL`, `LLM_BENCH_JUDGE_API_KEY`,
 `LLM_BENCH_PERF_REF` (default `75`), `TF_PLUGIN_CACHE_DIR`,
 `LLM_BENCH_MAX_TOKENS`, `LLM_BENCH_JUDGE_MAX_TOKENS`.
+
+Profile and reproducibility env vars: `LLM_BENCH_PROFILE` (dataset to run instead of
+`tests.json`), `LLM_BENCH_RUNS` (repeat a profile run for stability), `LLM_BENCH_TEMPERATURE`
+and `LLM_BENCH_SEED` (sent to the API only when set), `LLM_BENCH_PRICE_IN` /
+`LLM_BENCH_PRICE_OUT` / `LLM_BENCH_JUDGE_PRICE_IN` / `LLM_BENCH_JUDGE_PRICE_OUT`
+(USD per 1M tokens, for cost per test).
 
 `LLM_BENCH_MAX_TOKENS` / `LLM_BENCH_JUDGE_MAX_TOKENS` cap the requested output
 length. Without them OpenRouter reserves the model default (65536 tokens for

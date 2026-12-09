@@ -243,6 +243,16 @@ def write_report_md(path: Path, result: BenchmarkResult) -> None:
 
     lines.extend(_summary_sections(result, rated))
 
+    if result.profile_metrics:
+        from benchmark.report.profile import profile_lines
+
+        lines.append("## Profile metrics")
+        lines.append("")
+        lines.append("```")
+        lines.extend(profile_lines(result.profile_metrics)[1:])
+        lines.append("```")
+        lines.append("")
+
     # Compact overview table
     lines.append("## Tests overview")
     lines.append("")

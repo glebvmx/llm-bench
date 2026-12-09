@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 
 from benchmark.core.config import Config, sanitize_model
-from benchmark.core.runner import rejudge_suite, run_suite
+from benchmark.core.runner import rejudge_suite, run_profile_suite, run_suite
+from benchmark.profiles import defensive_security as defensive
+from benchmark.profiles import load_dataset
 from benchmark.utils.logging import setup_logging
 
 BACKEND_CHOICES = ["openai", "vllm", "lmstudio", "openrouter", "teamorouter"]
@@ -42,6 +44,10 @@ def _build_config(args: argparse.Namespace) -> Config:
         cfg.tests_file = Path(args.tests)
     if getattr(args, "results_dir", None):
         cfg.results_root = Path(args.results_dir)
+    if getattr(args, "profile", None):
+        cfg.profile = args.profile
+    if getattr(args, "runs", None) is not None:
+        cfg.runs = max(1, int(args.runs))
     return cfg
 
 
@@ -54,12 +60,23 @@ def cmd_test(args: argparse.Namespace) -> int:
         judge = args.judge_positional
         cfg.judge_model = judge
     try:
-        bench = run_suite(
-            args.model,
-            cfg,
-            judge_model=judge,
-            fresh=bool(getattr(args, "fresh", False)),
-        )
+        if cfg.profile:
+            dataset = load_dataset(cfg.profile, cfg.root, require_reference=True)
+            bench = run_profile_suite(
+                args.model,
+                cfg,
+                profile=defensive.PROFILE,
+                dataset=dataset,
+                judge_model=judge,
+                runs=cfg.runs,
+            )
+        else:
+            bench = run_suite(
+                args.model,
+                cfg,
+                judge_model=judge,
+                fresh=bool(getattr(args, "fresh", False)),
+            )
     except Exception as exc:
         from benchmark.core.toolchain import ToolchainError
 
@@ -186,6 +203,20 @@ def main(argv: list[str] | None = None) -> int:
     p_test.add_argument("--retries", type=int, default=None)
     p_test.add_argument("--tests", default=None, help="Path to tests.json")
     p_test.add_argument("--results-dir", default=None, help="Results root directory")
+    p_test.add_argument(
+        "--profile",
+        default=None,
+        help=(
+            "Profile dataset to run instead of tests.json "
+            "(e.g. defensive-security, defensive-security@1.0.0, or a dataset directory)"
+        ),
+    )
+    p_test.add_argument(
+        "--runs",
+        type=int,
+        default=None,
+        help="Repeat a profile run N times and report metric stability",
+    )
     p_test.add_argument("--log-json", action="store_true")
     p_test.set_defaults(func=cmd_test)
 

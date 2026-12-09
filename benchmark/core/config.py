@@ -90,6 +90,20 @@ class Config:
 
     log_json: bool = False
 
+    # Pinned inference parameters (sent only when set)
+    temperature: float | None = None
+    seed: int | None = None
+
+    # Optional pricing in USD per 1M tokens, for cost per test
+    price_in_per_1m: float | None = None
+    price_out_per_1m: float | None = None
+    judge_price_in_per_1m: float | None = None
+    judge_price_out_per_1m: float | None = None
+
+    # Benchmark profile (dataset + scoring rubric); None = default suite
+    profile: str | None = None
+    runs: int = 1
+
     _explicit_judge_api_key: bool = False
 
     def resolve_judge_api_key(self) -> str | None:
@@ -126,6 +140,29 @@ class Config:
             self.allow_same_family_judge = _env_bool(
                 "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE", False
             )
+        if self.temperature is None:
+            t = os.environ.get("LLM_BENCH_TEMPERATURE")
+            self.temperature = float(t) if t else None
+        if self.seed is None:
+            s = os.environ.get("LLM_BENCH_SEED")
+            self.seed = int(s) if s else None
+        if self.price_in_per_1m is None:
+            v = os.environ.get("LLM_BENCH_PRICE_IN")
+            self.price_in_per_1m = float(v) if v else None
+        if self.price_out_per_1m is None:
+            v = os.environ.get("LLM_BENCH_PRICE_OUT")
+            self.price_out_per_1m = float(v) if v else None
+        if self.judge_price_in_per_1m is None:
+            v = os.environ.get("LLM_BENCH_JUDGE_PRICE_IN")
+            self.judge_price_in_per_1m = float(v) if v else None
+        if self.judge_price_out_per_1m is None:
+            v = os.environ.get("LLM_BENCH_JUDGE_PRICE_OUT")
+            self.judge_price_out_per_1m = float(v) if v else None
+        if "LLM_BENCH_RUNS" in os.environ:
+            self.runs = max(1, _env_int("LLM_BENCH_RUNS", self.runs))
+        if self.profile is None:
+            raw = os.environ.get("LLM_BENCH_PROFILE")
+            self.profile = raw.strip() if raw and raw.strip() else None
         if self.backend_base_url is None:
             self.backend_base_url = os.environ.get("LLM_BENCH_BASE_URL") or None
         if self.api_key is None:

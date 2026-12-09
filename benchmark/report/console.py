@@ -12,6 +12,7 @@ from benchmark.core.scoring import (
     is_knowledge_test,
     performance_stats,
 )
+from benchmark.report.profile import profile_lines
 
 
 def _validation_cell(t: TestResult) -> str:
@@ -62,6 +63,8 @@ def render_summary_sections(result: BenchmarkResult) -> str:
     else:
         lines.append("  (no timing data)")
     lines.append(f"  Score: {result.performance_score}")
+
+    lines.extend(profile_lines(result.profile_metrics))
 
     return "\n".join(lines)
 
