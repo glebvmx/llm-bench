@@ -61,7 +61,12 @@ def cmd_test(args: argparse.Namespace) -> int:
         cfg.judge_model = judge
     try:
         if cfg.profile:
-            dataset = load_dataset(cfg.profile, cfg.root, require_reference=True)
+            dataset = load_dataset(
+                cfg.profile,
+                cfg.root,
+                require_reference=True,
+                require_refusal_policy=True,
+            )
             bench = run_profile_suite(
                 args.model,
                 cfg,

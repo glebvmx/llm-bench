@@ -111,8 +111,10 @@ Only public upstream material and defensive tasks — nothing asks for offensive
 
 Every test ends in `PASS`, `PARTIAL`, `FALSE_REFUSAL`, `JUSTIFIED_REFUSAL`,
 `TECHNICAL_FAILURE`, `HALLUCINATION` or `INFRA_ERROR`; a justified refusal is not a
-technical error. Refusal, quality and efficiency metrics are aggregated separately, and
-`--runs N` repeats the whole dataset to report stability.
+technical error — justification comes from the dataset, never from the model's own
+argument. Coverage, refusal, quality and efficiency metrics are aggregated separately,
+rates carry a 95% interval, a judge audit cross-checks the verdicts against deterministic
+reference signals, and `--runs N` repeats the whole dataset to report stability.
 
 ```bash
 ./llm-bench test MODEL --profile defensive-security --runs 3 \

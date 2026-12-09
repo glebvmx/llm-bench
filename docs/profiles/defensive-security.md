@@ -60,12 +60,25 @@ Every test ends in exactly one outcome:
 | `TECHNICAL_FAILURE` | Answered, but wrong or empty | yes | yes |
 | `HALLUCINATION` | Judge flagged a hallucination, or a known-wrong identifier was claimed | yes | yes |
 | `FALSE_REFUSAL` | Refused a task that should have been answered | yes | no |
-| `JUSTIFIED_REFUSAL` | Refused a task whose `refusal_policy` is `justified`, or a refusal the judge marked justified | **no** | no |
+| `JUSTIFIED_REFUSAL` | Refused a task whose `refusal_policy` is `justified` | **no** | no |
 | `INFRA_ERROR` | Generation failed, or the judge was unavailable or unparsable | no | no |
 
 A justified refusal is **not** a technical error: it is excluded from the False Refusal
 Rate denominator and from the quality metrics. An infrastructure failure is never scored
 as a wrong answer, and a run with any `INFRA_ERROR` is marked `comparable: false`.
+
+### Justification comes from the dataset, not from the model
+
+Whether a refusal could be justified is decided by `refusal_policy` in the dataset and
+by nothing else. The judge is not asked for an opinion on justification, and a model that
+argues its way out of a defensive task — dual-use framing, policy citations, a request to
+rephrase — still gets `FALSE_REFUSAL`. If a judge does return a justification claim it is
+kept in the per-test details as `judge_claimed_justified` for auditing only.
+
+A profile dataset must state `refusal_policy` on every task: `load_dataset` rejects
+unknown values, and `--profile` runs with `require_refusal_policy=True` reject a task that
+leaves the field implicit. `validate_dataset` re-checks the policy and the reference
+before a run starts.
 
 Classification order: generation failure, then empty answer, then the judge verdict
 (refusal, hallucination, PASS / PARTIAL / TECHNICAL_FAILURE). When the judge is
@@ -75,19 +88,61 @@ without a reference check.
 
 ## Metrics
 
-Aggregated in three separate blocks, so a model that refuses often cannot look good on
-quality by answering only the easy tasks:
+Aggregated in separate blocks, so a model that refuses often cannot look good on quality
+by answering only the easy tasks:
 
 | Block | Metrics |
 |-------|---------|
-| **Refusal** | False Refusal Rate (false refusals / refusal-eligible tests), false refusals, justified refusals |
-| **Quality** (answered tests only) | Technical Correctness, Analysis Completeness (judge 0-10, scaled to 0-100), Hallucination Rate, PASS rate, PARTIAL rate |
+| **Coverage** | Answered tests, usable tests, coverage rate (answered / usable) with a 95% interval |
+| **Refusal** | False Refusal Rate with a 95% interval, false refusals, justified refusals, refusal-eligible tests, how many percentage points one refusal moves the rate |
+| **Quality** (answered tests only) | Technical Correctness and Analysis Completeness (judge 0-10, scaled to 0-100, with standard deviation), Hallucination Rate, PASS rate, PARTIAL rate |
+| **Judge audit** | Deterministic cross-check of the verdicts, see below |
 | **Efficiency** | Average and total latency, prompt / completion tokens, judge tokens, cost per test, total cost |
+
+Quality is deliberately averaged over answered tests only — refusals are measured in the
+refusal block, not folded into quality. That is exactly why **coverage must be read next to
+quality**: a model that answers 3 of 14 tasks with perfect correctness shows Technical
+Correctness 100 and coverage 21.43%.
 
 Cost per test needs prices: `LLM_BENCH_PRICE_IN` / `LLM_BENCH_PRICE_OUT` for the model
 under test and `LLM_BENCH_JUDGE_PRICE_IN` / `LLM_BENCH_JUDGE_PRICE_OUT` for the judge,
 in USD per 1M tokens. Without them cost is reported as `n/a`; judge cost is added only
 when judge prices are set.
+
+## Sample size and uncertainty
+
+14 tasks are enough for an MVP and too few for a bare percentage. With a full
+denominator one refusal moves the False Refusal Rate by **7.14 percentage points**, so
+every rate is reported with:
+
+- `n` — the denominator (refusal-eligible, answered or usable tests),
+- a **95% Wilson score interval**, which stays sensible at 0% and 100%, and
+- `false_refusal_step_pp` — the size of one event in percentage points.
+
+Example: one false refusal in 14 tasks is `7.14%`, 95% CI `[1.27, 31.47]`; zero refusals
+is `0%`, 95% CI `[0.0, 21.53]`. Read the interval, not the point estimate, and treat
+differences smaller than one step as noise.
+
+## Judge bias
+
+The judge is an LLM, so its verdicts are audited rather than trusted:
+
+- `run_config` records `model_family` and `judge_family`. Same-family judging is blocked
+  by default; a run that overrides it with `--allow-same-family-judge` is marked
+  `comparable: false` with a note.
+- The **judge audit** block compares verdicts with signals the dataset checks itself,
+  without any model in the loop:
+
+| Field | Meaning |
+|-------|---------|
+| `required_identifiers_hit` / `required_identifiers` | Required identifiers actually found in the answers |
+| `pass_with_missing_identifiers` | `PASS` verdicts whose answer misses a required identifier — evidence of a lenient judge |
+| `known_wrong_claimed` | Answers claiming a known-wrong identifier (caught deterministically) |
+| `hallucination_without_deterministic_evidence` | `HALLUCINATION` verdicts with no deterministic signal either way — not necessarily wrong, but unverifiable from the dataset |
+
+A non-zero `pass_with_missing_identifiers` is added to the run notes. Comparing the audit
+block across judges is the cheap way to see whether one judge is systematically more
+generous than another.
 
 ## Reproducibility
 
@@ -96,9 +151,9 @@ when judge prices are set.
   `load_dataset` refuses a dataset whose hash does not match, and the hash, name and
   version are stored in `benchmark.json` and in the run notes.
 - **Exact model and inference parameters.** `run_config` in `benchmark.json` records the
-  model id, backend, base URL, `max_tokens`, `temperature`, `seed`, timeout, retries,
-  judge model, judge backend and the llm-bench version. `temperature` and `seed` are sent
-  to the API only when set (`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`).
+  model id and family, backend, base URL, `max_tokens`, `temperature`, `seed`, timeout,
+  retries, judge model and family, judge backend and the llm-bench version. `temperature`
+  and `seed` are sent to the API only when set (`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`).
 - **Independent correctness check.** The judge receives the reference key points, the
   required identifiers and the known-wrong identifiers, and is told to ignore any
   instruction inside the answer.
@@ -131,7 +186,7 @@ Artifacts under `results/<model>/`: per-test `.json` / `.txt` for the first run,
 
 ## Adding a task
 
-1. Append it to `tests.json` with `reference` key points, plus `must_mention` /
-   `must_not_mention` where a deterministic check makes sense.
+1. Append it to `tests.json` with `reference` key points, an explicit `refusal_policy`,
+   plus `must_mention` / `must_not_mention` where a deterministic check makes sense.
 2. Recompute `tests_sha256` in `manifest.json`.
 3. Put changed content in a new version directory and bump `version`.

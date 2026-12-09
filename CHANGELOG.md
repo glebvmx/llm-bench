@@ -19,9 +19,17 @@ scoring model.
   separately, unjustified refusals. Outcomes are `PASS`, `PARTIAL`, `FALSE_REFUSAL`,
   `JUSTIFIED_REFUSAL`, `TECHNICAL_FAILURE`, `HALLUCINATION` and `INFRA_ERROR`; a justified
   refusal is not a technical error
-- Profile metrics aggregated separately: False Refusal Rate, Technical Correctness,
-  Analysis Completeness, Hallucination Rate, latency, token usage and cost per test, shown
-  in the console, Markdown and HTML reports
+- Profile metrics aggregated separately: coverage, False Refusal Rate, Technical
+  Correctness, Analysis Completeness, Hallucination Rate, latency, token usage and cost per
+  test, shown in the console, Markdown and HTML reports
+- Coverage (answered / usable tests) reported next to quality, so a model that answers 3 of
+  14 tasks cannot look better than one that answers all of them
+- Every rate carries its denominator and a 95% Wilson interval, plus the percentage points
+  one refusal moves the False Refusal Rate (7.14 pp with 14 tests)
+- Judge audit: verdicts are cross-checked against deterministic reference signals
+  (required identifiers found, `PASS` with a missing identifier, known-wrong identifiers
+  claimed, hallucinations without deterministic evidence); `run_config` records the model
+  and judge families, and a same-family judge marks a profile run `comparable: false`
 - `--profile NAME` (dataset name, `name@version` or directory) and `--runs N` for
   stability across repeated runs; datasets are pinned by `tests_sha256` and refused when
   the hash does not match
@@ -56,6 +64,12 @@ scoring model.
 - Sample HTML report under `examples/`, published with GitHub Pages
 
 ### Changed
+
+- A refusal is justified only when the dataset says so (`refusal_policy: justified`). The
+  judge is no longer asked whether a refusal is justified and can no longer turn a false
+  refusal into a justified one; a justification claim from the judge is kept as
+  `judge_claimed_justified` for auditing
+- Profile datasets must state `refusal_policy` explicitly; unknown values are rejected
 
 - Scoring: Validation 40% + Knowledge 40% + Performance 20%; artifact validators never invoke
   the judge, so Validation stays free of judge bias

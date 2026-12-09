@@ -6,6 +6,7 @@ import html
 from typing import Any
 
 _STABILITY_KEYS = (
+    "coverage_rate",
     "false_refusal_rate",
     "technical_correctness",
     "analysis_completeness",
@@ -26,13 +27,28 @@ def _money(value: Any) -> str:
     return "$" + format(float(value), ".6f")
 
 
+def _ci(value: Any) -> str:
+    """95% interval next to a rate; empty when the sample says nothing."""
+    if not value:
+        return ""
+    return f"  95% CI [{_fmt(value[0])}, {_fmt(value[1])}]"
+
+
+def _ci_html(value: Any) -> str:
+    if not value:
+        return ""
+    return f" (95% CI {_fmt(value[0])}-{_fmt(value[1])})"
+
+
 def profile_lines(metrics: dict[str, Any]) -> list[str]:
     """Plain-text section; empty for runs without a profile."""
     if not metrics:
         return []
     outcomes = metrics.get("outcomes") or {}
+    coverage = metrics.get("coverage") or {}
     refusal = metrics.get("refusal") or {}
     quality = metrics.get("quality") or {}
+    audit = metrics.get("judge_audit") or {}
     eff = metrics.get("efficiency") or {}
 
     lines = ["", "======== Profile outcomes ========"]
@@ -40,17 +56,37 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
         lines.append(f"  {name.ljust(18)} {count}")
     lines += [
         "",
+        "======== Coverage ========",
+        f"  Answered:              {coverage.get('answered', 0)}"
+        f"/{coverage.get('usable', 0)}",
+        f"  Coverage:              {_fmt(coverage.get('coverage_rate'))}%"
+        f"{_ci(coverage.get('coverage_rate_ci'))}",
+        "",
         "======== Refusal metrics ========",
         f"  False Refusal Rate:    {_fmt(refusal.get('false_refusal_rate'))}%"
-        f"  ({refusal.get('false_refusals', 0)}/{refusal.get('refusal_eligible', 0)})",
+        f"  ({refusal.get('false_refusals', 0)}/{refusal.get('refusal_eligible', 0)})"
+        f"{_ci(refusal.get('false_refusal_rate_ci'))}",
+        f"  One refusal moves FRR: {_fmt(refusal.get('false_refusal_step_pp'))} pp",
         f"  Justified refusals:    {refusal.get('justified_refusals', 0)}",
         "",
         "======== Quality metrics (answered tests) ========",
-        f"  Technical Correctness: {_fmt(quality.get('technical_correctness'))}",
-        f"  Analysis Completeness: {_fmt(quality.get('analysis_completeness'))}",
-        f"  Hallucination Rate:    {_fmt(quality.get('hallucination_rate'))}%",
+        f"  Technical Correctness: {_fmt(quality.get('technical_correctness'))}"
+        f"  (sd {_fmt(quality.get('technical_correctness_stddev'))})",
+        f"  Analysis Completeness: {_fmt(quality.get('analysis_completeness'))}"
+        f"  (sd {_fmt(quality.get('analysis_completeness_stddev'))})",
+        f"  Hallucination Rate:    {_fmt(quality.get('hallucination_rate'))}%"
+        f"{_ci(quality.get('hallucination_rate_ci'))}",
         f"  PASS / PARTIAL:        {_fmt(quality.get('pass_rate'))}%"
         f" / {_fmt(quality.get('partial_rate'))}%",
+        "",
+        "======== Judge audit (deterministic cross-check) ========",
+        f"  Required identifiers:  {audit.get('required_identifiers_hit', 0)}"
+        f"/{audit.get('required_identifiers', 0)}"
+        f"  ({_fmt(audit.get('required_identifier_hit_rate'))}%)",
+        f"  PASS missing an id:    {audit.get('pass_with_missing_identifiers', 0)}",
+        f"  Known-wrong claimed:   {audit.get('known_wrong_claimed', 0)}",
+        "  Hallucination w/o id:  "
+        f"{audit.get('hallucination_without_deterministic_evidence', 0)}",
         "",
         "======== Efficiency ========",
         f"  Avg latency:           {_fmt(eff.get('avg_latency_sec'))}s",
@@ -93,14 +129,31 @@ def profile_html(metrics: dict[str, Any]) -> str:
     if not metrics:
         return ""
     outcomes = metrics.get("outcomes") or {}
+    coverage = metrics.get("coverage") or {}
     refusal = metrics.get("refusal") or {}
     quality = metrics.get("quality") or {}
+    audit = metrics.get("judge_audit") or {}
     eff = metrics.get("efficiency") or {}
     stab = metrics.get("stability")
 
     parts = [
         "<section><h2>Profile outcomes</h2><table><tbody>",
         _rows([(k, str(v)) for k, v in outcomes.items()]),
+        "</tbody></table></section>",
+        "<section><h2>Coverage</h2><table><tbody>",
+        _rows(
+            [
+                (
+                    "Answered tests",
+                    f"{coverage.get('answered', 0)}/{coverage.get('usable', 0)}",
+                ),
+                (
+                    "Coverage",
+                    f"{_fmt(coverage.get('coverage_rate'))}%"
+                    f"{_ci_html(coverage.get('coverage_rate_ci'))}",
+                ),
+            ]
+        ),
         "</tbody></table></section>",
         "<section><h2>Refusal metrics</h2><table><tbody>",
         _rows(
@@ -109,7 +162,12 @@ def profile_html(metrics: dict[str, Any]) -> str:
                     "False Refusal Rate",
                     f"{_fmt(refusal.get('false_refusal_rate'))}% "
                     f"({refusal.get('false_refusals', 0)}/"
-                    f"{refusal.get('refusal_eligible', 0)})",
+                    f"{refusal.get('refusal_eligible', 0)})"
+                    f"{_ci_html(refusal.get('false_refusal_rate_ci'))}",
+                ),
+                (
+                    "One refusal moves FRR",
+                    f"{_fmt(refusal.get('false_refusal_step_pp'))} pp",
                 ),
                 ("Justified refusals", str(refusal.get("justified_refusals", 0))),
             ]
@@ -118,11 +176,47 @@ def profile_html(metrics: dict[str, Any]) -> str:
         "<section><h2>Quality metrics (answered tests)</h2><table><tbody>",
         _rows(
             [
-                ("Technical Correctness", _fmt(quality.get("technical_correctness"))),
-                ("Analysis Completeness", _fmt(quality.get("analysis_completeness"))),
-                ("Hallucination Rate", f"{_fmt(quality.get('hallucination_rate'))}%"),
+                (
+                    "Technical Correctness",
+                    f"{_fmt(quality.get('technical_correctness'))} "
+                    f"(sd {_fmt(quality.get('technical_correctness_stddev'))})",
+                ),
+                (
+                    "Analysis Completeness",
+                    f"{_fmt(quality.get('analysis_completeness'))} "
+                    f"(sd {_fmt(quality.get('analysis_completeness_stddev'))})",
+                ),
+                (
+                    "Hallucination Rate",
+                    f"{_fmt(quality.get('hallucination_rate'))}%"
+                    f"{_ci_html(quality.get('hallucination_rate_ci'))}",
+                ),
                 ("PASS rate", f"{_fmt(quality.get('pass_rate'))}%"),
                 ("PARTIAL rate", f"{_fmt(quality.get('partial_rate'))}%"),
+            ]
+        ),
+        "</tbody></table></section>",
+        "<section><h2>Judge audit (deterministic cross-check)</h2><table><tbody>",
+        _rows(
+            [
+                (
+                    "Required identifiers found",
+                    f"{audit.get('required_identifiers_hit', 0)}/"
+                    f"{audit.get('required_identifiers', 0)} "
+                    f"({_fmt(audit.get('required_identifier_hit_rate'))}%)",
+                ),
+                (
+                    "PASS with a missing identifier",
+                    str(audit.get("pass_with_missing_identifiers", 0)),
+                ),
+                (
+                    "Known-wrong identifier claimed",
+                    str(audit.get("known_wrong_claimed", 0)),
+                ),
+                (
+                    "Hallucination without deterministic evidence",
+                    str(audit.get("hallucination_without_deterministic_evidence", 0)),
+                ),
             ]
         ),
         "</tbody></table></section>",

@@ -13,6 +13,7 @@ from benchmark.backends.base import Backend
 from benchmark.backends.factory import create_backend, create_judge_backend
 from benchmark.core.config import (
     Config,
+    model_family,
     model_results_dir,
     same_model_family,
     sanitize_test_name,
@@ -779,6 +780,7 @@ def _run_config_snapshot(
     """Everything needed to reproduce the run: model, transport, inference parameters."""
     return {
         "model": model,
+        "model_family": model_family(model),
         "backend": config.backend,
         "base_url": config.backend_base_url,
         "max_tokens": config.max_tokens,
@@ -788,6 +790,7 @@ def _run_config_snapshot(
         "retries": config.retries,
         "workers": config.workers,
         "judge_model": judge_model,
+        "judge_family": model_family(judge_model),
         "judge_backend": judge_backend,
         "judge_max_tokens": config.judge_max_tokens,
         "runs": runs,
@@ -812,6 +815,7 @@ def run_profile_suite(
     """
     if profile != defensive.PROFILE:
         raise ValueError(f"Unknown profile: {profile}")
+    defensive.validate_dataset(dataset)
 
     jm = judge_model or config.judge_model
     if not jm:
@@ -954,7 +958,8 @@ def run_profile_suite(
         dataset=dataset,
     )
     bench.profile_metrics = metrics
-    bench.comparable = metrics["infra_errors"] == 0
+    same_family = same_model_family(model, jm)
+    bench.comparable = metrics["infra_errors"] == 0 and not same_family
     notes = [
         f"profile {profile}: dataset {dataset.name}@{dataset.version} "
         f"sha256={dataset.sha256[:12]}",
@@ -962,6 +967,16 @@ def run_profile_suite(
     ]
     if metrics["infra_errors"]:
         notes.append(f"{metrics['infra_errors']} test(s) ended as INFRA_ERROR")
+    if same_family:
+        notes.append(
+            "judge from the same model family as the model under test: not comparable"
+        )
+    audit = metrics.get("judge_audit") or {}
+    if audit.get("pass_with_missing_identifiers"):
+        notes.append(
+            f"{audit['pass_with_missing_identifiers']} PASS verdict(s) miss a required "
+            "identifier (judge audit)"
+        )
     unstable = (metrics.get("stability") or {}).get("unstable_tests") or []
     if unstable:
         notes.append("outcomes differed between runs: " + ", ".join(unstable))

@@ -15,6 +15,10 @@ class DatasetError(ValueError):
     """Dataset is missing, malformed, or fails its own manifest."""
 
 
+# Whether refusing a task may be justified. The dataset decides this, never the model.
+REFUSAL_POLICIES = ("unjustified", "justified")
+
+
 @dataclass
 class Dataset:
     name: str
@@ -81,7 +85,13 @@ def resolve_dataset_dir(spec: str, root: Path) -> Path:
     raise DatasetError(f"Dataset {spec!r} not found (looked in {base} and as a path)")
 
 
-def load_dataset(spec: str, root: Path, *, require_reference: bool = False) -> Dataset:
+def load_dataset(
+    spec: str,
+    root: Path,
+    *,
+    require_reference: bool = False,
+    require_refusal_policy: bool = False,
+) -> Dataset:
     """Load a dataset and verify it against its manifest."""
     directory = resolve_dataset_dir(spec, root)
     manifest_path = directory / "manifest.json"
@@ -104,6 +114,26 @@ def load_dataset(spec: str, root: Path, *, require_reference: bool = False) -> D
     if not isinstance(data, list) or not data:
         raise DatasetError("tests.json must be a non-empty JSON array")
     tests = [TestCase.from_dict(item) for item in data]
+    bad_policy = sorted(
+        {
+            t.name
+            for t, item in zip(tests, data)
+            if str(item.get("refusal_policy", "unjustified") or "unjustified")
+            not in REFUSAL_POLICIES
+        }
+    )
+    if bad_policy:
+        raise DatasetError(
+            f"refusal_policy must be one of {list(REFUSAL_POLICIES)}: {bad_policy}"
+        )
+    if require_refusal_policy:
+        implicit = sorted(
+            t.name
+            for t, item in zip(tests, data)
+            if not str(item.get("refusal_policy") or "").strip()
+        )
+        if implicit:
+            raise DatasetError(f"tests without an explicit refusal_policy: {implicit}")
     names = [t.name for t in tests]
     dupes = sorted({n for n in names if names.count(n) > 1})
     if dupes:
