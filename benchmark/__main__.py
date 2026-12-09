@@ -98,7 +98,10 @@ def cmd_test(args: argparse.Namespace) -> int:
     print()
     print("======== Summary ========")
     print(f"Model:              {bench.model}")
-    print(f"Final score:        {bench.final_score}")
+    final = bench.final_score
+    if final is None:
+        final = "n/a (profile run)" if bench.profile else "n/a"
+    print(f"Final score:        {final}")
     print(f"Tests:              {len(bench.tests)}")
     out = (
         profile_results_dir(cfg.results_root, args.model, defensive.PROFILE)  # type: ignore[arg-type]
