@@ -39,9 +39,11 @@ version of that run.
 
 ## `profile-results.json`
 
-Compact metrics of every measured profile run — five models, three runs each: outcomes,
-coverage, refusal, quality, judge audit and efficiency blocks for run 1, the `evaluation`
-counts and `comparable` flag for the whole series, and the `stability` block
-(mean / stddev / min / max per metric, outcome distribution per test, unstable tests) across the
-three runs, plus the dataset hash and the pinned inference parameters recorded in `run_config`.
-Transport fields are not published.
+The file contains five series of three runs each. Outcomes, coverage, refusal, quality,
+judge audit and efficiency describe the first run. The `evaluation`, `comparable` and
+`stability` fields describe the full series. The `run_config` records the dataset hash
+and inference parameters.
+
+The Qwen3-Coder entry uses the December 10 rerun, with 42 of 42 evaluations.
+Its `source` links to the GitHub Actions run. The published JSON includes aggregate
+metrics and per-task outcomes.
