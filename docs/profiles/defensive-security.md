@@ -211,9 +211,11 @@ A run whose verdicts come from more than one judge is marked non-comparable. The
 the inference parameters and the dataset hash are recorded in `run_config`, so a result can be
 reproduced or audited from the artifact alone.
 
-Artifacts live under `results/<model>/defensive-security/`: per-test `.json` / `.txt` for the first run,
-`benchmark.json`, `report.md` and `report.html` (each with a profile section), plus
-`stability.json` when `--runs` is greater than 1. The default suite's own
+The profile writes its reports and first-repeat per-test files under
+`results/<model>/defensive-security/`, with `stability.json` for multiple repeats.
+Each invocation has its own `attempt-*` directory. Within it, each `repeat-NN/`
+holds the task answers and outcomes. The runner saves each `.answer.json` before
+calling the judge and writes the adjacent test result after judging. The default suite's own
 `benchmark.json` and reports in `results/<model>/` are never overwritten by a profile
 run, and profile runs are not listed on the final-score leaderboard.
 

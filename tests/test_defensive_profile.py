@@ -897,6 +897,14 @@ class ProfileRunTests(unittest.TestCase):
         self.assertEqual(repeats["evaluation"], counts)
         self.assertEqual(repeats["runs"][1]["outcomes"]["INFRA_ERROR"], 1)
         self.assertEqual(repeats["runs"][1]["outcomes"]["TECHNICAL_FAILURE"], 0)
+        attempt = out / bench.profile_metrics["attempt_dir"]
+        checkpoints = list(attempt.glob("repeat-*/*.answer.json"))
+        self.assertEqual(len(checkpoints), 42)
+        checkpoint = json.loads(
+            (attempt / "repeat-02" / "t0.answer.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(checkpoint["response"], "CAN_MERGE cleared")
+        self.assertTrue(checkpoint["generation_ok"])
         for name in ("report.md", "report.html"):
             rendered = (out / name).read_text(encoding="utf-8")
             self.assertIn("41/42 (incomplete, 1 INFRA_ERROR)", rendered)
@@ -912,6 +920,18 @@ class ProfileRunTests(unittest.TestCase):
         self.assertIn("PASS [A]: 100.00 ± 0.00%  Evaluated / planned: 41/42", text)
         self.assertIn("[A] incomplete evaluation (1 INFRA_ERROR)", text)
         self.assertNotIn("Winner", text)
+
+    def test_answer_is_checkpointed_before_judging(self) -> None:
+        dataset = self._dataset("t1")
+        dut = _FakeBackend([_gen("CAN_MERGE cleared")])
+        judge = _FakeBackend([])
+        with patch.object(judge, "generate", side_effect=RuntimeError("interrupted")):
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                self._run(dut, judge, dataset=dataset)
+        out = self.results / self.MODEL / ds.PROFILE
+        (checkpoint,) = out.glob("attempt-*/repeat-01/t1.answer.json")
+        answer = json.loads(checkpoint.read_text(encoding="utf-8"))
+        self.assertEqual(answer["response"], "CAN_MERGE cleared")
 
     def test_cost_per_test_needs_prices(self) -> None:
         dataset = self._dataset("t1")

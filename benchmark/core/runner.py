@@ -6,6 +6,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
+from tempfile import mkdtemp
 from typing import Any
 
 from benchmark import __version__
@@ -857,13 +858,39 @@ def run_profile_suite(
     store = FileRunStore(out_dir)
 
     total_runs = max(1, int(runs))
+    attempt_dir = Path(mkdtemp(prefix="attempt-", dir=out_dir))
     all_runs: list[list[TestResult]] = []
     for run_index in range(total_runs):
+        repeat_dir = attempt_dir / f"repeat-{run_index + 1:02d}"
+        repeat_store = FileRunStore(repeat_dir)
         progress = Progress(len(dataset.tests))
         results: list[TestResult] = []
         for case in dataset.tests:
             progress.step(f"{case.category} / {case.name} (run {run_index + 1})")
             gen = backend.generate(model, case.prompt)
+            checkpoint = repeat_dir / f"{sanitize_test_name(case.name)}.answer.json"
+            pending = checkpoint.with_suffix(".tmp")
+            pending.write_text(
+                json.dumps(
+                    {
+                        "name": case.name,
+                        "model": model,
+                        "dataset_sha256": dataset.sha256,
+                        "run_index": run_index,
+                        "prompt": case.prompt,
+                        "response": gen.text,
+                        "generation_ok": gen.ok,
+                        "latency_sec": gen.latency_sec,
+                        "prompt_tokens": gen.prompt_eval_count,
+                        "completion_tokens": gen.eval_count,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            pending.replace(checkpoint)
             verdict = None
             if gen.ok and gen.text.strip():
                 verdict = defensive.judge_defensive(
@@ -923,6 +950,7 @@ def run_profile_suite(
                 judge_prompt_tokens=verdict.prompt_tokens if verdict else None,
                 judge_completion_tokens=verdict.completion_tokens if verdict else None,
             )
+            repeat_store.save_test(tr, model=model)
             if run_index == 0:
                 store.save_test(tr, model=model)
             results.append(tr)
@@ -930,6 +958,7 @@ def run_profile_suite(
 
     primary = all_runs[0]
     metrics = defensive.aggregate(primary)
+    metrics["attempt_dir"] = attempt_dir.name
     if total_runs > 1:
         metrics["stability"] = defensive.stability(all_runs)
     evaluation = defensive.evaluation_counts(metrics)
