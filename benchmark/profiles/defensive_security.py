@@ -417,6 +417,22 @@ def _stddev(values: list[float]) -> float | None:
     return round(var**0.5, 2)
 
 
+def evaluation_counts(metrics: dict[str, Any]) -> dict[str, int]:
+    """Count evaluated and planned tasks, including in older reports."""
+    if "evaluation" in metrics:
+        return metrics["evaluation"]
+    stability = metrics.get("stability") or {}
+    distributions = (stability.get("outcomes_per_test") or {}).values()
+    counts = distributions or [metrics.get("outcomes") or {}]
+    planned = sum(sum(outcomes.values()) for outcomes in counts)
+    infra_errors = sum(outcomes.get("INFRA_ERROR", 0) for outcomes in counts)
+    return {
+        "evaluated": planned - infra_errors,
+        "planned": planned,
+        "infra_errors": infra_errors,
+    }
+
+
 def stability(runs: list[list[TestResult]]) -> dict[str, Any]:
     """Variation of the headline metrics across repeated runs."""
     per_run = [aggregate(r) for r in runs]

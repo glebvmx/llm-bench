@@ -40,7 +40,8 @@ version of that run.
 ## `profile-results.json`
 
 Compact metrics of every measured profile run — five models, three runs each: outcomes,
-coverage, refusal, quality, judge audit and efficiency blocks for run 1, the `stability` block
+coverage, refusal, quality, judge audit and efficiency blocks for run 1, the `evaluation`
+counts and `comparable` flag for the whole series, and the `stability` block
 (mean / stddev / min / max per metric, outcome distribution per test, unstable tests) across the
 three runs, plus the dataset hash and the pinned inference parameters recorded in `run_config`.
 Transport fields are not published.

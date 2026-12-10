@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Report evaluated and planned tasks across all profile repeats. An infrastructure error
+  in any repeat marks the series incomplete.
+- Show profile PASS rates and their spread in `llm-bench compare`. A winner is reported
+  only for comparable default-suite runs.
+
 ## [0.1.0] - 2026-12-10
 
 First release of the consolidated benchmark: one 70-test suite with objective validators for

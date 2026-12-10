@@ -972,8 +972,9 @@ class ReportCompareTests(unittest.TestCase):
             self.assertIn("Knowledge score", text)
             self.assertIn("Failed tests", text)
             self.assertIn("Comparable", text)
+            self.assertIn("Winner", compare_benchmarks(a, a))
             cmp = compare_benchmarks(a, b)
-            self.assertIn("Winner", cmp)
+            self.assertNotIn("Winner", cmp)
             self.assertIn("comparable=false", cmp)
 
 

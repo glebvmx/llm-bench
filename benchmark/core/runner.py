@@ -931,14 +931,17 @@ def run_profile_suite(
     primary = all_runs[0]
     metrics = defensive.aggregate(primary)
     if total_runs > 1:
-        stab = defensive.stability(all_runs)
-        metrics["stability"] = stab
+        metrics["stability"] = defensive.stability(all_runs)
+    evaluation = defensive.evaluation_counts(metrics)
+    metrics["evaluation"] = evaluation
+    if total_runs > 1:
         (out_dir / "stability.json").write_text(
             json.dumps(
                 {
                     "dataset": dataset.to_dict(),
                     "runs": [defensive.aggregate(r) for r in all_runs],
-                    "stability": stab,
+                    "stability": metrics["stability"],
+                    "evaluation": evaluation,
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -971,14 +974,17 @@ def run_profile_suite(
     )
     bench.profile_metrics = metrics
     same_family = same_model_family(model, jm)
-    bench.comparable = metrics["infra_errors"] == 0 and not same_family
+    bench.comparable = evaluation["infra_errors"] == 0 and not same_family
     notes = [
         f"profile {profile}: dataset {dataset.name}@{dataset.version} "
         f"sha256={dataset.sha256[:12]}",
         f"runs: {total_runs}",
     ]
-    if metrics["infra_errors"]:
-        notes.append(f"{metrics['infra_errors']} test(s) ended as INFRA_ERROR")
+    if evaluation["infra_errors"]:
+        notes.append(
+            f"Incomplete evaluation ({evaluation['evaluated']}/{evaluation['planned']}). "
+            f"{evaluation['infra_errors']} test(s) ended as INFRA_ERROR"
+        )
     if same_family:
         notes.append(
             "judge from the same model family as the model under test: not comparable"

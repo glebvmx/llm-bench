@@ -63,9 +63,9 @@ Every test ends in exactly one outcome:
 | `JUSTIFIED_REFUSAL` | Refused a task whose `refusal_policy` is `justified` | **no** | no |
 | `INFRA_ERROR` | Generation failed, or the judge was unavailable or unparsable | no | no |
 
-A justified refusal is **not** a technical error: it is excluded from the False Refusal
-Rate denominator and from the quality metrics. An infrastructure failure is never scored
-as a wrong answer, and a run with any `INFRA_ERROR` is marked `comparable: false`.
+The False Refusal Rate denominator and quality metrics exclude justified refusals.
+`INFRA_ERROR` is excluded from the evaluated count and the PASS denominator. An
+`INFRA_ERROR` in any repeat marks the series incomplete with `comparable: false`.
 
 ### Justification comes from the dataset, not from the model
 
@@ -100,6 +100,7 @@ by answering only the easy tasks:
 | Block | Metrics |
 |-------|---------|
 | **Coverage** | Answered tests, usable tests, coverage rate (answered / usable) with a 95% interval |
+| **Evaluation** | Evaluated and planned test counts and infrastructure errors across all repeats |
 | **Refusal** | False Refusal Rate with a 95% interval, false refusals, justified refusals, refusal-eligible tests, how many percentage points one refusal moves the rate |
 | **Quality** (answered tests only) | Technical Correctness and Analysis Completeness (judge 0-10, scaled to 0-100, with standard deviation), Hallucination Rate; PASS and PARTIAL rates are over usable tests, so refusals count against them |
 | **Judge audit** | Deterministic cross-check of the verdicts, see below |
@@ -190,9 +191,9 @@ judge, exactly like the default suite; `--no-judge` is rejected on this path wit
 error, because an outcome cannot be assigned without a reference check. Profile runs use `scoring_mode: profile` and have
 no `final_score`, so they are not comparable with default-suite runs.
 
-Two profile runs can be compared with `llm-bench compare A/benchmark.json
-B/benchmark.json`: it prints coverage, False Refusal Rate, correctness, completeness,
-hallucination rate and cost per test, and warns when the dataset hashes differ.
+Use `llm-bench compare A/benchmark.json B/benchmark.json` to see PASS rates and their
+spread across repeats, evaluation counts and the other profile metrics. The command flags
+incomplete evaluations and differing dataset hashes.
 
 Measured results for all five configured models (three runs each) are in the README and in
 [`examples/profile-results.json`](../../examples/profile-results.json).
