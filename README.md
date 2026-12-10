@@ -1,7 +1,8 @@
 # LLM Bench
 
 Reproducible LLM evaluation for **DevOps / SRE** tasks. Run the same suite against
-hosted or local models using a compatible chat completions endpoint.
+hosted models or local models served by Ollama, vLLM, or LM Studio.
+[Backend configuration](docs/CLI.md#model-backends)
 
 Not toy coding puzzles — models must produce artifacts that pass real toolchains:
 Terraform, Kubernetes, and Go — plus an independent LLM judge for

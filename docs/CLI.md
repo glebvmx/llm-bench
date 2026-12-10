@@ -69,8 +69,8 @@ Profile: [profiles/defensive-security.md](profiles/defensive-security.md).
 ### Choosing a judge
 
 Knowledge tasks (`validator: none`) are scored by an LLM judge. For comparable
-runs, use a **strong cross-family** model — typically via teamorouter with a
-separate `--judge-backend` so the DUT can stay on vLLM / LM Studio / OpenRouter.
+runs, use a **strong cross-family** model. Set a separate `--judge-backend`
+when the model under test and the judge use different endpoints.
 TeamoRouter model ids have no vendor prefix and swap dots for hyphens
 (`claude-opus-5-5`).
 
@@ -100,6 +100,16 @@ Use the model ID and backend name for each endpoint. The quick start uses
 Override these URLs with `--base-url` and `--judge-base-url`. Set
 `LLM_BENCH_API_KEY` for the model endpoint and `LLM_BENCH_JUDGE_API_KEY` for a
 separate judge endpoint, when authentication is required.
+
+For local models, use `--backend vllm` for vLLM or `--backend lmstudio` for
+LM Studio. For Ollama, use `--backend openai` and point it at Ollama's compatible
+endpoint. Set `MODEL` to a model tag installed on your Ollama server.
+[Ollama API compatibility](https://docs.ollama.com/api/openai-compatibility)
+
+```bash
+./llm-bench test "$MODEL" --backend openai \
+  --base-url http://127.0.0.1:11434/v1 --no-judge
+```
 
 ### judge
 
