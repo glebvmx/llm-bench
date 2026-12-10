@@ -19,6 +19,9 @@ edit a version number anywhere else.
 - [ ] `make lint` passes (black + ruff)
 - [ ] `actionlint .github/workflows/*.yml` passes
 - [ ] A full benchmark run is reproducible on a clean machine (`./install_deps.sh`)
+- [ ] The wheel installs and the CLI starts (`llm-bench --help`). The wheel ships the library
+      and the CLI; the 70-test suite (`tests.json`) and the profile datasets live in the
+      checkout, so the benchmark runs from a clone
 
 ## 3. Publish
 

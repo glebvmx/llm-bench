@@ -338,6 +338,9 @@ out the published tag, checks that the tag matches the package version, builds a
 wheel, runs `black`, `ruff` and `pytest`, and publishes the GitHub release with the matching
 `CHANGELOG` section.
 
+The wheel ships the library and the CLI. The 70-test suite (`tests.json`) and the profile
+datasets live in the repository, so the benchmark itself runs from a checkout.
+
 Steps and gates: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 
 ## Contributing
