@@ -1,243 +1,124 @@
 name: benchmark
+run-name: Qwen3-Coder profile series (3 repeats)
 
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        description: "run = generate answers and judge them, judge-only = re-judge stored answers"
-        type: choice
-        options:
-          - run
-          - judge-only
-        default: run
-      models:
-        description: "Comma-separated OpenRouter model ids (empty = all)"
-        required: false
-        default: ""
-      judge:
-        description: "Judge model (cross-family, served by teamorouter)"
-        required: false
-        default: "claude-opus-5-5"
-      fresh:
-        description: "true = ignore stored answers and verdicts, generate every test again"
-        type: boolean
-        required: false
-        default: false
-
-env:
-  ALL_MODELS: >-
-    google/gemma-4-26b-a4b-it,google/gemma-4-31b-it,openai/gpt-oss-20b,qwen/qwen3-coder-30b-a3b-instruct,qwen/qwen3-30b-a3b
-
-concurrency:
-  group: benchmark
-  cancel-in-progress: false
 
 permissions:
   contents: read
-  actions: read
+
+concurrency:
+  group: llm-bench-qwen3-coder-full
+  cancel-in-progress: false
 
 jobs:
-  plan:
-    name: plan
-    runs-on: ubuntu-latest
-    outputs:
-      models: ${{ steps.plan.outputs.models }}
-    steps:
-      - name: Resolve model list
-        id: plan
-        env:
-          REQUESTED: ${{ inputs.models }}
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          import os
-
-          all_models = [
-              m.strip() for m in os.environ["ALL_MODELS"].split(",") if m.strip()
-          ]
-          wanted = [
-              m.strip()
-              for m in os.environ.get("REQUESTED", "").split(",")
-              if m.strip()
-          ]
-          unknown = [m for m in wanted if m not in all_models]
-          if unknown:
-              raise SystemExit(
-                  "::error::Unknown model(s): "
-                  + ", ".join(unknown)
-                  + ". Available: "
-                  + ", ".join(all_models)
-              )
-          # Exact match, canonical order, no duplicates
-          selected = [m for m in all_models if m in wanted] if wanted else all_models
-          print("models=" + json.dumps(selected))
-          PY
-
   bench:
-    name: ${{ matrix.model }}
-    needs: plan
+    if: github.repository == 'glebvmx/llm-bench' && github.ref == 'refs/heads/measure/qwen3-coder-3x'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        model: ${{ fromJSON(needs.plan.outputs.models) }}
-
+    timeout-minutes: 45
     steps:
-      - name: Resolve artifact name
-        id: slug
-        env:
-          MODEL: ${{ matrix.model }}
-        run: echo "name=bench-$(printf '%s' "$MODEL" | tr '/' '_')" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install Python tools
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .
-
-      - name: Install Go
-        if: ${{ inputs.mode == 'run' }}
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.22"
-
-      - name: Install Terraform
-        if: ${{ inputs.mode == 'run' }}
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "1.9.8"
-          terraform_wrapper: false
-
-      - name: Install kubeconform
-        if: ${{ inputs.mode == 'run' }}
-        run: |
-          curl -fsSL -o /tmp/kubeconform.tgz \
-            "https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz"
-          sudo tar -xzf /tmp/kubeconform.tgz -C /usr/local/bin kubeconform
-          kubeconform -v
-
-      - name: Install kubectl
-        if: ${{ inputs.mode == 'run' }}
-        uses: azure/setup-kubectl@v4
-        with:
-          version: "v1.31.0"
-
-      - name: Verify toolchain
-        if: ${{ inputs.mode == 'run' }}
-        run: |
-          go version
-          terraform version
-          kubeconform -v
-
-      - name: Check OpenRouter key and budget
+      - run: python -m pip install -e .
+      - name: Verify model and judge budgets
         env:
           LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
+          LLM_BENCH_JUDGE_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
         run: |
-          if [ -z "$LLM_BENCH_API_KEY" ]; then
-            echo "::error::Repository secret LLM_BENCH_API_KEY is not set"
-            exit 1
-          fi
-          curl -fsS https://openrouter.ai/api/v1/key \
-            -H "Authorization: Bearer $LLM_BENCH_API_KEY" \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]; print("limit:", d.get("limit"), "| remaining:", d.get("limit_remaining"), "| reset:", d.get("limit_reset"))'
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
 
-      - name: Check judge key
+          def get(url, env):
+              request = Request(url, headers={"Authorization": "Bearer " + os.environ[env]})
+              with urlopen(request, timeout=20) as response:
+                  return json.load(response)
+
+          model_env = "LLM_BENCH_API_KEY"
+          key_budget = get("https://openrouter.ai/api/v1/key", model_env)["data"].get("limit_remaining")
+          remaining = {"model_key_usd": key_budget}
+          try:
+              credits = get("https://openrouter.ai/api/v1/credits", model_env)["data"]
+              remaining["model_account_usd"] = round(credits["total_credits"] - credits["total_usage"], 6)
+          except HTTPError as error:
+              if error.code != 403:
+                  raise
+          balance = get("https://api.teamorouter.com/v1/billing/balance", "LLM_BENCH_JUDGE_API_KEY")["balance"]
+          assert balance["currency"] == "USD"
+          remaining["judge_account_usd"] = float(balance["value"])
+
+          minimums = {"model_usd": 0.25, "judge_usd": 3.5}
+          record = Path("recorded")
+          record.mkdir(exist_ok=True)
+          (record / "budget.json").write_text(json.dumps({"remaining": remaining, "minimums": minimums}, indent=2) + "\n")
+          model_funds = [amount for key, amount in remaining.items() if key.startswith("model_") and amount is not None]
+          if not model_funds or min(model_funds) < minimums["model_usd"]:
+              raise SystemExit("Model budget could not be verified at the required level.")
+          if remaining["judge_account_usd"] < minimums["judge_usd"]:
+              raise SystemExit("Judge balance is below the required reserve.")
+          print("Budget preflight passed for model and judge.")
+          PY
+      - name: Run 14 tasks across three repeats
         env:
-          TEAMOROUTER_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
+          LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
+          LLM_BENCH_JUDGE_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
         run: |
-          if [ -z "$TEAMOROUTER_API_KEY" ]; then
-            echo "::error::Repository secret TEAMOROUTER_API_KEY is not set (judge backend)"
-            exit 1
-          fi
-          curl -fsS https://api.teamorouter.com/v1/models \
-            -H "Authorization: Bearer $TEAMOROUTER_API_KEY" \
-            | python3 -c 'import json,sys; print("judge models available:", len(json.load(sys.stdin).get("data", [])))'
+          python - <<'PY'
+          import json
+          import logging
+          from pathlib import Path
 
-      - name: Restore stored answers from the last successful run
-        if: ${{ inputs.mode == 'judge-only' || inputs.mode == 'run' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          MODEL: ${{ matrix.model }}
-          MODE: ${{ inputs.mode }}
+          from benchmark.core.config import Config
+          from benchmark.core.runner import run_profile_suite
+          from benchmark.profiles import load_dataset
+
+          logging.disable(logging.CRITICAL)
+          dataset = load_dataset("defensive-security@1.0.0", Path.cwd(), require_reference=True)
+          assert dataset.sha256 == "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb"
+          assert len(dataset.tests) == 14
+          config = Config(
+              results_root=Path("recorded/results"),
+              backend="openrouter",
+              judge_backend="teamorouter",
+              judge_model="claude-opus-5-5",
+              temperature=0.0,
+              seed=42,
+              max_tokens=8192,
+              judge_max_tokens=8192,
+              timeout_sec=300,
+              retries=0,
+          )
+          benchmark = run_profile_suite(
+              "qwen/qwen3-coder-30b-a3b-instruct",
+              config,
+              profile="defensive-security",
+              dataset=dataset,
+              runs=3,
+          )
+          metrics = benchmark.profile_metrics
+          print(json.dumps({"evaluation": metrics["evaluation"], "pass_rate": metrics["stability"]["pass_rate"]}))
+          PY
+      - name: Encrypt and package the checkpointed answers
+        if: always()
         run: |
           set -euo pipefail
-          run_id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$REPO/actions/workflows/benchmark.yml/runs?status=success&per_page=1" \
-            | python3 -c 'import json,sys; runs=json.load(sys.stdin)["workflow_runs"]; print(runs[0]["id"] if runs else "")')
-          if [ -z "$run_id" ]; then
-            if [ "$MODE" = "run" ]; then
-              echo "::notice::No successful benchmark run found; starting from an empty results directory"
-              exit 0
-            fi
-            echo "::error::No successful benchmark run found to re-judge"
-            exit 1
+          if [ -d recorded ]; then
+            tar -czf "$RUNNER_TEMP/llm-bench-results.tar.gz" -C recorded .
+            openssl cms -encrypt -binary -aes-256-gcm -outform DER \
+              -in "$RUNNER_TEMP/llm-bench-results.tar.gz" -out qwen3-coder-3x.cms \
+              -recip .github/benchmark-recipient.pem
           fi
-          name="bench-$(printf '%s' "$MODEL" | tr '/' '_')"
-          artifact_id=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$REPO/actions/runs/$run_id/artifacts?per_page=100" \
-            | NAME="$name" python3 -c 'import json,os,sys; want=os.environ["NAME"]; hits=[a for a in json.load(sys.stdin)["artifacts"] if a["name"]==want and not a.get("expired")]; print(hits[0]["id"] if hits else "")')
-          if [ -z "$artifact_id" ]; then
-            echo "::error::Artifact $name not found (or expired) in run $run_id"
-            exit 1
-          fi
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
-            "https://api.github.com/repos/$REPO/actions/artifacts/$artifact_id/zip" \
-            -o /tmp/answers.zip
-          rm -rf /tmp/answers && mkdir -p /tmp/answers
-          unzip -q /tmp/answers.zip -d /tmp/answers
-          found=$(find /tmp/answers -name benchmark.json -print -quit)
-          if [ -z "$found" ]; then
-            echo "::error::Artifact $name contains no benchmark.json"
-            exit 1
-          fi
-          dest="results/$(printf '%s' "$MODEL" | tr '/' '_')"
-          mkdir -p "$dest"
-          cp -a "$(dirname "$found")/." "$dest/"
-          echo "restored $(find "$dest" -maxdepth 1 -type f | wc -l) files into $dest"
-
-      - name: Run benchmark
-        if: ${{ inputs.mode == 'run' }}
-        env:
-          LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
-          LLM_BENCH_JUDGE_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
-          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/tf-plugins
-          LLM_BENCH_TIMEOUT: "600"
-          LLM_BENCH_WORKERS: "1"
-          LLM_BENCH_MAX_TOKENS: "4096"
-          LLM_BENCH_JUDGE_MAX_TOKENS: "8192"
-        run: |
-          ./llm-bench test "${{ matrix.model }}" \
-            --backend openrouter \
-            --judge "${{ inputs.judge || 'claude-opus-5-5' }}" \
-            --judge-backend teamorouter \
-            ${{ inputs.fresh && '--fresh' || '' }}
-
-      - name: Re-judge stored answers
-        if: ${{ inputs.mode == 'judge-only' }}
-        env:
-          LLM_BENCH_API_KEY: ${{ secrets.LLM_BENCH_API_KEY }}
-          LLM_BENCH_JUDGE_API_KEY: ${{ secrets.TEAMOROUTER_API_KEY }}
-          LLM_BENCH_TIMEOUT: "600"
-          LLM_BENCH_WORKERS: "1"
-          LLM_BENCH_MAX_TOKENS: "4096"
-          LLM_BENCH_JUDGE_MAX_TOKENS: "8192"
-        run: |
-          ./llm-bench judge "${{ matrix.model }}" "${{ inputs.judge || 'claude-opus-5-5' }}" \
-            --judge-backend teamorouter \
-            --force
-
-      - name: Upload results
+      - name: Upload the encrypted series
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.slug.outputs.name }}
-          path: results/
-          if-no-files-found: warn
+          name: qwen3-coder-3x
+          path: qwen3-coder-3x.cms
+          if-no-files-found: ignore
