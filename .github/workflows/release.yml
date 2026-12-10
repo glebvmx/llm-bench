@@ -1,0 +1,175 @@
+# Verify a tagged snapshot and publish the release.
+#
+# The version line is 0.x. The version lives in benchmark/__init__.py and is the single
+# source of truth: pyproject.toml reads it via [tool.setuptools.dynamic].
+#
+# Releasing:
+#   1. bump __version__ in benchmark/__init__.py
+#   2. cut the CHANGELOG section for that version
+#   3. merge through a PR, let CI go green
+#   4. git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
+#   5. this workflow re-checks the published snapshot and publishes the GitHub release
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'glebvmx/llm-bench' && github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch the published tag anonymously
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/release"
+          git -c credential.helper= clone --branch "$GITHUB_REF_NAME" --single-branch \
+            https://github.com/glebvmx/llm-bench.git "$RUNNER_TEMP/release/src"
+          test "$(git -C "$RUNNER_TEMP/release/src" rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+          terraform_wrapper: false
+
+      - name: Install kubeconform
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/kubeconform.tgz \
+            "https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz"
+          sudo tar -xzf /tmp/kubeconform.tgz -C /usr/local/bin kubeconform
+          kubeconform -v
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.0"
+
+      - name: Check the tag against the package version
+        working-directory: $runner.temp}}/release/src
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$GITHUB_REF_NAME#v}"
+          actual="$(python3 - <<'PY'
+          import ast
+          for line in open("benchmark/__init__.py", encoding="utf-8"):
+              if line.startswith("__version__"):
+                  print(ast.literal_eval(line.split("=", 1)[1].strip()))
+                  break
+          PY
+          )"
+          if [ "$actual" != "$expected" ]; then
+            printf 'tag %s does not match package version %s\n' "$expected" "$actual" >&2
+            exit 1
+          fi
+          printf 'package version %s matches tag %s\n' "$actual" "$GITHUB_REF_NAME"
+
+      - name: Build and install the wheel
+        working-directory: $runner.temp}}/release/src
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          python -m pip install --upgrade pip
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -m pip install dist/*.whl
+          python -m pip check
+          python -c 'import benchmark, importlib.metadata as m; print("installed", benchmark.__version__, m.version("llm-bench"))'
+
+      - name: Quality gates
+        working-directory: $runner.temp}}/release/src
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          python -m pip install pytest ruff black
+          black --check benchmark tests
+          ruff check benchmark tests
+          pytest tests/ -q -k 'not Live' -W ignore::pytest.PytestCollectionWarning
+
+      - name: Extract the release notes
+        working-directory: $runner.temp}}/release/src
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$GITHUB_REF_NAME" CHANGELOG.md "$RUNNER_TEMP/notes.md" <<'PY'
+          import sys
+
+          tag, changelog, out = sys.argv[1], sys.argv[2], sys.argv[3]
+          version = tag[1:] if tag.startswith("v") else tag
+          lines = open(changelog, encoding="utf-8").read().splitlines()
+          body = []
+          for index, line in enumerate(lines):
+              if line.startswith("## [") and version in line:
+                  for following in lines[index + 1:]:
+                      if following.startswith("## ["):
+                          break
+                      body.append(following)
+                  break
+          text = "\n".join(body).strip() or "See CHANGELOG.md."
+          open(out, "w", encoding="utf-8").write(text + "\n")
+          print("release notes: %d chars" % len(text))
+          PY
+
+      - name: Upload the verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-verification-$github.ref_name}}
+          path: $runner.temp}}/notes.md
+          retention-days: 7
+
+  publish:
+    needs: verify
+    if: always() && github.repository == 'glebvmx/llm-bench' && github.ref_type == 'tag' && needs.verify.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the tested release
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/publish"
+          git -c credential.helper= clone --branch "$GITHUB_REF_NAME" --single-branch \
+            https://github.com/glebvmx/llm-bench.git "$RUNNER_TEMP/publish/src"
+          test "$(git -C "$RUNNER_TEMP/publish/src" rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Download the release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-verification-$github.ref_name}}
+          path: $runner.temp}}/publish
+
+      - name: Publish the GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: $github.token }}
+          TAG: $github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/publish/notes.md" \
+            --verify-tag

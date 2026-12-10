@@ -92,6 +92,9 @@ make test
 4. Fill out the PR template
 5. Ensure CI is green
 
+Releases follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). The version lives in
+`benchmark/__init__.py` and nowhere else.
+
 ## Questions
 
 Open a GitHub Discussion or Issue. For security reports, see [SECURITY.md](SECURITY.md).

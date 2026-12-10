@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Consolidated benchmark: one 70-test suite, objective validators for
-Go, Kubernetes and Terraform, a cross-family LLM judge for the knowledge tests, and a single
-scoring model.
+## [0.1.0] - 2026-12-10
+
+First release of the consolidated benchmark: one 70-test suite with objective validators for
+Go, Kubernetes and Terraform, a cross-family LLM judge for the knowledge tests, the versioned
+`defensive-security` profile, and a single scoring model.
+
+The version line restarts at **0.1.0**. Earlier work was consolidated into a single history;
+the old `v2.3.0` tag is kept for reference and is superseded by this release.
 
 ### Added
 
