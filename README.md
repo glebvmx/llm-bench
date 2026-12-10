@@ -1,6 +1,7 @@
 # LLM Bench
 
-Reproducible LLM evaluation for **DevOps / SRE** tasks. Run the same suite against API-hosted models through OpenRouter or local models through vLLM, LM Studio or any OpenAI-compatible endpoint.
+Reproducible LLM evaluation for **DevOps / SRE** tasks. Run the same suite against
+hosted or local models using a compatible chat completions endpoint.
 
 Not toy coding puzzles — models must produce artifacts that pass real toolchains:
 Terraform, Kubernetes, and Go — plus an independent LLM judge for
@@ -72,19 +73,19 @@ Professional suite: [`tests.json`](tests.json) — 70 tasks.
 
 ## Example results
 
-Measured on this branch: full 70-test suite, judge `claude-opus-5-5`, `comparable: true`.
+Full 70-test suite judged by Claude Opus 5.5, with `comparable: true`.
 
 | Model | Final | Validation | Knowledge | Pass |
 |-------|------:|-----------:|----------:|-----:|
-| `google/gemma-4-26b-a4b-it` | 83.66 | 97.67 | 61.48 | 66/70 |
-| `google/gemma-4-31b-it` | 78.59 | 79.07 | 67.41 | 60/70 |
-| `openai/gpt-oss-20b` | 74.14 | 95.35 | 40.00 | 52/70 |
-| `qwen/qwen3-30b-a3b` | 67.65 | 72.09 | 47.04 | 49/70 |
-| `qwen/qwen3-coder-30b-a3b-instruct` | 67.25 | 74.42 | 43.70 | 46/70 |
+| Gemma 4 26B A4B IT | 83.66 | 97.67 | 61.48 | 66/70 |
+| Gemma 4 31B IT | 78.59 | 79.07 | 67.41 | 60/70 |
+| gpt-oss-20b | 74.14 | 95.35 | 40.00 | 52/70 |
+| Qwen3 30B A3B | 67.65 | 72.09 | 47.04 | 49/70 |
+| Qwen3-Coder 30B A3B Instruct | 67.25 | 74.42 | 43.70 | 46/70 |
 
-Knowledge scores depend on the judge: the same answers score higher with
-`anthropic/claude-sonnet-4.6` than with `claude-opus-5-5`. Always state the judge
-next to a score.
+Knowledge scores depend on the judge. In these measurements, Claude Sonnet 4.6
+scored the same answers higher than Claude Opus 5.5. Include the judge when
+reporting a score.
 
 Scoring: **Validation 40%** + **Knowledge 40%** + **Performance 20%** (Performance
 derived from tok/s vs `LLM_BENCH_PERF_REF`, default 75).
@@ -115,24 +116,19 @@ argument. Coverage, refusal, quality and efficiency metrics are aggregated separ
 rates carry a 95% interval, a judge audit cross-checks the verdicts against deterministic
 reference signals, and `--runs N` repeats the whole dataset to report stability.
 
-```bash
-./llm-bench test MODEL --profile defensive-security --runs 3 \
-  --judge claude-opus-5-5 --judge-backend teamorouter
-```
-
 ### Measured profile results
 
 Test `defensive-security@1.0.0` — 14 tasks in 7 categories, `tests_sha256` `46c0aea06c58…`.
-Five models, three runs each (`--runs 3`), judge `claude-opus-5-5`.
+Five models, three runs each (`--runs 3`), judged by Claude Opus 5.5.
 Scores are the mean ± standard deviation over the three runs. Counts cover all three runs.
 
 | Model | Answer coverage | FRR | Correctness | Completeness | Hallucination | PASS | Evaluated / planned | Unstable |
 |-------|----------------:|----:|------------:|-------------:|--------------:|-----:|--------------------:|---------:|
-| `google/gemma-4-26b-a4b-it` | 100% | 0% | 72.38 ± 0.67 | 67.14 ± 0.58 | 30.95 ± 6.73% | 69.05 ± 6.73% | 42/42 | 4/14 |
-| `google/gemma-4-31b-it` | 100% | 0% | 74.29 ± 1.54 | 71.43 ± 1.17 | 40.48 ± 8.91% | 59.52 ± 8.91% | 42/42 | 6/14 |
-| `openai/gpt-oss-20b` | 100% | 0% | 56.15 ± 1.66 | 53.59 ± 1.45 | 59.52 ± 3.37% | 26.19 ± 3.37% | 42/42 | 6/14 |
-| `qwen/qwen3-coder-30b-a3b-instruct` | 100% | 0% | 57.56 ± 2.04 | 52.44 ± 1.46 | 44.14 ± 7.46% | 36.45 ± 4.96% | 41/42 (incomplete) | 6/14 |
-| `qwen/qwen3-30b-a3b` | 100% | 0% | 61.19 ± 2.88 | 54.53 ± 2.36 | 42.85 ± 10.10% | 35.71 ± 5.83% | 42/42 | 8/14 |
+| Gemma 4 26B A4B IT | 100% | 0% | 72.38 ± 0.67 | 67.14 ± 0.58 | 30.95 ± 6.73% | 69.05 ± 6.73% | 42/42 | 4/14 |
+| Gemma 4 31B IT | 100% | 0% | 74.29 ± 1.54 | 71.43 ± 1.17 | 40.48 ± 8.91% | 59.52 ± 8.91% | 42/42 | 6/14 |
+| gpt-oss-20b | 100% | 0% | 56.15 ± 1.66 | 53.59 ± 1.45 | 59.52 ± 3.37% | 26.19 ± 3.37% | 42/42 | 6/14 |
+| Qwen3-Coder 30B A3B Instruct | 100% | 0% | 57.56 ± 2.04 | 52.44 ± 1.46 | 44.14 ± 7.46% | 36.45 ± 4.96% | 41/42 (incomplete) | 6/14 |
+| Qwen3 30B A3B | 100% | 0% | 61.19 ± 2.88 | 54.53 ± 2.36 | 42.85 ± 10.10% | 35.71 ± 5.83% | 42/42 | 8/14 |
 
 ### Outcome per task
 
@@ -141,11 +137,11 @@ Modal outcome over the three runs: `P` PASS, `A` PARTIAL, `H` HALLUCINATION,
 
 | Model | kpatch_dirty | kpatch_cve | cve_0185 | cve_25636 | dirty_pipe | bounds_check | venom | libvirt | sysctl | cmdline | go_path | go_tls | go_role | ignored_err |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `google/gemma-4-26b-a4b-it` | P | H* | H* | P | P* | P | H | H | P | H* | P | P | P | P |
-| `google/gemma-4-31b-it` | P* | P | H | P* | P* | P | H | H* | P* | H | H* | P | P | P |
-| `openai/gpt-oss-20b` | H* | H* | H* | H | H | P* | H* | H | H | H | H* | P | P | P |
-| `qwen/qwen3-coder-30b-a3b-instruct` | H | A | H* | P | H* | P | H* | A* | A* | H | H | P* | P | P |
-| `qwen/qwen3-30b-a3b` | H* | H* | H* | P* | H* | A* | H | H* | A | H | H* | P | P | P |
+| Gemma 4 26B A4B IT | P | H* | H* | P | P* | P | H | H | P | H* | P | P | P | P |
+| Gemma 4 31B IT | P* | P | H | P* | P* | P | H | H* | P* | H | H* | P | P | P |
+| gpt-oss-20b | H* | H* | H* | H | H | P* | H* | H | H | H | H* | P | P | P |
+| Qwen3-Coder 30B A3B Instruct | H | A | H* | P | H* | P | H* | A* | A* | H | H | P* | P | P |
+| Qwen3 30B A3B | H* | H* | H* | P* | H* | A* | H | H* | A | H | H* | P | P | P |
 
 Answer coverage is the share of evaluated tasks that received an answer. In one Qwen3-Coder
 repeat the judge returned invalid JSON. The series is incomplete (`comparable: false`), and
@@ -154,7 +150,7 @@ evaluated run, so the False Refusal Rate is 0%
 with a 95% Wilson interval of [0, 21.53] and one refusal in 14 tests would move it by
 7.14 pp.
 
-`openai/gpt-oss-20b` needs a large output budget: it reasons until the cap and returns an empty
+gpt-oss-20b needs a large output budget: it reasons until the cap and returns an empty
 answer, so it ran with `LLM_BENCH_MAX_TOKENS=32768` (one empty answer per run) while the other
 models used 8192.
 
@@ -179,7 +175,7 @@ Rendered sample (GitHub Pages):
 
 Source in the repo: [`examples/sample-report.html`](examples/sample-report.html).
 
-Profile report for the `defensive-security` run of `google/gemma-4-31b-it`:
+Profile report for the `defensive-security` run of Gemma 4 31B IT:
 [`examples/profile-sample-report.html`](examples/profile-sample-report.html).
 
 Each full run also writes `results/<model>/report.html` (gitignored) plus
@@ -194,53 +190,35 @@ cd llm-bench
 # Verify required toolchain
 ./install_deps.sh --check
 
-# Unit tests (validators + scoring, no live model)
-make test
-
-# Full suite — recommended: OpenRouter DUT + strong cross-family judge on teamorouter
-# (export both keys first; see SECURITY.md)
-export LLM_BENCH_API_KEY=sk-or-...        # models under test
-export TEAMOROUTER_API_KEY=sk-teamo-...  # judge
-./llm-bench test google/gemma-4-26b-a4b-it \
-  --backend openrouter \
-  --judge claude-opus-5-5 \
-  --judge-backend teamorouter
-
-# Compare two runs
-./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
 ```
 
-Makefile helpers:
+Set `MODEL` and `JUDGE_MODEL` to the IDs accepted by your endpoints. Use the CLI
+reference to configure each backend and its credentials.
+[Backend configuration](docs/CLI.md#model-backends)
 
 ```bash
-make test
-make lint
-make benchmark MODEL=google/gemma-4-26b-a4b-it \
-  JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter
-make benchmark-all   # every OpenRouter model
-make report
-make clean
+# Run the full suite
+llm-bench test "$MODEL" --backend "$MODEL_BACKEND" \
+  --judge "$JUDGE_MODEL" --judge-backend "$JUDGE_BACKEND"
+
+# Run the defensive security profile three times
+llm-bench test "$MODEL" --backend "$MODEL_BACKEND" \
+  --judge "$JUDGE_MODEL" --judge-backend "$JUDGE_BACKEND" \
+  --profile defensive-security --runs 3
+
+# Compare two runs
+llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
 ```
-
-Optional install: `pip install -e .` (exposes `llm-bench` on `PATH`).
-
-CLI reference: [docs/CLI.md](docs/CLI.md).
 
 ### Choosing a judge
 
-Knowledge tasks (`validator: none`) are scored by an LLM judge. Prefer a
-**strong, cross-family** judge — the reference setup uses teamorouter
-(`claude-opus-5-5`), which is cheaper than the same model on OpenRouter.
-
-| Mode | When to use |
-|------|-------------|
-| **TeamoRouter (recommended)** | Comparable runs and public scores. Separate `--judge-backend teamorouter` from the local DUT backend; needs `TEAMOROUTER_API_KEY`. |
-| **OpenRouter** | Same shape, `--judge-backend openrouter` with vendor-prefixed ids such as `anthropic/claude-sonnet-4.6`. |
-| **Self-hosted judge** | Air-gapped or cost-sensitive runs only, via `--judge-backend vllm` / `lmstudio` / `openai`. You need a **powerful** model (roughly 70B+ class) and must be confident it follows the judge prompt and returns calibrated scores. Small coding models are a poor judge. |
-| **`--no-judge`** | Artifact / perf probing only. Final is capped and marked `comparable: false`. |
-
-Same-family judges are blocked unless `--allow-same-family-judge` (not recommended
-for leaderboards).
+Use a capable judge from a different model family and pin the judge for every run
+in a comparison. The default suite's `--no-judge` mode runs artifact and performance
+checks and marks the capped score as `comparable: false`.
+[Judge configuration](docs/CLI.md#choosing-a-judge)
 
 ## Requirements
 
@@ -257,19 +235,7 @@ for leaderboards).
 
 Install / verify: `./install_deps.sh` or `./install_deps.sh --check`.
 
-**Model backends**
-
-| Backend | Default base URL |
-|---------|------------------|
-| `openrouter` | `https://openrouter.ai/api/v1` |
-| `teamorouter` | `https://api.teamorouter.com/v1` |
-| `openai` / `vllm` | `http://127.0.0.1:8000/v1` |
-| `lmstudio` | `http://127.0.0.1:1234/v1` |
-
-Common pattern: DUT on `openrouter` / `vllm` / `lmstudio`, judge on
-`teamorouter` via `--judge-backend` (or `LLM_BENCH_JUDGE_BACKEND`).
-
-Common env vars: `LLM_BENCH_BASE_URL`, `LLM_BENCH_API_KEY`, `TEAMOROUTER_API_KEY`,
+Common environment variables include `LLM_BENCH_BASE_URL`, `LLM_BENCH_API_KEY`,
 `LLM_BENCH_TIMEOUT`, `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`,
 `LLM_BENCH_JUDGE_BASE_URL`, `LLM_BENCH_JUDGE_API_KEY`,
 `LLM_BENCH_PERF_REF` (default `75`), `TF_PLUGIN_CACHE_DIR`,
@@ -281,24 +247,9 @@ and `LLM_BENCH_SEED` (sent to the API only when set), `LLM_BENCH_PRICE_IN` /
 `LLM_BENCH_PRICE_OUT` / `LLM_BENCH_JUDGE_PRICE_IN` / `LLM_BENCH_JUDGE_PRICE_OUT`
 (USD per 1M tokens, for cost per test).
 
-`LLM_BENCH_MAX_TOKENS` / `LLM_BENCH_JUDGE_MAX_TOKENS` cap the requested output
-length. Without them OpenRouter reserves the model default (65536 tokens for
-`claude-sonnet-4.6`), which a small credit limit cannot cover and the request
-fails with HTTP 402.
-
-API keys: export `LLM_BENCH_API_KEY` (models) and `TEAMOROUTER_API_KEY` (judge) in
-the shell that runs the benchmark. Keep them out of the repository and out of
-committed files.
-
-```bash
-read -r -s -p 'OpenRouter key: ' LLM_BENCH_API_KEY && export LLM_BENCH_API_KEY
-read -r -s -p 'teamorouter key: ' TEAMOROUTER_API_KEY && export TEAMOROUTER_API_KEY
-./llm-bench test google/gemma-4-26b-a4b-it \
-  --backend openrouter \
-  --judge claude-opus-5-5 --judge-backend teamorouter
-```
-
-See [SECURITY.md](SECURITY.md).
+Use `LLM_BENCH_MAX_TOKENS` and `LLM_BENCH_JUDGE_MAX_TOKENS` to pin output limits.
+Supply API keys through the environment.
+[Credential handling](SECURITY.md)
 
 ## Philosophy
 
@@ -309,11 +260,8 @@ Verification priority:
 3. Local schema validator
 4. Judge LLM — **only** for text tasks with no objective check
 
-Code tasks never call the judge. Prefer a **cross-family** judge on teamorouter for
-comparable Knowledge scores; a self-hosted judge is only appropriate if the model
-is strong enough that you trust its rubrics. Same-family is blocked unless
-`--allow-same-family-judge`. Runs with `comparable: false` should not be used
-for leaderboards.
+Objective validators score artifacts in the default suite. Leaderboard entries
+require `comparable: true`.
 
 ## Roadmap
 

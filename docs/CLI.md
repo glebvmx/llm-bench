@@ -85,6 +85,22 @@ Env vars: `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`, `LLM_BENCH_JUDGE_BASE_UR
 `LLM_BENCH_JUDGE_MAX_TOKENS` (caps the judge output; the judge thinks before answering,
 so keep it well above the DUT budget).
 
+### Model backends
+
+Use the model ID and backend name for each endpoint. The quick start uses
+`MODEL_BACKEND` and `JUDGE_BACKEND` as shell variables for those backend names.
+
+| Backend | Default base URL |
+|---------|------------------|
+| `openrouter` | `https://openrouter.ai/api/v1` |
+| `teamorouter` | `https://api.teamorouter.com/v1` |
+| `openai` / `vllm` | `http://127.0.0.1:8000/v1` |
+| `lmstudio` | `http://127.0.0.1:1234/v1` |
+
+Override these URLs with `--base-url` and `--judge-base-url`. Set
+`LLM_BENCH_API_KEY` for the model endpoint and `LLM_BENCH_JUDGE_API_KEY` for a
+separate judge endpoint, when authentication is required.
+
 ### judge
 
 ```bash
