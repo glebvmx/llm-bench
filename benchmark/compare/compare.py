@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from benchmark.profiles.defensive_security import evaluation_counts
+
 
 def _load(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -26,6 +28,19 @@ def _profile_metric(data: dict[str, Any], block: str, key: str) -> float | None:
     metrics = data.get("profile_metrics") or {}
     value = (metrics.get(block) or {}).get(key)
     return None if value is None else float(value)
+
+
+def _profile_pass(metrics: dict[str, Any]) -> str:
+    stability = metrics.get("stability") or {}
+    pass_rate = stability.get("pass_rate") or {}
+    if stability:
+        mean = pass_rate.get("mean")
+        stddev = pass_rate.get("stddev")
+        if mean is not None and stddev is not None:
+            return f"{mean:.2f} ± {stddev:.2f}%"
+        return "n/a"
+    rate = (metrics.get("quality") or {}).get("pass_rate")
+    return "n/a" if rate is None else f"{rate:.2f}%"
 
 
 def _winner(
@@ -54,6 +69,11 @@ def compare_benchmarks(path_a: Path, path_b: Path) -> str:
     b = _load(path_b)
     an = a.get("model", path_a.stem)
     bn = b.get("model", path_b.stem)
+    a_profile = a.get("profile")
+    b_profile = b.get("profile")
+    profile_comparison = bool(a_profile or b_profile)
+    comparable = a.get("comparable") is not False and b.get("comparable") is not False
+    rank = comparable and not profile_comparison
 
     lines: list[str] = []
     lines.append("======== LLM Bench Compare ========")
@@ -69,19 +89,21 @@ def compare_benchmarks(path_a: Path, path_b: Path) -> str:
         higher_better: bool = True,
         fmt: str = ".2f",
     ) -> None:
-        w = _winner(an, bn, av, bv, higher_better=higher_better)
         as_ = "n/a" if av is None else format(av, fmt)
         bs_ = "n/a" if bv is None else format(bv, fmt)
-        lines.append(f"{label}: A={as_}  B={bs_}  → {w}")
+        line = f"{label}: A={as_}  B={bs_}"
+        if rank:
+            line += f"  → {_winner(an, bn, av, bv, higher_better=higher_better)}"
+        lines.append(line)
 
-    row("Final score", a.get("final_score"), b.get("final_score"))
-    lines.append(
-        f"Winner: {_winner(an, bn, a.get('final_score'), b.get('final_score'))}"
-    )
-    if a.get("comparable") is False or b.get("comparable") is False:
+    if not profile_comparison:
+        row("Final score", a.get("final_score"), b.get("final_score"))
+    if rank:
         lines.append(
-            "WARNING: one or both runs marked comparable=false — treat ranking cautiously"
+            f"Winner: {_winner(an, bn, a.get('final_score'), b.get('final_score'))}"
         )
+    if not comparable:
+        lines.append("WARNING: one or both runs marked comparable=false")
         for label, data in (("A", a), ("B", b)):
             for n in data.get("notes") or []:
                 lines.append(f"  [{label}] {n}")
@@ -115,9 +137,7 @@ def compare_benchmarks(path_a: Path, path_b: Path) -> str:
         fmt=".0%",
     )
 
-    a_profile = a.get("profile")
-    b_profile = b.get("profile")
-    if a_profile or b_profile:
+    if profile_comparison:
         lines.append("")
         lines.append("--- Profile metrics ---")
         if a_profile != b_profile:
@@ -134,6 +154,18 @@ def compare_benchmarks(path_a: Path, path_b: Path) -> str:
                     "comparable"
                 )
             lines.append("Profile runs have no final score; compare the rows below.")
+            for label, data in (("A", a), ("B", b)):
+                metrics = data.get("profile_metrics") or {}
+                counts = evaluation_counts(metrics)
+                lines.append(
+                    f"PASS [{label}]: {_profile_pass(metrics)}"
+                    f"  Evaluated / planned: {counts['evaluated']}/{counts['planned']}"
+                )
+                if counts["infra_errors"]:
+                    lines.append(
+                        f"WARNING: [{label}] incomplete evaluation "
+                        f"({counts['infra_errors']} INFRA_ERROR)"
+                    )
             row(
                 "Coverage",
                 _profile_metric(a, "coverage", "coverage_rate"),

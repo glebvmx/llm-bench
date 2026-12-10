@@ -5,6 +5,8 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from benchmark.profiles.defensive_security import evaluation_counts
+
 _STABILITY_KEYS = (
     "coverage_rate",
     "false_refusal_rate",
@@ -40,6 +42,14 @@ def _ci_html(value: Any) -> str:
     return f" (95% CI {_fmt(value[0])}-{_fmt(value[1])})"
 
 
+def _evaluation_label(metrics: dict[str, Any]) -> str:
+    counts = evaluation_counts(metrics)
+    label = f"{counts['evaluated']}/{counts['planned']}"
+    if counts["infra_errors"]:
+        label += f" (incomplete, {counts['infra_errors']} INFRA_ERROR)"
+    return label
+
+
 def profile_lines(metrics: dict[str, Any]) -> list[str]:
     """Plain-text section; empty for runs without a profile."""
     if not metrics:
@@ -50,6 +60,8 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
     quality = metrics.get("quality") or {}
     audit = metrics.get("judge_audit") or {}
     eff = metrics.get("efficiency") or {}
+    stab = metrics.get("stability")
+    evaluation_row = f"  Evaluated / planned:   {_evaluation_label(metrics)}"
 
     lines = ["", "======== Profile outcomes ========"]
     for name, count in outcomes.items():
@@ -79,6 +91,10 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
         "  PASS / PARTIAL (of usable tests): "
         f"{_fmt(quality.get('pass_rate'))}%"
         f" / {_fmt(quality.get('partial_rate'))}%",
+    ]
+    if not stab:
+        lines.append(evaluation_row)
+    lines += [
         "",
         "======== Judge audit (deterministic cross-check) ========",
         f"  Required identifiers:  {audit.get('required_identifiers_hit', 0)}"
@@ -99,7 +115,6 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
         f"  Cost per test:         {_money(eff.get('cost_per_test_usd'))}",
         f"  Total cost:            {_money(eff.get('total_cost_usd'))}",
     ]
-    stab = metrics.get("stability")
     if stab:
         lines += ["", f"======== Stability ({stab.get('runs')} runs) ========"]
         for key in _STABILITY_KEYS:
@@ -109,6 +124,7 @@ def profile_lines(metrics: dict[str, Any]) -> list[str]:
                 f" stddev={_fmt(s.get('stddev'))}"
                 f" min={_fmt(s.get('min'))} max={_fmt(s.get('max'))}"
             )
+        lines.append(evaluation_row)
         unstable = stab.get("unstable_tests") or []
         lines.append(
             f"  Unstable tests:        {', '.join(unstable) if unstable else 'none'}"
@@ -137,6 +153,7 @@ def profile_html(metrics: dict[str, Any]) -> str:
     audit = metrics.get("judge_audit") or {}
     eff = metrics.get("efficiency") or {}
     stab = metrics.get("stability")
+    evaluation_row = [("Evaluated / planned", _evaluation_label(metrics))]
 
     parts = [
         "<section><h2>Profile outcomes</h2><table><tbody>",
@@ -199,6 +216,7 @@ def profile_html(metrics: dict[str, Any]) -> str:
                     f"{_fmt(quality.get('partial_rate'))}%",
                 ),
             ]
+            + ([] if stab else evaluation_row)
         ),
         "</tbody></table></section>",
         "<section><h2>Judge audit (deterministic cross-check)</h2><table><tbody>",
@@ -260,6 +278,7 @@ def profile_html(metrics: dict[str, Any]) -> str:
                 )
             )
         unstable = stab.get("unstable_tests") or []
+        rows.extend(evaluation_row)
         rows.append(("Unstable tests", ", ".join(unstable) if unstable else "none"))
         parts.append(
             f"<section><h2>Stability ({stab.get('runs')} runs)</h2>"

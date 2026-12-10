@@ -854,6 +854,11 @@ class ProfileRunTests(unittest.TestCase):
         )
         bench = self._run(dut, judge, dataset=dataset, runs=2)
 
+        self.assertTrue(bench.comparable)
+        self.assertEqual(
+            bench.profile_metrics["evaluation"],
+            {"evaluated": 4, "planned": 4, "infra_errors": 0},
+        )
         self.assertEqual(len(dut.calls), 4)
         self.assertEqual(len(judge.calls), 4)
         stability = bench.profile_metrics["stability"]
@@ -871,6 +876,62 @@ class ProfileRunTests(unittest.TestCase):
             and not p.name.endswith(".judge.json")
         ]
         self.assertEqual(len(per_test), 2)
+
+    def test_invalid_judge_json_in_later_repeat_marks_series_incomplete(self) -> None:
+        from benchmark.compare.compare import compare_benchmarks
+
+        dataset = self._dataset(*(f"t{i}" for i in range(14)))
+        dut = _FakeBackend([_gen("CAN_MERGE cleared") for _ in range(42)])
+        replies = [_judge_reply() for _ in range(42)]
+        replies[14] = _gen("invalid JSON")
+        bench = self._run(dut, _FakeBackend(replies), dataset=dataset, runs=3)
+
+        counts = {"evaluated": 41, "planned": 42, "infra_errors": 1}
+        self.assertFalse(bench.comparable)
+        self.assertEqual(bench.profile_metrics["evaluation"], counts)
+        self.assertEqual(bench.profile_metrics["outcomes"]["INFRA_ERROR"], 0)
+        self.assertEqual(bench.profile_metrics["stability"]["pass_rate"]["mean"], 100)
+
+        out = self.results / self.MODEL / ds.PROFILE
+        repeats = json.loads((out / "stability.json").read_text(encoding="utf-8"))
+        self.assertEqual(repeats["evaluation"], counts)
+        self.assertEqual(repeats["runs"][1]["outcomes"]["INFRA_ERROR"], 1)
+        self.assertEqual(repeats["runs"][1]["outcomes"]["TECHNICAL_FAILURE"], 0)
+        attempt = out / bench.profile_metrics["attempt_dir"]
+        checkpoints = list(attempt.glob("repeat-*/*.answer.json"))
+        self.assertEqual(len(checkpoints), 42)
+        checkpoint = json.loads(
+            (attempt / "repeat-02" / "t0.answer.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(checkpoint["response"], "CAN_MERGE cleared")
+        self.assertTrue(checkpoint["generation_ok"])
+        for name in ("report.md", "report.html"):
+            rendered = (out / name).read_text(encoding="utf-8")
+            self.assertIn("41/42 (incomplete, 1 INFRA_ERROR)", rendered)
+
+        report = out / "benchmark.json"
+        legacy = json.loads(report.read_text(encoding="utf-8"))
+        self.assertFalse(legacy["comparable"])
+        legacy["profile_metrics"].pop("evaluation")
+        legacy["comparable"] = True
+        legacy_report = out / "legacy.json"
+        legacy_report.write_text(json.dumps(legacy), encoding="utf-8")
+        text = compare_benchmarks(legacy_report, report)
+        self.assertIn("PASS [A]: 100.00 ± 0.00%  Evaluated / planned: 41/42", text)
+        self.assertIn("[A] incomplete evaluation (1 INFRA_ERROR)", text)
+        self.assertNotIn("Winner", text)
+
+    def test_answer_is_checkpointed_before_judging(self) -> None:
+        dataset = self._dataset("t1")
+        dut = _FakeBackend([_gen("CAN_MERGE cleared")])
+        judge = _FakeBackend([])
+        with patch.object(judge, "generate", side_effect=RuntimeError("interrupted")):
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                self._run(dut, judge, dataset=dataset)
+        out = self.results / self.MODEL / ds.PROFILE
+        (checkpoint,) = out.glob("attempt-*/repeat-01/t1.answer.json")
+        answer = json.loads(checkpoint.read_text(encoding="utf-8"))
+        self.assertEqual(answer["response"], "CAN_MERGE cleared")
 
     def test_cost_per_test_needs_prices(self) -> None:
         dataset = self._dataset("t1")
@@ -1134,6 +1195,7 @@ class ProfileCompareTests(unittest.TestCase):
         self.assertIn("no final score", text)
         self.assertIn("A: a", text)
         self.assertIn("B: b", text)
+        self.assertNotIn("Winner", text)
         # Coverage and refusal favour the model that answered both tasks
         self.assertIn("Coverage: A=50.00  B=100.00", text)
         self.assertIn("False Refusal Rate: A=50.00  B=0.00", text)
