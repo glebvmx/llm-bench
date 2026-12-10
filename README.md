@@ -321,6 +321,25 @@ for leaderboards.
 - [ ] SQLite / web UI on top of `RunStore`
 - [ ] Broader category coverage (Helm, systemd, networking)
 
+## Releases
+
+The version line is **0.x**. The version lives in `benchmark/__init__.py` and is the single
+source of truth — `pyproject.toml` reads it from there, so there is nothing to keep in sync.
+
+A release is cut by pushing an annotated tag:
+
+```bash
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin v0.1.0
+```
+
+The tag push runs [`.github/workflows/release.yml`](.github/workflows/release.yml): it re-checks
+out the published tag, checks that the tag matches the package version, builds and installs the
+wheel, runs `black`, `ruff` and `pytest`, and publishes the GitHub release with the matching
+`CHANGELOG` section.
+
+Steps and gates: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

@@ -1,44 +1,40 @@
 # Release Checklist
 
-Use this list before tagging a public release (e.g. `vX.Y.Z`).
+The version line is **0.x**. The version lives in `benchmark/__init__.py` and is the single
+source of truth — `pyproject.toml` reads it through `[tool.setuptools.dynamic]`. Do not
+edit a version number anywhere else.
 
-## Quality
+## 1. Prepare
+
+- [ ] `__version__` in `benchmark/__init__.py` bumped to the new version
+- [ ] `CHANGELOG.md` has a section for that version, with the date
+- [ ] `SECURITY.md` lists the new line as supported
+- [ ] `examples/` refreshed from a recent comparable run — the version inside the HTML
+      report is the version of the run that produced it
+- [ ] README / `docs/` updated for every user-visible change
+
+## 2. Quality gates
 
 - [ ] `make test` passes
-- [ ] `make lint` passes (formatting + ruff when available)
-- [ ] Validator unit / integration tests green (`tests/`)
-- [ ] Full benchmark is reproducible on a clean machine with `./install_deps.sh`
+- [ ] `make lint` passes (black + ruff)
+- [ ] `actionlint .github/workflows/*.yml` passes
+- [ ] A full benchmark run is reproducible on a clean machine (`./install_deps.sh`)
 
-## Docs & samples
+## 3. Publish
 
-- [ ] README updated (Quick Start, Requirements, sample results)
-- [ ] `docs/architecture.md` and `docs/CLI.md` match current CLI / scoring
-- [ ] `CHANGELOG.md` has a complete entry for this version
-- [ ] `examples/sample-report.html` refreshed from a recent comparable run
-- [ ] GitHub Pages workflow green; sample link renders at
-      `https://glebvmx.github.io/llm-bench/sample-report.html`
-- [ ] Version in `pyproject.toml` matches the release tag
-
-## Safety
-
+- [ ] Merged through a PR; CI green on `main`
 - [ ] No plaintext secrets in the tree (`git grep` for API keys / tokens)
-- [ ] `.env*`, key files and tokens ignored / untracked
-- [ ] No secret material committed — keys live in the environment or GitHub Actions secrets
-- [ ] `results/` not committed (sample report lives under `examples/` only)
-- [ ] SECURITY.md contact / process still accurate
-- [ ] If this history ever contained real secrets (even encrypted), rotate keys before the first public push
+- [ ] `results/` not committed — samples live under `examples/` only
+- [ ] Annotated tag: `git tag -a vX.Y.Z -m "vX.Y.Z"`
+- [ ] `git push origin vX.Y.Z`
 
-## GitHub
+Pushing the tag starts `.github/workflows/release.yml`, which re-checks out the published
+tag, verifies that the tag matches the package version, builds and installs the wheel, runs
+black / ruff / pytest, extracts the `CHANGELOG` section for that version, and publishes
+the GitHub release with it.
 
-- [ ] CI workflow green on the release commit
-- [ ] Issue / PR templates present under `.github/`
-- [ ] LICENSE, CODE_OF_CONDUCT.md, CONTRIBUTING.md present
-- [ ] Tag annotated: `git tag -a vX.Y.Z -m "vX.Y.Z"`
-- [ ] Release notes pasted from CHANGELOG
+## 4. After the release
 
-## Optional publish notes
-
-- [ ] Compare board uses only `comparable: true` runs
-- [ ] Published scores document the judge model **and** backend (prefer teamorouter / frontier; note if a self-hosted judge was used and why it was trusted)
-- [ ] Perf reference (`LLM_BENCH_PERF_REF`) documented if non-default
-- [ ] README Quick Start still shows the teamorouter judge as the recommended path
+- [ ] The GitHub release exists and its notes match the `CHANGELOG` section
+- [ ] The release workflow run is green
+- [ ] Pages redeployed if `examples/` changed

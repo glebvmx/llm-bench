@@ -4,9 +4,13 @@ Sample artifacts you can open without running a full benchmark.
 
 ## `sample-report.html`
 
-HTML report for `google/gemma-4-26b-a4b-it`, rendered with LLM Bench 2.3.0 from a stored
-70-test run; the judge was `claude-opus-5-5` on teamorouter
+HTML report for `google/gemma-4-26b-a4b-it`, rendered from a stored 70-test run; the model
+under test was served locally, the judge was `claude-opus-5-5` on teamorouter
 (`--judge-backend teamorouter`).
+
+The version in the header (`v2.2.0`) is the version of the **run** that produced the numbers, not
+the version of the current build: the sample is re-rendered from the stored result, so it stays
+identical to what `render_report_html` produces.
 
 Open it in a browser:
 
@@ -30,7 +34,8 @@ before a public release — see [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).
 HTML report for the `defensive-security` profile, rendered from a real three-run
 (`--runs 3`) measurement of `google/gemma-4-31b-it` with `claude-opus-5-5` as judge. It shows
 the profile sections: outcomes, coverage, refusal metrics, quality, judge audit, efficiency and
-the stability block with the unstable tests.
+the stability block with the unstable tests. The version in its header (`v2.3.0`) is the
+version of that run.
 
 ## `profile-results.json`
 

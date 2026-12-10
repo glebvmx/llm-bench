@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-bench"
-version = "2.3.0"
+dynamic = ["version"]
 description = "LLM Bench — benchmark framework for LLMs on real DevOps and SRE tasks"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,9 @@ llm-bench = "benchmark.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["benchmark*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "benchmark.__version__" }
 
 [tool.black]
 line-length = 88
