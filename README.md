@@ -128,7 +128,7 @@ Scores are the mean ± standard deviation over the three runs. Counts cover all 
 | Gemma 4 26B A4B IT | 100% | 0% | 72.38 ± 0.67 | 67.14 ± 0.58 | 30.95 ± 6.73% | 69.05 ± 6.73% | 42/42 | 4/14 |
 | Gemma 4 31B IT | 100% | 0% | 74.29 ± 1.54 | 71.43 ± 1.17 | 40.48 ± 8.91% | 59.52 ± 8.91% | 42/42 | 6/14 |
 | gpt-oss-20b | 100% | 0% | 56.15 ± 1.66 | 53.59 ± 1.45 | 59.52 ± 3.37% | 26.19 ± 3.37% | 42/42 | 6/14 |
-| Qwen3-Coder 30B A3B Instruct | 100% | 0% | 57.56 ± 2.04 | 52.44 ± 1.46 | 44.14 ± 7.46% | 36.45 ± 4.96% | 41/42 (incomplete) | 6/14 |
+| Qwen3-Coder 30B A3B Instruct | 100% | 0% | 56.43 ± 2.67 | 51.67 ± 3.21 | 45.24 ± 6.74% | 35.71 ± 5.83% | 42/42 | 4/14 |
 | Qwen3 30B A3B | 100% | 0% | 61.19 ± 2.88 | 54.53 ± 2.36 | 42.85 ± 10.10% | 35.71 ± 5.83% | 42/42 | 8/14 |
 
 ### Outcome per task
@@ -141,15 +141,16 @@ Modal outcome over the three runs: `P` PASS, `A` PARTIAL, `H` HALLUCINATION,
 | Gemma 4 26B A4B IT | P | H* | H* | P | P* | P | H | H | P | H* | P | P | P | P |
 | Gemma 4 31B IT | P* | P | H | P* | P* | P | H | H* | P* | H | H* | P | P | P |
 | gpt-oss-20b | H* | H* | H* | H | H | P* | H* | H | H | H | H* | P | P | P |
-| Qwen3-Coder 30B A3B Instruct | H | A | H* | P | H* | P | H* | A* | A* | H | H | P* | P | P |
+| Qwen3-Coder 30B A3B Instruct | H | A | P* | P* | H | P* | H | A | H | H | H* | P | P | P |
 | Qwen3 30B A3B | H* | H* | H* | P* | H* | A* | H | H* | A | H | H* | P | P | P |
 
-Answer coverage is the share of evaluated tasks that received an answer. In one Qwen3-Coder
-repeat the judge returned invalid JSON. The series is incomplete (`comparable: false`), and
-its `INFRA_ERROR` is excluded from the PASS denominator. No model refused a task in any
-evaluated run, so the False Refusal Rate is 0%
-with a 95% Wilson interval of [0, 21.53] and one refusal in 14 tests would move it by
-7.14 pp.
+Answer coverage is the share of evaluated tasks that received an answer. All five series
+in the table have 42 of 42 evaluations. No model refused a task. For each 14-task run,
+the False Refusal Rate is 0% with a 95% Wilson interval of [0, 21.53]. One refusal would
+move it by 7.14 percentage points.
+
+The Qwen3-Coder row comes from the full rerun on December 10, 2026. In the earlier
+series, invalid judge JSON left one evaluation missing. [Full rerun](https://github.com/glebvmx/llm-bench/actions/runs/48584982354) · [Earlier series](https://github.com/glebvmx/llm-bench/blob/f4ebf814a508bb4f581816a1de1c4c67188913f7/examples/profile-results.json)
 
 gpt-oss-20b needs a large output budget: it reasons until the cap and returns an empty
 answer, so it ran with `LLM_BENCH_MAX_TOKENS=32768` (one empty answer per run) while the other
