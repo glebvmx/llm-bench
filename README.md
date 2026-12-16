@@ -301,6 +301,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.
 Release process: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 Changelog: [CHANGELOG.md](CHANGELOG.md).
 
+## Author and documentation
+
+[Gleb Orlioglo](https://glebvmx.github.io/) · [Project overview](https://glebvmx.github.io/projects/llm-bench/) · [CLI guide](docs/CLI.md) · [Public reports](https://glebvmx.github.io/llm-bench/)
+
 ## License
 
 [MIT](LICENSE)
