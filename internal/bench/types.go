@@ -47,6 +47,7 @@ type JudgeVerdict struct {
 }
 
 type TestResult struct {
+	RetryMax              int            `json:"retry_max_tokens,omitempty"`
 	Name                  string         `json:"name"`
 	Category              string         `json:"category"`
 	Validator             string         `json:"validator"`

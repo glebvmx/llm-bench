@@ -252,6 +252,9 @@ func (cl *client) generate(ctx context.Context, prompt string) (GenerationResult
 			result.Error = err.Error()
 			return result, nil
 		}
+		result.Cost = data.Usage.Cost
+		result.PromptEvalCount = data.Usage.Input
+		result.EvalCount = data.Usage.Output
 		if len(data.Choices) == 0 || data.Choices[0].Message.Content == nil {
 			result.Error = "missing chat completion"
 			return result, nil
@@ -261,9 +264,6 @@ func (cl *client) generate(ctx context.Context, prompt string) (GenerationResult
 			return GenerationResult{}, errors.New("credential reflected by endpoint")
 		}
 		result.Ok = true
-		result.PromptEvalCount = data.Usage.Input
-		result.EvalCount = data.Usage.Output
-		result.Cost = data.Usage.Cost
 		if result.EvalCount != nil && elapsed > 0 {
 			result.TokensPerSec = roundedScore(float64(*result.EvalCount) / elapsed)
 		}

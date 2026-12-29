@@ -61,6 +61,28 @@ standard deviation, minimum and maximum of the headline metrics. Evaluation
 counts span all repeats. An infrastructure error in any repeat marks the
 series incomplete. See the [profile rubric](profiles/defensive-security.md).
 
+### Retry missing evaluations
+
+Append `--retry-missing` to the original `test` command after a run that
+produced a report with missing evaluations. Keep the results directory,
+model, judge, generation settings, dataset and repeat count unchanged.
+This option requires the per-task files and judge fingerprint from 0.1.2
+or later. It cannot be combined with `--fresh` or `--no-judge`.
+
+- A generation error requests only the missing answer and its evaluation.
+- A judge failure sends the saved answer back to the judge.
+- Completed tasks skip generation, validation and judging. This includes
+  failed validations, low scores and hallucination verdicts.
+- A profile repair creates a new attempt and preserves the prior repeats.
+  A series without gaps makes no API calls.
+- The spend journal includes previous OpenRouter attempts. Preserve the
+  original report to account for judge calls replaced by a successful retry.
+
+If the provider exhausted the output limit without returning an answer,
+`--retry-max-tokens N` can set a different cap for missing generations.
+The CLI records the override and excludes mixed-limit runs from rankings.
+The original judge limit still applies.
+
 ### Choosing a judge
 
 Pass `--judge MODEL`, a positional judge model or `LLM_BENCH_JUDGE`.
