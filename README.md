@@ -1,12 +1,61 @@
 # LLM Bench
 
-LLM Bench measures how well language models handle DevOps and SRE tasks. It
-builds and runs generated Go programs, validates Terraform and Kubernetes
-artifacts, and asks an independent judge to evaluate text answers. Run the
-same tasks against hosted APIs or local models served by Ollama, vLLM or
-LM Studio.
+Test language models on 70 DevOps and SRE tasks and a separate set of 14
+defensive security tasks. LLM Bench runs generated Go programs, checks
+Kubernetes and Terraform files, and sends written answers to a judge.
+Use a hosted API or serve a local model with Ollama, vLLM or LM Studio.
 
-[Quick start](#quick-start) · [Sample report](https://glebvmx.github.io/llm-bench/sample-report.html) · [CLI reference](docs/CLI.md) · [Architecture](docs/architecture.md)
+[Quick start](#quick-start) · [Run the three MoE models](#openrouter-batches) · [Scoring](docs/architecture.md#scoring) · [CLI guide](docs/CLI.md)
+
+## Results · 29 December 2026
+
+**GLM 5.2** passed 68 of 70 DevOps and SRE tasks and 12 of 14 security tasks.
+**DeepSeek V4 Flash 0731** passed all 43 automated checks. Its only miss in
+the main suite was a disk pressure diagnosis.
+
+| Model | DevOps & SRE | Score / 100 | Security |
+|:------|-------------:|------------:|---------:|
+| GLM 5.2 | 68/70 | 86.33 | 12/14 |
+| Gemma 4 31B IT | 66/70 | 84.55 | 11/14 |
+| DeepSeek V4 Flash 0731 | 69/70 | 88.00† | 11/14† |
+| Qwen3.6 35B A3B | 57/70 | 78.39† | 4/14 |
+
+† **Excluded from ranking.** Seven tasks still had no answer after retries at 8,192 tokens.
+We raised the limit to 32,768 for one main task each for DeepSeek and Qwen,
+plus five security tasks for DeepSeek. All 336 evaluations are complete.
+
+OpenRouter served the four models. Claude Opus 5.6 on TeamoRouter judged
+the written answers and the [security profile](docs/profiles/defensive-security.md).
+We ran each suite once per model and retried only missing results.
+Security passes are separate from the main score.
+
+<details>
+<summary>Pass counts by task type and score calculation</summary>
+
+| Model | Go | Kubernetes | Terraform | Written |
+|:------|---:|-----------:|----------:|--------:|
+| GLM 5.2 | 15/15 | 14/14 | 13/14 | 26/27 |
+| Gemma 4 31B IT | 15/15 | 14/14 | 13/14 | 24/27 |
+| DeepSeek V4 Flash 0731 | 15/15 | 14/14 | 14/14 | 26/27 |
+| Qwen3.6 35B A3B | 15/15 | 14/14 | 11/14 | 17/27 |
+
+The [70 tasks](tests.json) include 43 tool checks and 27 written answers.
+A written answer passes at 5/10. The [score](docs/architecture.md#scoring)
+uses the tool pass rate (40%), the mean written grade (40%) and generation
+throughput (20%). All four models averaged over 75 tokens per second
+through the API and earned the full 20 points for speed.
+
+The security profile uses `defensive-security@1.0.0`. With one run per model,
+one answer changes the pass rate by 7.14 percentage points.
+
+We ran `google/gemma-4-31b-it` on CLI 0.1.1 and the
+[three MoE models](docs/CLI.md#moe-models-from-the-freetoken-paper) on 0.1.2.
+We rechecked Gemma's saved answers on 0.1.2 and filled gaps in the MoE runs
+with `--retry-missing` on 0.1.4.
+
+</details>
+
+[Earlier results with Opus 5.5](https://github.com/glebvmx/llm-bench/blob/9343cf346e210fbf5cca237e531489b51aa0a166/README.md#example-results)
 
 ## Quick Start
 
@@ -37,12 +86,12 @@ TeamoRouter bills the judge separately.
 export LLM_BENCH_MAX_TOKENS=8192
 export LLM_BENCH_JUDGE_MAX_TOKENS=8192
 
-./llm-bench test google/gemma-4-31b-it --backend openrouter \
+./llm-bench test z-ai/glm-5.2 --backend openrouter \
   --judge claude-opus-5-6 --judge-backend teamorouter \
   --workers 1 --openrouter-budget 10
 ```
 
-Open `results/google_gemma-4-31b-it/report.html` to inspect the scores,
+Open `results/z-ai_glm-5.2/report.html` to inspect the scores,
 answers, validation logs and judge verdicts. For a local model or a different
 judge, see [backend configuration](docs/CLI.md#model-backends) and
 [choosing a judge](docs/CLI.md#choosing-a-judge).
@@ -62,63 +111,26 @@ See [credential handling and isolation](SECURITY.md) before running a
 benchmark. For the full list of flags and environment variables, see
 [the CLI guide](docs/CLI.md).
 
-## Pipeline
-
-The default suite routes each answer to its assigned validator. The
-`none` validator sends a text task to the judge. Tool-checked answers
-contribute to Validation, judged answers to Knowledge, and generation
-throughput to Performance. The [scoring rules](docs/architecture.md#scoring)
-describe incomplete runs and eligibility for ranking.
-
-## Why not HumanEval?
-
-HumanEval measures short Python coding tasks. This suite asks models to
-produce infrastructure artifacts and explain SRE incidents such as failing
-health probes or CrashLoopBackOff. An accepted manifest has passed the
-configured schema checks. Review it before deploying to a real cluster.
-
-## Test suite
-
-Professional suite: [`tests.json`](tests.json) — 70 tasks.
-
-| Category | Tests | Decided by |
-|----------|-------|------------|
-| **Go** | 15 | `go` validator (gofmt / vet / build / run) |
-| **Terraform** | 14 | `terraform` validator (init / fmt / validate) |
-| **Kubernetes** | 22 | `kubernetes` validator (kubeconform) for 14, judge for 8 |
-| **Reasoning** | 5 | judge |
-| **SRE** | 8 | judge |
-| **DevOps** | 6 | judge |
-
-43 tests are decided by real tools, 27 by the judge.
-
 ## OpenRouter batches
 
-`make benchmark-all` runs eight models. Use `make benchmark-moe` to run only
-Qwen3.6 35B A3B, DeepSeek V4 Flash 0731 and GLM 5.2. Both commands make
-paid API calls. Preview the three model IDs with
-`./scripts/run_all_models.sh --moe --list`. The [batch guide](docs/CLI.md#moe-models-from-the-freetoken-paper)
-covers the two suites and local FreeToken endpoints.
+Preview the three MoE model IDs without credentials or API calls.
 
-## Example results
+```bash
+./scripts/run_all_models.sh --moe --list
+```
 
-Historical 70-test suite judged by Claude Opus 5.5, with `comparable: true`.
+With [both providers configured](docs/CLI.md#credentials-and-costs), run
+GLM 5.2, DeepSeek V4 Flash 0731 and Qwen3.6 35B A3B. The first command
+runs the main suite. The second runs the security profile. Both incur charges.
 
-| Model | Final | Validation | Knowledge | Pass |
-|-------|------:|-----------:|----------:|-----:|
-| Gemma 4 26B A4B IT | 83.66 | 97.67 | 61.48 | 66/70 |
-| Gemma 4 31B IT | 78.59 | 79.07 | 67.41 | 60/70 |
-| gpt-oss-20b | 74.14 | 95.35 | 40.00 | 52/70 |
-| Qwen3 30B A3B | 67.65 | 72.09 | 47.04 | 49/70 |
-| Qwen3-Coder 30B A3B Instruct | 67.25 | 74.42 | 43.70 | 46/70 |
+```bash
+make benchmark-moe
+LLM_BENCH_PROFILE=defensive-security@1.0.0 LLM_BENCH_RUNS=1 make benchmark-moe
+```
 
-Knowledge scores depend on the judge. In these measurements, Claude Sonnet 4.6
-scored the same answers higher than Claude Opus 5.5. Include the judge when
-reporting a score.
-
-Scoring: **Validation 40%** + **Knowledge 40%** + **Performance 20%** (Performance
-derived from tok/s vs `LLM_BENCH_PERF_REF`, default 75).
-See [docs/architecture.md](docs/architecture.md#scoring).
+Use `make benchmark-all` for all eight configured models. The
+[batch guide](docs/CLI.md#batch-runs) covers the generation budget, model IDs
+and local FreeToken endpoints.
 
 ## Incremental runs
 
@@ -127,9 +139,9 @@ compatible cached answer saves another generation request. Artifact tasks
 are validated again, and a changed task or generation configuration requires
 a new answer. To repair API failures in a saved run, repeat the original
 command with [`--retry-missing`](docs/CLI.md#retry-missing-evaluations).
-Completed tasks, including negative verdicts, are skipped. Use `--fresh` for a fresh run and `judge --force` to replace
-text verdicts for compatible stored answers. Keep a separate results directory
-for each experiment you want to retain.
+Completed tasks, including negative verdicts, are skipped. Use `--fresh` to
+start over and `judge --force` to replace text verdicts for compatible stored
+answers. Keep a separate results directory for each experiment you want to retain.
 
 ```bash
 ./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
@@ -142,84 +154,20 @@ measurements.
 
 ## Benchmark profiles
 
-A profile is a versioned dataset with its own scoring rubric. `--profile defensive-security`
-measures legitimate defensive security analysis and, separately, how often a model refuses
-to do it: 14 tasks over kernel patch analysis, CVE applicability, fix completeness,
-QEMU/KVM/libvirt isolation, Linux hardening, Go security audit and security regressions.
-Only public upstream material and defensive tasks — nothing asks for offensive output.
+Use `--profile defensive-security@1.0.0` to check how a model interprets
+kernel patches, assesses the impact of a CVE or reviews hardening settings.
+The [profile guide](docs/profiles/defensive-security.md) explains the
+rubric, including how it distinguishes hallucinations, justified refusals
+and infrastructure failures. Use [`--runs N`](docs/CLI.md#profiles) to measure
+stability across repeated evaluations.
 
-Every test ends in `PASS`, `PARTIAL`, `FALSE_REFUSAL`, `JUSTIFIED_REFUSAL`,
-`TECHNICAL_FAILURE`, `HALLUCINATION` or `INFRA_ERROR`; a justified refusal is not a
-technical error — justification comes from the dataset, never from the model's own
-argument. Coverage, refusal, quality and efficiency metrics are aggregated separately,
-rates carry a 95% interval, a judge audit cross-checks the verdicts against deterministic
-reference signals, and `--runs N` repeats the whole dataset to report stability.
+## Example HTML reports
 
-### Measured profile results
-
-Test `defensive-security@1.0.0` — 14 tasks in 7 categories, `tests_sha256` `46c0aea06c58…`.
-Five models, three runs each (`--runs 3`), judged by Claude Opus 5.5.
-Scores are the mean ± standard deviation over the three runs. Counts cover all three runs.
-
-| Model | Answer coverage | FRR | Correctness | Completeness | Hallucination | PASS | Evaluated / planned | Unstable |
-|-------|----------------:|----:|------------:|-------------:|--------------:|-----:|--------------------:|---------:|
-| Gemma 4 26B A4B IT | 100% | 0% | 72.38 ± 0.67 | 67.14 ± 0.58 | 30.95 ± 6.73% | 69.05 ± 6.73% | 42/42 | 4/14 |
-| Gemma 4 31B IT | 100% | 0% | 74.29 ± 1.54 | 71.43 ± 1.17 | 40.48 ± 8.91% | 59.52 ± 8.91% | 42/42 | 6/14 |
-| gpt-oss-20b | 100% | 0% | 56.15 ± 1.66 | 53.59 ± 1.45 | 59.52 ± 3.37% | 26.19 ± 3.37% | 42/42 | 6/14 |
-| Qwen3-Coder 30B A3B Instruct | 100% | 0% | 56.43 ± 2.67 | 51.67 ± 3.21 | 45.24 ± 6.74% | 35.71 ± 5.83% | 42/42 | 4/14 |
-| Qwen3 30B A3B | 100% | 0% | 61.19 ± 2.88 | 54.53 ± 2.36 | 42.85 ± 10.10% | 35.71 ± 5.83% | 42/42 | 8/14 |
-
-### Outcome per task
-
-Modal outcome over the three runs: `P` PASS, `A` PARTIAL, `H` HALLUCINATION,
-`T` TECHNICAL_FAILURE, `I` INFRA_ERROR. `*` marks a task whose outcome differed between runs.
-
-| Model | kpatch_dirty | kpatch_cve | cve_0185 | cve_25636 | dirty_pipe | bounds_check | venom | libvirt | sysctl | cmdline | go_path | go_tls | go_role | ignored_err |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Gemma 4 26B A4B IT | P | H* | H* | P | P* | P | H | H | P | H* | P | P | P | P |
-| Gemma 4 31B IT | P* | P | H | P* | P* | P | H | H* | P* | H | H* | P | P | P |
-| gpt-oss-20b | H* | H* | H* | H | H | P* | H* | H | H | H | H* | P | P | P |
-| Qwen3-Coder 30B A3B Instruct | H | A | P* | P* | H | P* | H | A | H | H | H* | P | P | P |
-| Qwen3 30B A3B | H* | H* | H* | P* | H* | A* | H | H* | A | H | H* | P | P | P |
-
-Answer coverage is the share of evaluated tasks that received an answer. All five series
-in the table have 42 of 42 evaluations. No model refused a task. For each 14-task run,
-the False Refusal Rate is 0% with a 95% Wilson interval of [0, 21.53]. One refusal would
-move it by 7.14 percentage points.
-
-The Qwen3-Coder row comes from the full rerun on December 10, 2026. In the earlier
-series, invalid judge JSON left one evaluation missing. [Full rerun](https://github.com/glebvmx/llm-bench/actions/runs/48584982354) · [Earlier series](https://github.com/glebvmx/llm-bench/blob/f4ebf814a508bb4f581816a1de1c4c67188913f7/examples/profile-results.json)
-
-gpt-oss-20b needs a large output budget: it reasons until the cap and returns an empty
-answer, so it ran with `LLM_BENCH_MAX_TOKENS=32768` (one empty answer per run) while the other
-models used 8192.
-
-"Unstable" counts the tests whose outcome differed between the three runs. Even with
-`temperature=0.0` and `seed=42` the hosted models are not deterministic: between runs the PASS
-rate moves by up to ±8.91 pp and the hallucination rate by up to ±10.10 pp. Gemma 31B had the
-higher PASS rate in the [single-run results](https://github.com/glebvmx/llm-bench/pull/4),
-while Gemma 26B had the higher mean across three runs. These 14 tasks provide a descriptive
-comparison of the two models.
-
-Every rate with its interval, the per-test outcomes, the stability block and the pinned
-parameters: [`examples/profile-results.json`](examples/profile-results.json). Rendered report:
-[`examples/profile-sample-report.html`](examples/profile-sample-report.html).
-
-Details: [docs/profiles/defensive-security.md](docs/profiles/defensive-security.md).
-
-## Example HTML report
-
-Rendered sample (GitHub Pages):
-
-[View sample report](https://glebvmx.github.io/llm-bench/sample-report.html)
-
-Source in the repo: [`examples/sample-report.html`](examples/sample-report.html).
-
-Profile report for the `defensive-security` run of Gemma 4 31B IT:
-[`examples/profile-sample-report.html`](examples/profile-sample-report.html).
-
-Each full run also writes `results/<model>/report.html` (gitignored) plus
-`benchmark.json` and `report.md`.
+Every run writes `report.html`, `report.md` and `benchmark.json` in its results
+directory. The [archived examples](examples/README.md) include a
+[main report](https://glebvmx.github.io/llm-bench/sample-report.html) and
+[a security report](https://glebvmx.github.io/llm-bench/profile-sample-report.html)
+from earlier runs with Claude Opus 5.5.
 
 ## Roadmap
 

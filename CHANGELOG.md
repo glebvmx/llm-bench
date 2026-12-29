@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Show the 29 December 2026 results for GLM 5.2, Gemma 4 31B IT,
+  DeepSeek V4 Flash 0731 and Qwen3.6 35B A3B in the README. Mark runs
+  that used a higher token limit for missing answers.
 - Migrate `test`, `judge` and `compare` to a single Go CLI. Both built-in
   datasets ship with the binary. Existing JSON reports remain readable.
 - Move generated Go execution, Terraform and Kubernetes validation into
