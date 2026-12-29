@@ -23,7 +23,14 @@ type client struct {
 }
 
 func newClient(ep endpoint, c Config) *client {
+	var transport http.RoundTripper
+	if ep.key != "" && strings.HasPrefix(ep.URL, "http://") {
+		// CLI permits credentialed HTTP only for loopback. Do not let a
+		// proxy environment variable send these requests off the host.
+		transport = &http.Transport{}
+	}
 	return &client{ep: ep, cfg: c, http: &http.Client{
+		Transport:     transport,
 		Timeout:       time.Duration(c.Timeout * float64(time.Second)),
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}

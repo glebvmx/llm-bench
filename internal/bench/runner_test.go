@@ -229,6 +229,13 @@ func TestResumeProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	oldMeta := c.metadata(d)
+	oldMeta["llm_bench_version"] = "0.1.1"
+	delete(oldMeta, "judge_config_sha256")
+	legacy := fingerprint([]any{oldMeta, c.Model.URL, c.Judge.URL})
+	if err := writeJSON(marker, map[string]string{"ID": legacy, "Dir": filepath.Base(a)}); err != nil {
+		t.Fatal(err)
+	}
 	tr := TestResult{Name: tc.Name, GenerationID: c.generationID(tc), Response: "paid"}
 	if err := writeJSON(filepath.Join(a, tc.Name+".answer.json"), tr); err != nil {
 		t.Fatal(err)
@@ -252,5 +259,14 @@ func TestResumeProfile(t *testing.T) {
 	r.c.Judge.Model = "other"
 	if b, err := r.profileAttempt(dir, marker); err != nil || b == a {
 		t.Fatal("reused incompatible attempt", err)
+	}
+}
+
+func TestEmptyAnswerNoProvider(t *testing.T) {
+	c := Config{Rejudge: true, Force: true}
+	r := run{c: c}
+	tr := TestResult{GenerationID: "paid", Response: "  "}
+	if err := r.evaluate(context.Background(), TestCase{Validator: "none"}, &tr); err != nil || tr.Judge == nil || tr.Judge.Reason != "empty answer" || tr.Judge.Score != 0 {
+		t.Fatal("empty answer must be scored locally", err)
 	}
 }

@@ -62,3 +62,10 @@ func TestProviderResponseHandling(t *testing.T) {
 		t.Fatal("cancelled operation issued a request")
 	}
 }
+
+func TestAuthenticatedLoopbackNeverProxied(t *testing.T) {
+	client := newClient(endpoint{URL: "http://LOCALHOST:1234/v1", key: "synthetic"}, Config{})
+	if tr, ok := client.http.Transport.(*http.Transport); !ok || tr.Proxy != nil {
+		t.Fatal("HTTP credentials can reach a proxy")
+	}
+}

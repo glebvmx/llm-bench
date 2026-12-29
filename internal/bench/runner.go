@@ -95,7 +95,7 @@ func (r *run) prepare(ctx context.Context) error {
 		if t.Name == "" {
 			needsModel = true
 		}
-		if tc.Validator == "none" && !c.NoJudge {
+		if tc.Validator == "none" && !c.NoJudge && (t.Name == "" || strings.TrimSpace(t.Response) != "") {
 			if c.Rejudge && !c.Force && t.Judge != nil && t.VerdictID != c.verdictID(tc, t) && !slices.Contains(t.Judge.Issues, "judge failure") {
 				return fmt.Errorf("different or unknown judge configuration for %s, use --force to replace verdicts", tc.Name)
 			}
@@ -195,7 +195,7 @@ func (r *run) evaluate(ctx context.Context, tc TestCase, t *TestResult) error {
 		return nil
 	}
 	raw := ""
-	if t.ExitCode == 0 && (strings.TrimSpace(t.Response) != "" || t.GenerationID != "") && t.Judge == nil {
+	if t.ExitCode == 0 && strings.TrimSpace(t.Response) != "" && t.Judge == nil {
 		prompt := JudgePrompt(tc, t.Response)
 		if c.Profile != "" {
 			prompt = ProfilePrompt(tc, t.Response)
@@ -252,14 +252,21 @@ func (r *run) evaluate(ctx context.Context, tc TestCase, t *TestResult) error {
 // Completed series remain immutable, including every individual repeat.
 func (r *run) profileAttempt(dir, marker string) (string, error) {
 	type progress struct{ ID, Dir string }
-	id := fingerprint([]any{r.c.metadata(r.d), r.c.Model.URL, r.c.Judge.URL})
+	meta := r.c.metadata(r.d)
+	delete(meta, "llm_bench_version")
+	id := fingerprint([]any{meta, r.c.Model.URL, r.c.Judge.URL})
 	var p progress
 	if !r.c.Fresh {
 		err := readJSON(marker, &p)
 		if err != nil && !isMissing(err) {
 			return "", err
 		}
-		if p.ID == id {
+		// The initial Go candidate included the version and omitted the
+		// judge fingerprint. Its profile prompts and checkpoint format match.
+		meta["llm_bench_version"] = "0.1.1"
+		delete(meta, "judge_config_sha256")
+		legacy := fingerprint([]any{meta, r.c.Model.URL, r.c.Judge.URL})
+		if p.ID == id || p.ID == legacy {
 			if filepath.Base(p.Dir) != p.Dir || !strings.HasPrefix(p.Dir, "attempt-") {
 				return "", errors.New("invalid attempt path")
 			}
@@ -502,7 +509,7 @@ func Run(ctx context.Context, c Config) (BenchmarkResult, error) {
 		dest := dir
 		if attempt != "" {
 			dest = filepath.Join(attempt, fmt.Sprintf("repeat-%02d", i+1))
-			if e = os.MkdirAll(dest, 0700); e != nil {
+			if e = makeResultDir(dest); e != nil {
 				return empty, e
 			}
 			if e = r.restoreRepeat(dest, i); e != nil {

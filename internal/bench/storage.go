@@ -30,6 +30,10 @@ func atomicWrite(name string, data []byte) error {
 	if err := os.Rename(f.Name(), name); err != nil {
 		return err
 	}
+	return syncDir(dir)
+}
+
+func syncDir(dir string) error {
 	d, err := os.Open(dir)
 	if err != nil {
 		return err
@@ -54,8 +58,32 @@ func readJSON(path string, v any) error {
 	}
 	return nil
 }
+
+// Make each new directory entry durable before a paid response can
+// be committed to it. Syncing only the answer file would leave a crash
+// window in which the journal survives but the repeat directory is lost.
+func makeResultDir(dir string) error {
+	dir = filepath.Clean(dir)
+	if info, err := os.Stat(dir); err == nil {
+		if !info.IsDir() {
+			return fmt.Errorf("%s is not a directory", dir)
+		}
+		return nil
+	} else if !isMissing(err) {
+		return err
+	}
+	parent := filepath.Dir(dir)
+	if err := makeResultDir(parent); err != nil {
+		return err
+	}
+	if err := os.Mkdir(dir, 0700); err != nil && !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	return syncDir(parent)
+}
+
 func lockDir(dir string) (*os.File, error) {
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := makeResultDir(dir); err != nil {
 		return nil, err
 	}
 	f, err := os.Open(dir)
@@ -70,6 +98,9 @@ func lockDir(dir string) (*os.File, error) {
 }
 func removeOptional(name string) error {
 	err := os.Remove(name)
+	if err == nil {
+		return syncDir(filepath.Dir(name))
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
