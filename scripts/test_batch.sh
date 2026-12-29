@@ -11,6 +11,11 @@ cd "$work"
 cat > llm-bench <<'STUB'
 #!/usr/bin/env bash
 set -eu
+if [[ "${7:-}" == --check-config ]]; then
+    [[ "$2" != "${FAIL_MODEL:-}" ]] || exit 2
+    printf '%s\n' "$2" >> checked
+    exit 0
+fi
 [[ $# == 6 && $1 == test && $3 == --backend && $4 == openrouter ]]
 [[ $5 == --results-dir && $6 == 'shared results' ]]
 [[ $LLM_BENCH_WORKERS == 1 && $LLM_BENCH_OPENROUTER_BUDGET == 10 ]]
@@ -35,8 +40,14 @@ offline() {
 }
 if offline "$batch" --unknown >/dev/null 2>&1; then exit 1; fi
 [[ ! -e calls ]]
+if offline FAIL_MODEL=z-ai/glm-5.2 make -s benchmark-moe >/dev/null 2>&1; then exit 1; fi
+[[ ! -e calls && ! -e 'shared results' ]]
+: > checked
 offline make -s benchmark-moe >/dev/null
+diff -u selected checked
 diff -u selected calls
 : > calls
+: > checked
 offline make -s benchmark-all >/dev/null
+diff -u all checked
 diff -u all calls

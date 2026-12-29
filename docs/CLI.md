@@ -139,7 +139,10 @@ USD 10 OpenRouter generation budget by default. Use
 `LLM_BENCH_JUDGE_BACKEND` to choose a different judge. Check the supported
 model IDs and both providers' spending limits before starting a batch.
 
-The batch stops on the first command failure. `RESULTS_DIR` sets the shared
+The batch uses `--check-config` to check flags, datasets and judge family
+for every selected model before making any paid requests. This offline
+check cannot confirm provider access or availability. It requires CLI
+0.1.3 or later. The batch stops on the first command failure. `RESULTS_DIR` sets the shared
 results root and defaults to `results`. Batch logs go under `_batch/` in
 that directory. `make report` lists saved HTML reports.
 
@@ -181,7 +184,7 @@ generation credentials, run the following for each loaded model.
 ```bash
 curl -fsS http://127.0.0.1:1919/v1/models
 ./llm-bench test "$LOCAL_MODEL_ID" --backend openai \
-  --base-url http://127.0.0.1:1919/v1 --results-dir results-local \
+  --base-url http://127.0.0.1:1919/v1 --openrouter-budget 0 --results-dir results-local \
   --judge claude-opus-5-6 --judge-backend teamorouter
 ```
 

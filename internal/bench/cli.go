@@ -34,6 +34,7 @@ type endpoint struct {
 	Max              int
 }
 type Config struct {
+	CheckConfig                                        bool
 	Model, Judge                                       endpoint
 	NoJudge, AllowSame, Fresh, Force, Rejudge, LogJSON bool
 	Runs, Workers, Retries                             int
@@ -69,6 +70,7 @@ func configure(args []string, stdin io.Reader, w io.Writer) (Config, error) {
 	f.Float64Var(&c.Timeout, "timeout", 300, "seconds per request")
 	f.Float64Var(&c.Budget, "openrouter-budget", 0, "shared OpenRouter ceiling in USD (0 uses provider limits)")
 	f.IntVar(&c.Retries, "retries", 2, "retries after rejection by rate limiter")
+	f.BoolVar(&c.CheckConfig, "check-config", false, "validate flags and dataset without contacting providers or writing results")
 	f.BoolVar(&c.LogJSON, "log-json", false, "structured progress on stderr")
 	f.BoolVar(&c.AllowSame, "allow-same-family-judge", false, "allow same family (unranked)")
 	keys := f.Bool("keys-stdin", false, "read model and judge keys on two separate lines from stdin")
@@ -249,6 +251,13 @@ func Main(ctx context.Context, args []string, stdin io.Reader, out, stderr io.Wr
 	if e != nil {
 		fmt.Fprintln(stderr, e)
 		return 2
+	}
+	if c.CheckConfig {
+		if _, err := loadDataset(c.Profile, c.Tests); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 2
+		}
+		return 0
 	}
 	var mu sync.Mutex
 	c.progress = func(s string) {

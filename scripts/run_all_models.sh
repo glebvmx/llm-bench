@@ -46,12 +46,18 @@ export LLM_BENCH_JUDGE_MAX_TOKENS="${LLM_BENCH_JUDGE_MAX_TOKENS:-8192}"
 export LLM_BENCH_OPENROUTER_BUDGET="${LLM_BENCH_OPENROUTER_BUDGET:-10}"
 
 results="${RESULTS_DIR:-results}"
+# Resolve the CLI's family and configuration checks for every selected model
+# before the first billable request. Provider availability can still change.
+options=(--backend openrouter --results-dir "$results")
+for model in "${models[@]}"; do
+    "$root/llm-bench" test "$model" "${options[@]}" --check-config
+done
 mkdir -p "$results/_batch"
 log="$results/_batch/batch_$(date -u +%Y%m%dT%H%M%SZ).log"
 exec > >(tee -a "$log") 2>&1
 echo "OpenRouter budget: $LLM_BENCH_OPENROUTER_BUDGET USD (0 uses provider limits). Judge billed separately."
 for model in "${models[@]}"; do
     printf '\nModel %s · judge %s (%s)\n' "$model" "$LLM_BENCH_JUDGE" "$LLM_BENCH_JUDGE_BACKEND"
-    "$root/llm-bench" test "$model" --backend openrouter --results-dir "$results"
+    "$root/llm-bench" test "$model" "${options[@]}"
 done
 echo "Completed ${#models[@]} models."
