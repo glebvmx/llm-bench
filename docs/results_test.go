@@ -68,6 +68,10 @@ func TestPublishedResults(t *testing.T) {
 	if n != 70 || data.SecurityTotal != 14 || len(data.Models) != 4 || data.Judge != "claude-opus-5-6" {
 		t.Fatal("unexpected suite, model count or judge for the December comparison")
 	}
+	tasks := fmt.Sprintf("| **Tasks** | **%d** | **%d** | **%d** | **%d** |", total.Go, total.Kubernetes, total.Terraform, total.Written)
+	if !strings.Contains(readme, tasks) {
+		t.Errorf("expected README totals %q", tasks)
+	}
 	mark := func(s series) string {
 		if s.Comparable != (s.HigherLimitTasks == 0) {
 			t.Fatal("inconsistent token limit and comparability in published run")
@@ -84,8 +88,7 @@ func TestPublishedResults(t *testing.T) {
 		}
 		summary := fmt.Sprintf("| %s | %.2f%s | %d/%d | %d/%d%s |", m.Name, m.Score, mark(m.series), m.Passed, n,
 			m.Security.Passed, data.SecurityTotal, mark(m.Security.series))
-		checks := fmt.Sprintf("| %s | %d/%d | %d/%d | %d/%d | %d/%d |", m.Name, c.Go, total.Go,
-			c.Kubernetes, total.Kubernetes, c.Terraform, total.Terraform, c.Written, total.Written)
+		checks := fmt.Sprintf("| %s | %d | %d | %d | %d |", m.Name, c.Go, c.Kubernetes, c.Terraform, c.Written)
 		for _, row := range []string{summary, checks} {
 			if strings.Count(readme, row) != 1 {
 				t.Errorf("expected one README row %q", row)

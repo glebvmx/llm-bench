@@ -22,7 +22,7 @@ three times, giving 42 pairs across 14 tasks.
 |---|---|
 | Judge | `claude-opus-5-5` |
 | Generation | Maximum 8,192 tokens, temperature 0, seed 42 |
-| Order | Shuffled tasks within gateway blocks, seed 20261210 |
+| Order | We shuffled the tasks with seed 20261210 and shuffled the gateway order within each task block. |
 | Protocol | OpenAI-compatible chat completions, no failover |
 | Dataset SHA-256 | `46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb` |
 

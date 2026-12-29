@@ -14,8 +14,8 @@ judge to grade written answers. A separate profile tests defensive security anal
 
 **29 December 2026** · 4 models · 336 evaluations · Claude Opus 5.6 as judge
 
-| Model | Score / 100 | DevOps & SRE | Security |
-|:------|------------:|-------------:|---------:|
+| Model | Score | Main | Security |
+|:------|------:|-----:|---------:|
 | GLM 5.2 | 86.33 | 68/70 | 12/14 |
 | Gemma 4 31B IT | 84.55 | 66/70 | 11/14 |
 | DeepSeek V4 Flash 0731 | 88.00† | 69/70 | 11/14† |
@@ -25,21 +25,23 @@ judge to grade written answers. A separate profile tests defensive security anal
 8,192 tokens. We raised the limit to 32,768 for one main task each for DeepSeek
 and Qwen, plus five security tasks for DeepSeek.
 
-GLM 5.2 passed 12 of 14 security tasks. DeepSeek passed all 43 automated
-checks. Its only miss in the main suite was a disk pressure diagnosis.
+The score covers the 70 DevOps and SRE tasks on a 100-point scale.
+Security passes count separately. DeepSeek passed all 43 automated checks.
+Its only miss in the main suite was a disk pressure diagnosis.
 
 <details>
 <summary>Pass counts by task type and scoring method</summary>
 
 | Model | Go | K8s | TF | Text |
 |:------|---:|-----------:|----------:|--------:|
-| GLM 5.2 | 15/15 | 14/14 | 13/14 | 26/27 |
-| Gemma 4 31B IT | 15/15 | 14/14 | 13/14 | 24/27 |
-| DeepSeek V4 Flash 0731 | 15/15 | 14/14 | 14/14 | 26/27 |
-| Qwen3.6 35B A3B | 15/15 | 14/14 | 11/14 | 17/27 |
+| GLM 5.2 | 15 | 14 | 13 | 26 |
+| Gemma 4 31B IT | 15 | 14 | 13 | 24 |
+| DeepSeek V4 Flash 0731 | 15 | 14 | 14 | 26 |
+| Qwen3.6 35B A3B | 15 | 14 | 11 | 17 |
+| **Tasks** | **15** | **14** | **14** | **27** |
 
-Tools check 15 Go programs, 14 Kubernetes manifests (K8s) and 14 Terraform
-configurations (TF). A judge grades the 27 text answers.
+Tools check Go programs, Kubernetes manifests (K8s) and Terraform
+configurations (TF). A judge grades the text answers.
 The [main score](docs/architecture.md#scoring) combines validation (40%),
 mean written grade (40%) and speed (20%). A written answer passes at 5/10.
 All four models averaged over 75 tokens/s through the API, earning the full
