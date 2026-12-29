@@ -68,7 +68,8 @@ func makeResultDir(dir string) error {
 		if !info.IsDir() {
 			return fmt.Errorf("%s is not a directory", dir)
 		}
-		return nil
+		// A previous writer could have stopped between mkdir and fsync.
+		return syncDir(filepath.Dir(dir))
 	} else if !isMissing(err) {
 		return err
 	}

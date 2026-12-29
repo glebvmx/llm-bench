@@ -274,7 +274,7 @@ func (r *run) profileAttempt(dir, marker string) (string, error) {
 			if st, e := os.Lstat(path); e != nil || !st.IsDir() {
 				return "", errors.New("missing profile attempt")
 			}
-			return path, nil
+			return path, syncDir(dir)
 		}
 	}
 	path, err := os.MkdirTemp(dir, "attempt-")

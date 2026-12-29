@@ -63,9 +63,11 @@ func TestProviderResponseHandling(t *testing.T) {
 	}
 }
 
-func TestAuthenticatedLoopbackNeverProxied(t *testing.T) {
-	client := newClient(endpoint{URL: "http://LOCALHOST:1234/v1", key: "synthetic"}, Config{})
-	if tr, ok := client.http.Transport.(*http.Transport); !ok || tr.Proxy != nil {
-		t.Fatal("HTTP credentials can reach a proxy")
+func TestAuthenticatedRequestsNeverProxied(t *testing.T) {
+	for _, address := range []string{"http://LOCALHOST:1234/v1", "HTTP://LOCALHOST:1234/v1", "http://127.0.0.1/v1", "https://api.example.org/v1"} {
+		client := newClient(endpoint{URL: address, key: "synthetic"}, Config{})
+		if tr, ok := client.http.Transport.(*http.Transport); !ok || tr.Proxy != nil {
+			t.Errorf("%s may expose credentials to a proxy", address)
+		}
 	}
 }

@@ -24,9 +24,9 @@ type client struct {
 
 func newClient(ep endpoint, c Config) *client {
 	var transport http.RoundTripper
-	if ep.key != "" && strings.HasPrefix(ep.URL, "http://") {
-		// CLI permits credentialed HTTP only for loopback. Do not let a
-		// proxy environment variable send these requests off the host.
+	if ep.key != "" {
+		// Never send authenticated requests through an environment proxy,
+		// regardless of how the endpoint spells the URL scheme or host.
 		transport = &http.Transport{}
 	}
 	return &client{ep: ep, cfg: c, http: &http.Client{

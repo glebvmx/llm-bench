@@ -100,7 +100,8 @@ environment.
 
 ### Credentials and costs
 
-Requests carrying credentials require HTTPS except on loopback.
+Requests carrying credentials require HTTPS except on loopback. They
+connect directly and ignore proxy environment variables.
 Use `LLM_BENCH_API_KEY` for generation and `LLM_BENCH_JUDGE_API_KEY`
 for the judge. At default endpoints, `OPENAI_API_KEY` is the model fallback. The TeamoRouter
 judge at its default endpoint also accepts `TEAMOROUTER_API_KEY`. The generation credential can
