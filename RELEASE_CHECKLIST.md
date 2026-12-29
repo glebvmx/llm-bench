@@ -1,60 +1,73 @@
 # Release checklist
 
-The release process publishes a single tested Linux/amd64 binary. PR and
-main CI run tests. Pushing a tag does not build or publish anything.
-A maintainer runs [Release](.github/workflows/release.yml) manually for
-the approved tag.
+Publish one verified Linux/amd64 binary per version. Maintainers publish
+the draft manually. The [Release workflow](.github/workflows/release.yml)
+runs a read-only check when dispatched on a tag.
 
-## 1. Prepare the source
+## 1. Identify the source and artifact
 
-- [ ] Check existing releases, drafts, tags, packages and pending build jobs.
-      Reserve the next available version for changed build inputs. If an
-      artifact already exists for the version, recover its original bytes,
-      trusted SHA-256 and source commit.
-- [ ] Set `Version` in [internal/bench/data.go](internal/bench/data.go).
-      Add a dated `## [X.Y.Z]` section in [CHANGELOG.md](CHANGELOG.md).
-- [ ] Update the supported line in [SECURITY.md](SECURITY.md) and review
-      user-facing docs. Preserve the versions and judge names on historical
-      measurements.
-- [ ] Record the tested source commit. Confirm successful [CI](.github/workflows/ci.yml)
-      for that commit and the resulting merge on `main` before publication.
-- [ ] Check that the tree and publication files contain no credentials,
-      private logs or live results.
+- [ ] Check tags, drafts, releases, packages, build records and CI, including
+      pending jobs. If the version already has an artifact, retrieve its
+      original bytes, source commit and trusted SHA-256. Continue with
+      verification.
+- [ ] For changed build inputs, reserve the next unused version in the
+      series and record the inputs before building. Documentation edits
+      alone leave the binary version unchanged.
+- [ ] Match `Version` in [data.go](internal/bench/data.go) to a dated
+      `## [X.Y.Z]` section with notes in the [changelog](CHANGELOG.md).
+      Check the [support policy](SECURITY.md) and user guides. Preserve
+      historical version numbers and judge names.
+- [ ] Record the full source commit. Verify that it belongs to `main`
+      and that [CI](.github/workflows/ci.yml) passed on the submitted commit
+      and its merge. Check workflow syntax, lint, race tests and the
+      [sandbox integration](sandbox/README.md) job.
+- [ ] Review the tree and release files for secrets, private logs and raw
+      benchmark runs. Only reviewed aggregates belong in public summaries.
 
 ## 2. Verify and retain the artifact
 
-- [ ] Verify `make lint`, `make test`, workflow lint and `make integration`
-      for the approved source. The integration suite uses Docker and fixture
-      responses. See [sandbox setup](sandbox/README.md).
-- [ ] For a new build only, use a clean Linux/amd64 checkout of that commit
-      with Go 1.26.12. Run `make build` once. It writes `build/llm-bench`
-      and `build/SHA256SUMS`. Record the version, source SHA, build inputs,
-      durable artifact location and SHA-256 in the trusted build record.
-- [ ] Compare the executable's checksum with the trusted record before use.
-      Run `(cd build && sha256sum -c SHA256SUMS)`, `./llm-bench --version`
-      and `./llm-bench --help`. Keep both files for publication and recovery.
-- [ ] Resolve missing files or mismatched digests by retrieving the original
-      pinned artifact. Keep the source version and trusted checksum intact.
+- [ ] For a newly reserved version only, use a clean Linux/amd64 checkout of
+      the recorded commit with Go 1.26.12. Run `make build` once. Retain
+      `build/llm-bench` and `build/SHA256SUMS`. Record their durable location
+      and the binary digest alongside the version, inputs and source commit.
+- [ ] Compare the binary with the trusted digest before executing it.
+      Set `BINARY_SHA256` from the original build record. Run each step
+      from the repository root and stop on any failure.
+
+```bash
+(
+  set -euo pipefail
+  printf '%s  build/llm-bench\n' "${BINARY_SHA256:?Missing trusted digest}" | sha256sum -c -
+  (cd build && sha256sum -c SHA256SUMS)
+  ./llm-bench --version
+  ./llm-bench --help
+)
+```
+
+- [ ] Verify that the printed version matches the reserved version. If any
+      file or digest is missing or mismatched, stop publication and recover
+      the original artifact by its trusted digest. Never rebuild that version
+      or replace the recorded digest.
 
 ## 3. Publish an approved release
 
-- [ ] Confirm publication approval. Create the annotated `vX.Y.Z` tag on
-      the recorded commit and push that exact tag.
-- [ ] Create a draft release for the existing tag. Attach only `llm-bench`
-      and `SHA256SUMS` from the verified build directory.
-- [ ] Run **Release** with the tag selected as the workflow ref. Supply
-      the full source commit as `source_sha` and the trusted binary digest
-      as `binary_sha256`.
-- [ ] The read-only workflow checks the tag, commit, version, changelog
-      section and CI result. Download the draft assets and verify the binary
-      against both the trusted digest and the checksum file. Publish the
-      verified draft from the maintainer account with notes from the changelog.
+- [ ] Confirm approval. Create and push an annotated `vX.Y.Z` tag at the
+      recorded commit, or verify the existing tag points to it.
+- [ ] Create or resume the draft for that tag. Use the changelog notes
+      and attach only the verified `llm-bench` and `SHA256SUMS` files.
+- [ ] Dispatch **Release** with the tag selected as the ref. Supply
+      `source_sha` and `binary_sha256` from the build record. Wait for
+      success on the expected commit.
+- [ ] The workflow checks the tag, commit, version, notes and CI result.
+      It checks only the format of the supplied digest. Download both draft
+      assets and verify the binary against the trusted digest and the
+      checksum file before publishing from the maintainer account.
 
 ## 4. Confirm publication
 
-- [ ] Verify the release workflow conclusion, published tag, notes and both
-      downloadable files. Compare the published binary with the recorded
-      SHA-256. Check Pages if `examples/` changed.
-- [ ] If publication was interrupted, inspect the tag, draft, public release
-      and workflow logs before retrying. Retain the tested artifact and its
-      digest for any retry.
+- [ ] Check the published tag, notes and both downloads. Verify the
+      downloaded binary against the recorded SHA-256. If the examples
+      changed, check the [Pages deployment](.github/workflows/pages.yml)
+      and the [public site](https://glebvmx.github.io/llm-bench/).
+- [ ] After an interruption, inspect the tag, draft, public release and
+      workflow logs before resuming. Reuse the recorded files and digest.

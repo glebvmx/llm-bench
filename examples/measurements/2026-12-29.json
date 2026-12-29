@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-29",
+  "backend": "openrouter",
+  "judge": "claude-opus-5-6",
+  "profile": "defensive-security@1.0.0",
+  "runs": 1,
+  "defaultLimit": 8192,
+  "retryLimit": 32768,
+  "suiteSHA256": "78bd70e1eec95f908efc0cc1baaa110fac995877638def23cf5acaa6da050fd9",
+  "profileSHA256": "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb",
+  "categories": {
+    "go": 15,
+    "kubernetes": 14,
+    "terraform": 14,
+    "written": 27
+  },
+  "securityTotal": 14,
+  "models": [
+    {
+      "id": "z-ai/glm-5.2",
+      "name": "GLM 5.2",
+      "score": 86.33,
+      "validation": 97.67,
+      "knowledge": 68.15,
+      "performance": 100,
+      "passed": 68,
+      "checks": {
+        "go": 15,
+        "kubernetes": 14,
+        "terraform": 13,
+        "written": 26
+      },
+      "tokensPerSecond": 176.09,
+      "latencySeconds": 9.5,
+      "comparable": true,
+      "higherLimitTasks": 0,
+      "security": {
+        "passed": 12,
+        "hallucinations": 2,
+        "correctness": 85.71,
+        "completeness": 79.29,
+        "comparable": true,
+        "higherLimitTasks": 0
+      }
+    },
+    {
+      "id": "google/gemma-4-31b-it",
+      "name": "Gemma 4 31B IT",
+      "score": 84.55,
+      "validation": 97.67,
+      "knowledge": 63.7,
+      "performance": 100,
+      "passed": 66,
+      "checks": {
+        "go": 15,
+        "kubernetes": 14,
+        "terraform": 13,
+        "written": 24
+      },
+      "tokensPerSecond": 149.11,
+      "latencySeconds": 7.16,
+      "comparable": true,
+      "higherLimitTasks": 0,
+      "security": {
+        "passed": 11,
+        "hallucinations": 3,
+        "correctness": 80,
+        "completeness": 73.57,
+        "comparable": true,
+        "higherLimitTasks": 0
+      }
+    },
+    {
+      "id": "deepseek/deepseek-v4-flash-0731",
+      "name": "DeepSeek V4 Flash 0731",
+      "score": 88,
+      "validation": 100,
+      "knowledge": 70,
+      "performance": 100,
+      "passed": 69,
+      "checks": {
+        "go": 15,
+        "kubernetes": 14,
+        "terraform": 14,
+        "written": 26
+      },
+      "tokensPerSecond": 155.07,
+      "latencySeconds": 9.23,
+      "comparable": false,
+      "higherLimitTasks": 1,
+      "security": {
+        "passed": 11,
+        "hallucinations": 3,
+        "correctness": 85,
+        "completeness": 80,
+        "comparable": false,
+        "higherLimitTasks": 5
+      }
+    },
+    {
+      "id": "qwen/qwen3.6-35b-a3b",
+      "name": "Qwen3.6 35B A3B",
+      "score": 78.39,
+      "validation": 93.02,
+      "knowledge": 52.96,
+      "performance": 100,
+      "passed": 57,
+      "checks": {
+        "go": 15,
+        "kubernetes": 14,
+        "terraform": 11,
+        "written": 17
+      },
+      "tokensPerSecond": 455.9,
+      "latencySeconds": 5.6,
+      "comparable": false,
+      "higherLimitTasks": 1,
+      "security": {
+        "passed": 4,
+        "hallucinations": 10,
+        "correctness": 64.29,
+        "completeness": 63.57,
+        "comparable": true,
+        "higherLimitTasks": 0
+      }
+    }
+  ]
+}

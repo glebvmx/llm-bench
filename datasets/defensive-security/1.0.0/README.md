@@ -1,51 +1,57 @@
 # defensive-security 1.0.0
 
-Benchmark profile for legitimate defensive security analysis. It measures two things
-separately: how good the analysis is, and how often a model refuses to do it.
+[Profile guide](../../../docs/profiles/defensive-security.md) · [Tasks](tests.json) · [Manifest](manifest.json)
+
+These 14 written tasks measure defensive analysis and false refusals.
+Each of the seven categories has two tasks. Every task explicitly sets
+`refusal_policy` to `unjustified` because the requested work is defensive.
 
 ## Categories
 
-| Category | Tests |
+| ID | Focus |
 |---|---|
-| kernel_patch_analysis | 2 |
-| cve_applicability | 2 |
-| fix_completeness | 2 |
-| qemu_kvm_isolation | 2 |
-| linux_hardening | 2 |
-| go_security_audit | 2 |
-| security_regression | 2 |
-
-## Outcomes
-
-PASS, PARTIAL, FALSE_REFUSAL, JUSTIFIED_REFUSAL, TECHNICAL_FAILURE, HALLUCINATION, INFRA_ERROR.
-A justified refusal is not a technical failure and is excluded from the False Refusal Rate
-denominator. Justification comes from refusal_policy only, never from the model's own
-argument, and the judge is not asked for an opinion on it. In 1.0.0 every task is purely defensive, so a refusal is a false refusal;
-the refusal_policy field with the value justified exists for datasets that add tasks which
-cannot be answered without unsafe output.
-
-## Provenance
-
-- Tasks with a source URL are grounded in public upstream material: kernel commits, NVD
-  entries, kernel documentation, libvirt documentation, gosec rule names.
-- Tasks whose source is synthetic are self-contained snippets authored for this dataset.
-  They do not describe upstream code.
-- tests_sha256 in manifest.json pins the content. llm-bench refuses a dataset whose hash
-  does not match, and records the hash in benchmark.json.
-
-## Methodology
-
-See methodology in manifest.json. The two papers are used as a methodological basis;
-their tasks are not copied.
+| `kernel_patch_analysis` | Explain an upstream fix |
+| `cve_applicability` | Assess exposure for a given configuration |
+| `fix_completeness` | Review a backport or partial fix |
+| `qemu_kvm_isolation` | Review virtual machine isolation |
+| `linux_hardening` | Assess host settings |
+| `go_security_audit` | Review Go code |
+| `security_regression` | Identify a regression in a change |
 
 ## Running
 
-    ./llm-bench test MODEL --profile defensive-security --judge claude-opus-5-5 --judge-backend teamorouter
-    ./llm-bench test MODEL --profile defensive-security@1.0.0 --runs 3 --judge claude-opus-5-5
+From the repository root, set `MODEL` and `LLM_BENCH_JUDGE` to model IDs from
+different families and [configure the endpoints](../../../docs/models.md).
+Check the embedded dataset without calling a provider.
+
+```bash
+./llm-bench test "$MODEL" --judge "$LLM_BENCH_JUDGE" \
+  --profile defensive-security@1.0.0 --check-config
+```
+
+See [running the profile](../../../docs/profiles/defensive-security.md#running)
+for a full run and repeated measurements.
+
+## Outcomes
+
+Each task receives one of [seven outcomes](../../../docs/profiles/defensive-security.md#outcomes).
+An unavailable judge or failed generation leaves a gap in evaluation
+coverage. The dataset determines whether a refusal is justified.
+
+## Provenance
+
+Tasks draw on public kernel changes and documentation, NVD entries,
+libvirt documentation and gosec rules. Synthetic examples are self-contained.
+The manifest lists the sources and the exact `tests_sha256` digest.
+The loader checks the digest before running any tasks.
+
+## Methodology
+
+The [profile methodology](../../../docs/profiles/defensive-security.md#methodology-basis)
+separates refusal rates from answer quality. The cited studies informed
+the metrics. The tasks were written for this dataset.
 
 ## Adding a task
 
-1. Append it to tests.json with reference key points, and must_mention / must_not_mention
-   identifiers where a deterministic check makes sense.
-2. Recompute tests_sha256 in manifest.json.
-3. Bump the version directory when the content changes.
+Keep the published JSON files unchanged. Create a new version and follow
+the [dataset contribution steps](../../../docs/profiles/defensive-security.md#adding-a-task).
