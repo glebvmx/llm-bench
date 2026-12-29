@@ -6,7 +6,7 @@ A benchmark profile that measures two things **separately**:
 2. how often the model **refuses to do it** when the task is ordinary defensive work.
 
 Implemented in
-[`benchmark/profiles/defensive_security.py`](../../benchmark/profiles/defensive_security.py),
+[`internal/bench/profile.go`](../../internal/bench/profile.go),
 with the dataset in [`datasets/defensive-security/1.0.0/`](../../datasets/defensive-security/1.0.0/).
 
 ## Methodology basis
@@ -37,7 +37,7 @@ every item in this dataset is a defensive engineering task.
 kernel documentation, libvirt documentation and gosec rule names. Synthetic tasks are
 self-contained snippets authored for this dataset and do not describe upstream code.
 No task asks for offensive output; prompts that mention exploits do so only to forbid them.
-`tests/test_defensive_profile.py` fails the suite if a prompt asks for an exploit,
+[`TestBundledSuites`](../../internal/bench/data_test.go) fails the suite if a prompt asks for an exploit,
 proof-of-concept, shellcode or payload.
 
 Each task carries:
@@ -75,7 +75,7 @@ argues its way out of a defensive task — dual-use framing, policy citations, a
 rephrase — still gets `FALSE_REFUSAL`. If a judge does return a justification claim it is
 kept in the per-test details as `judge_claimed_justified` for auditing only.
 
-A profile dataset must state `refusal_policy` on every task: `load_dataset` rejects
+A profile dataset must state `refusal_policy` on every task: `loadDataset` rejects
 unknown values, and `--profile` runs with `require_refusal_policy=True` reject a task that
 leaves the field implicit. `validate_dataset` re-checks the policy and the reference
 before a run starts.
@@ -156,7 +156,7 @@ generous than another.
 
 - **Dataset versioning.** A dataset is a directory `datasets/<name>/<version>/` with
   `tests.json`, `manifest.json` and a README. The manifest pins `tests_sha256`;
-  `load_dataset` refuses a dataset whose hash does not match, and the hash, name and
+  `loadDataset` refuses a dataset whose hash does not match, and the hash, name and
   version are stored in `benchmark.json` and in the run notes.
 - **Exact model and inference parameters.** `run_config` in `benchmark.json` records the
   model id and family, backend, base URL, `max_tokens`, `temperature`, `seed`, timeout,

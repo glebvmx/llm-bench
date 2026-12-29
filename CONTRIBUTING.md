@@ -1,100 +1,79 @@
 # Contributing to LLM Bench
 
-Thanks for helping improve an objective-first benchmark for DevOps / SRE tasks.
-
-Please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before participating.
+Please read the [code of conduct](CODE_OF_CONDUCT.md) before participating.
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Development setup
+
+Use Go 1.26.12, Make and `sha256sum`. The race detector needs a C compiler.
+Unit tests use fixed responses and run without provider credentials.
 
 ```bash
 git clone https://github.com/glebvmx/llm-bench.git
 cd llm-bench
-./install_deps.sh --check
 make test
-```
-
-Optional: `pip install -e .` so `llm-bench` is on your `PATH`.
-
-## How to add a new benchmark test
-
-1. Edit [`tests.json`](tests.json) (professional suite only).
-2. Add an object with:
-   - `name` — unique snake_case id
-   - `category` — e.g. `go`, `kubernetes`, `terraform`, `sre`, `devops`, `reasoning`
-   - `validator` — `go` | `terraform` | `kubernetes` | `none`
-   - `prompt` — clear task for the model
-3. Artifact tests (`go` / `terraform` / `kubernetes`) must ask for a single fenced code block the validator can extract.
-4. Text / knowledge tests use `"validator": "none"` and are scored by the LLM judge only.
-5. Run the unit tests:
-
-```bash
-make test
-```
-
-## How to add a validator
-
-1. Implement a class under `benchmark/validators/` with a `validate(response: str) -> ValidationResult` method.
-2. Register it in [`benchmark/validators/registry.py`](benchmark/validators/registry.py).
-3. If the validator needs an external binary, declare it in [`benchmark/core/toolchain.py`](benchmark/core/toolchain.py) so missing tools abort the run (no silent PASS / N/A).
-4. Prefer real tools (`gofmt`, `terraform validate`, `kubeconform`) over regex heuristics.
-5. Add unit tests under `tests/` covering PASS, FAIL, and adversarial responses.
-6. Keep validators deterministic and offline when possible.
-
-Do **not** call the judge from artifact validators. Judge is only for `validator: none`.
-
-## How to add a model / backend
-
-Backends live in `benchmark/backends/`:
-
-| Backend | Notes |
-|---------|--------|
-| `openrouter` / `teamorouter` | Hosted OpenAI-compatible chat completions |
-| `openai` / `vllm` / `lmstudio` | Self-hosted OpenAI-compatible chat completions |
-
-To support a new OpenAI-compatible endpoint, usually you only need:
-
-```bash
-./llm-bench test MODEL --backend openai --base-url http://127.0.0.1:PORT/v1
-```
-
-For judge-only remote backends (recommended for comparable Knowledge scores):
-
-```bash
-export TEAMOROUTER_API_KEY=sk-teamo-...
-./llm-bench test MODEL \
-  --judge claude-opus-5-5 \
-  --judge-backend teamorouter
-```
-
-A self-hosted judge is fine only if the model is strong and you trust its rubrics;
-small coding models should not be used as judges. Document any new env vars in
-the README and [docs/CLI.md](docs/CLI.md).
-
-## Coding style
-
-- Python **3.11+**, type hints encouraged
-- Prefer small, focused modules; match existing package layout
-- No drive-by refactors, scoring changes, or validator behavior changes unless that is the PR goal
-- Format with `black`; lint with `ruff` when available
-- Unit tests with `unittest` / `pytest` under `tests/`
-- Keep secrets out of commits (`.env`, key files, tokens)
-
-```bash
 make lint
-make test
+make build
+./llm-bench --help
 ```
+
+`make integration` prepares the Docker sandbox on a dedicated Linux/amd64
+host, then exercises real validators with fixture responses. Read the
+[sandbox instructions](sandbox/README.md) first. Keep live model calls
+out of tests and examples that run automatically.
+
+## Adding a task
+
+1. Edit the default [tests.json](tests.json) or prepare a new version of
+   the [defensive-security dataset](datasets/defensive-security/1.0.0/).
+   Preserve the inputs and manifest of every published profile version.
+2. Give the task a unique `name` in snake_case, a `category`, a concise
+   `prompt` and a `validator`. Choose `go`, `terraform`, `kubernetes` or
+   `none`.
+3. Request one fenced block in the expected language for an artifact task.
+   A text task uses `none` and an independent judge.
+4. Add fixtures for expected outcomes. Update counts, hashes, embedded
+   dataset metadata and the affected [tests](internal/bench/data_test.go).
+5. Run the checks above and review the generated reports. A source build
+   embeds updated datasets. Use `--tests PATH` to try a custom suite.
+
+## Adding a validator
+
+Keep validation in [internal/bench](internal/bench). Update the dataset
+checks, extraction language aliases, validator dispatch, scoring and
+reporting. Extend the [sandbox preparation](sandbox/prepare.sh) and
+preflight checks for new dependencies. Pin and verify each tool before
+processing model output. Use a fixed command and pass generated code as
+data. Preserve the offline execution boundary.
+
+Cover successful validation, malformed content, multiple code blocks,
+missing tools and resource limits. A tool failure must remain distinct
+from an answer that fails validation. The judge evaluates text tasks only.
+
+## Adding a backend
+
+Try an OpenAI-compatible endpoint before introducing a new adapter.
+For a local server, choose the installed model ID and run the following
+without hosted credentials.
+
+```bash
+./llm-bench test "$MODEL" --backend openai \
+  --base-url http://127.0.0.1:8000/v1 --no-judge
+```
+
+Cover request encoding, authentication scope, limits, invalid responses,
+usage metadata and timeouts with a local HTTP fixture. Update the
+[CLI guide](docs/CLI.md) for changes to flags or environment settings.
 
 ## Pull requests
 
-1. Fork and create a feature branch
-2. Keep PRs focused (one concern per PR)
-3. Update docs / CHANGELOG when user-visible behavior changes
-4. Fill out the PR template
-5. Ensure CI is green
+- Use a focused branch, format with `gofmt` and add Go tests alongside the
+  affected package. Keep reproducibility fixtures and historical measurements
+  intact.
+- Explain changes in scoring or validation semantics and demonstrate their
+  effect on fixed inputs. Include compatibility checks for old JSON reports.
+- Update user-facing documentation and [CHANGELOG.md](CHANGELOG.md).
+- Fill out the pull request template and check CI on the submitted commit.
+  Keep keys, private logs and live run directories out of Git.
 
-Releases follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). The version lives in
-`benchmark/__init__.py` and nowhere else.
-
-## Questions
-
-Open a GitHub Discussion or Issue. For security reports, see [SECURITY.md](SECURITY.md).
+For publication steps, see [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).

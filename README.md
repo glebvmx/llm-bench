@@ -1,61 +1,81 @@
 # LLM Bench
 
-Reproducible LLM evaluation for **DevOps / SRE** tasks. Run the same suite against
-hosted models or local models served by Ollama, vLLM, or LM Studio.
-[Backend configuration](docs/CLI.md#model-backends)
+LLM Bench measures how well language models handle DevOps and SRE tasks. It
+builds and runs generated Go programs, validates Terraform and Kubernetes
+artifacts, and asks an independent judge to evaluate text answers. Run the
+same tasks against hosted APIs or local models served by Ollama, vLLM or
+LM Studio.
 
-Not toy coding puzzles — models must produce artifacts that pass real toolchains:
-Terraform, Kubernetes, and Go — plus an independent LLM judge for
-text reasoning.
+[Quick start](#quick-start) · [Sample report](https://glebvmx.github.io/llm-bench/sample-report.html) · [CLI reference](docs/CLI.md) · [Architecture](docs/architecture.md)
 
-## Features
+## Quick Start
 
-- Real validators (not regex pretend-checks)
-- `terraform validate`
-- `kubeconform`
-- `gofmt` / `go vet` / `go build`
-- Independent LLM Judge (text tasks only)
-- Versioned benchmark profiles with their own rubric (`defensive-security`)
-- HTML reports
-- Reproducible, comparable results
+The Go CLI embeds the 70-task default suite and the 14-task
+`defensive-security` profile. The commands below use the source checkout.
+Run them on a dedicated Linux/amd64 test host with Docker.
+
+```bash
+git clone https://github.com/glebvmx/llm-bench.git
+cd llm-bench
+make build
+./llm-bench --help
+./install_deps.sh
+```
+
+`make build` writes `build/llm-bench` and `build/SHA256SUMS`.
+The `./llm-bench` wrapper runs that executable. Use `./install_deps.sh --check`
+to verify the prepared sandbox offline.
+
+Provide the model key through
+`LLM_BENCH_API_KEY` and the judge key through `LLM_BENCH_JUDGE_API_KEY` or
+`TEAMOROUTER_API_KEY`. Both services can incur charges. This example
+requires a dedicated OpenRouter key with a non-resetting limit of USD 10
+or less. The [budget](docs/CLI.md#credentials-and-costs) covers generation.
+TeamoRouter bills the judge separately.
+
+```bash
+export LLM_BENCH_MAX_TOKENS=8192
+export LLM_BENCH_JUDGE_MAX_TOKENS=8192
+
+./llm-bench test google/gemma-4-31b-it --backend openrouter \
+  --judge claude-opus-5-6 --judge-backend teamorouter \
+  --workers 1 --openrouter-budget 10
+```
+
+Open `results/google_gemma-4-31b-it/report.html` to inspect the scores,
+answers, validation logs and judge verdicts. For a local model or a different
+judge, see [backend configuration](docs/CLI.md#model-backends) and
+[choosing a judge](docs/CLI.md#choosing-a-judge).
+
+## Requirements
+
+- Go 1.26.12, Make and `sha256sum` for a source build. The compiled CLI runs without
+  a Go or Python installation.
+- A dedicated Linux/amd64 host with Docker for artifact validation.
+  [Prepare the sandbox](sandbox/README.md) before supplying credentials.
+  Preparation downloads the pinned toolchain, Terraform providers and
+  Kubernetes schemas. Validators run offline in isolated containers.
+- Text-only suites, profiles and comparisons can run without Docker.
+  A model or judge request requires access to its configured endpoint.
+
+See [credential handling and isolation](SECURITY.md) before running a
+benchmark. For the full list of flags and environment variables, see
+[the CLI guide](docs/CLI.md).
 
 ## Pipeline
 
-```
-Prompt
-  ↓
-Model
-  ↓
-Artifact extractor
-  ↓
-Validators
-  ↓
-Judge
-  ↓
-Scoring
-  ↓
-HTML Report
-```
-
-Objective tools decide whether Go / Terraform / Kubernetes artifacts
-are correct. The judge is a **last resort** for text-only tasks (`validator: none`).
-
-Details: [docs/architecture.md](docs/architecture.md).
+The default suite routes each answer to its assigned validator. The
+`none` validator sends a text task to the judge. Tool-checked answers
+contribute to Validation, judged answers to Knowledge, and generation
+throughput to Performance. The [scoring rules](docs/architecture.md#scoring)
+describe incomplete runs and eligibility for ranking.
 
 ## Why not HumanEval?
 
-HumanEval and similar suites mostly score short Python functions against unit tests.
-That is useful — and a different problem.
-
-**LLM Bench** asks whether a model can:
-
-- emit valid Kubernetes YAML that survives `kubeconform`
-- write Terraform that `terraform validate` accepts
-- write Go that formats, vets, and builds
-- explain real SRE incidents (CrashLoopBackOff, probes, SLO/SLI/SLA)
-
-Engineering assistants are judged on shippable infrastructure artifacts, not only
-on puzzle-style code completion.
+HumanEval measures short Python coding tasks. This suite asks models to
+produce infrastructure artifacts and explain SRE incidents such as failing
+health probes or CrashLoopBackOff. An accepted manifest has passed the
+configured schema checks. Review it before deploying to a real cluster.
 
 ## Test suite
 
@@ -63,7 +83,7 @@ Professional suite: [`tests.json`](tests.json) — 70 tasks.
 
 | Category | Tests | Decided by |
 |----------|-------|------------|
-| **Go** | 15 | `go` validator (gofmt / vet / build) |
+| **Go** | 15 | `go` validator (gofmt / vet / build / run) |
 | **Terraform** | 14 | `terraform` validator (init / fmt / validate) |
 | **Kubernetes** | 22 | `kubernetes` validator (kubeconform) for 14, judge for 8 |
 | **Reasoning** | 5 | judge |
@@ -74,7 +94,7 @@ Professional suite: [`tests.json`](tests.json) — 70 tasks.
 
 ## Example results
 
-Full 70-test suite judged by Claude Opus 5.5, with `comparable: true`.
+Historical 70-test suite judged by Claude Opus 5.5, with `comparable: true`.
 
 | Model | Final | Validation | Knowledge | Pass |
 |-------|------:|-----------:|----------:|-----:|
@@ -94,13 +114,21 @@ See [docs/architecture.md](docs/architecture.md#scoring).
 
 ## Incremental runs
 
-`llm-bench test` reuses what is already stored under `results/<model>/`:
+The default suite keeps per-test results under `results/<model>/`. A
+compatible cached answer saves another generation request. Artifact tasks
+are validated again, and a changed task or generation configuration requires
+a new answer. Use `--fresh` for a fresh run and `judge --force` to replace
+text verdicts for compatible stored answers. Keep a separate results directory
+for each experiment you want to retain.
 
-- a knowledge test whose prompt is unchanged and that already has a verdict is neither generated nor judged again
-- an objective test whose prompt is unchanged keeps its stored answer and is validated again with the real tool
-- the model is called only for a test with no stored answer, a changed prompt, or a failed generation
+```bash
+./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
+```
 
-Growing `tests.json` therefore costs only the new tests. `llm-bench test --fresh` ignores stored results and runs everything; `llm-bench judge --force` re-judges knowledge tests that already have a verdict.
+Comparison and the leaderboard require full, comparable runs with the same
+dataset hash, judge, judge configuration fingerprint and performance
+reference. Historical files with incomplete provenance still display
+measurements.
 
 ## Benchmark profiles
 
@@ -183,117 +211,25 @@ Profile report for the `defensive-security` run of Gemma 4 31B IT:
 Each full run also writes `results/<model>/report.html` (gitignored) plus
 `benchmark.json` and `report.md`.
 
-## Quick Start
-
-```bash
-git clone https://github.com/glebvmx/llm-bench.git
-cd llm-bench
-
-# Verify required toolchain
-./install_deps.sh --check
-
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
-```
-
-Set `MODEL` and `JUDGE_MODEL` to the IDs accepted by your endpoints. Use the CLI
-reference to configure each backend and its credentials.
-[Backend configuration](docs/CLI.md#model-backends)
-
-```bash
-# Run the full suite
-llm-bench test "$MODEL" --backend "$MODEL_BACKEND" \
-  --judge "$JUDGE_MODEL" --judge-backend "$JUDGE_BACKEND"
-
-# Run the defensive security profile three times
-llm-bench test "$MODEL" --backend "$MODEL_BACKEND" \
-  --judge "$JUDGE_MODEL" --judge-backend "$JUDGE_BACKEND" \
-  --profile defensive-security --runs 3
-
-# Compare two runs
-llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
-```
-
-### Choosing a judge
-
-Use a capable judge from a different model family and pin the judge for every run
-in a comparison. The default suite's `--no-judge` mode runs artifact and performance
-checks and marks the capped score as `comparable: false`.
-[Judge configuration](docs/CLI.md#choosing-a-judge)
-
-## Requirements
-
-**Python** 3.11+
-
-**Sandbox toolchain** (all required — missing tools abort the run):
-
-| Tool | Role |
-|------|------|
-| **go** | `gofmt`, `go vet`, `go build` |
-| **terraform** | `init -backend=false`, `fmt -check`, `validate` |
-| **kubectl** | required sandbox binary |
-| **kubeconform** | offline OpenAPI `-strict` for Kubernetes YAML |
-
-Install / verify: `./install_deps.sh` or `./install_deps.sh --check`.
-
-Common environment variables include `LLM_BENCH_BASE_URL`, `LLM_BENCH_API_KEY`,
-`LLM_BENCH_TIMEOUT`, `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`,
-`LLM_BENCH_JUDGE_BASE_URL`, `LLM_BENCH_JUDGE_API_KEY`,
-`LLM_BENCH_PERF_REF` (default `75`), `TF_PLUGIN_CACHE_DIR`,
-`LLM_BENCH_MAX_TOKENS`, `LLM_BENCH_JUDGE_MAX_TOKENS`.
-
-Profile and reproducibility env vars: `LLM_BENCH_PROFILE` (dataset to run instead of
-`tests.json`), `LLM_BENCH_RUNS` (repeat a profile run for stability), `LLM_BENCH_TEMPERATURE`
-and `LLM_BENCH_SEED` (sent to the API only when set), `LLM_BENCH_PRICE_IN` /
-`LLM_BENCH_PRICE_OUT` / `LLM_BENCH_JUDGE_PRICE_IN` / `LLM_BENCH_JUDGE_PRICE_OUT`
-(USD per 1M tokens, for cost per test).
-
-Use `LLM_BENCH_MAX_TOKENS` and `LLM_BENCH_JUDGE_MAX_TOKENS` to pin output limits.
-Supply API keys through the environment.
-[Credential handling](SECURITY.md)
-
-## Philosophy
-
-Verification priority:
-
-1. Real tool (`kubeconform`, `terraform validate`, `gofmt`)
-2. Compiler / linter (`go build`, `go vet`, `gofmt`)
-3. Local schema validator
-4. Judge LLM — **only** for text tasks with no objective check
-
-Objective validators score artifacts in the default suite. Leaderboard entries
-require `comparable: true`.
-
 ## Roadmap
 
-- [ ] Multi-judge median for Knowledge
-- [ ] Private hold-out suite for anti-overfit
-- [ ] Offline Terraform provider mirror for fully air-gapped runs
-- [ ] SQLite / web UI on top of `RunStore`
-- [ ] Broader category coverage (Helm, systemd, networking)
+- [x] Ship the CLI and both built-in datasets in one Go executable
+- [x] Run artifact validators in isolated Linux containers with a local Terraform provider mirror
+- [x] Record dataset provenance, separate generation and judge costs, and filter rankings
+- [ ] Compare the median Knowledge score across several judges
+- [ ] Introduce a private hold-out suite to measure overfitting
+- [ ] Explore a searchable run history with SQLite and a web interface
+- [ ] Expand coverage to Helm, systemd and networking
 
 ## Releases
 
-The version line is **0.x**. The version lives in `benchmark/__init__.py` and is the single
-source of truth — `pyproject.toml` reads it from there, so there is nothing to keep in sync.
-
-A release is cut by pushing an annotated tag:
-
-```bash
-git tag -a v0.1.0 -m "v0.1.0"
-git push origin v0.1.0
-```
-
-The tag push runs [`.github/workflows/release.yml`](.github/workflows/release.yml): it re-checks
-out the published tag, checks that the tag matches the package version, builds and installs the
-wheel, runs `black`, `ruff` and `pytest`, and publishes the GitHub release with the matching
-`CHANGELOG` section.
-
-The wheel ships the library and the CLI. The 70-test suite (`tests.json`) and the profile
-datasets live in the repository, so the benchmark itself runs from a checkout.
-
-Steps and gates: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+The Go migration is tracked under [Unreleased](CHANGELOG.md#unreleased).
+Existing tags and published measurements retain their original versions.
+CI runs fixture tests on pull requests and `main` without paid model calls.
+For releases that include the Go binary, verify the downloaded `llm-bench`
+against its trusted SHA-256 before running it.
+See the [release checklist](RELEASE_CHECKLIST.md) and
+[release workflow](.github/workflows/release.yml) for publishing steps.
 
 ## Contributing
 

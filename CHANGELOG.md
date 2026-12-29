@@ -7,8 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Migrate `test`, `judge` and `compare` to a single Go CLI. Both built-in
+  datasets ship with the binary. Existing JSON reports remain readable.
+- Move generated Go execution, Terraform and Kubernetes validation into
+  disposable offline Docker containers. The default suite requires
+  [sandbox preparation](sandbox/README.md) on Linux/amd64.
+- Replace Python packaging with a Go source build. CI runs credential-free
+  fixture benchmarks. Release checks run without publishing or rebuilding the binary.
+
+### Added
+
+- Separate generation and judge cost reporting, an OpenRouter generation
+  budget and credential input via `--keys-stdin`.
+- Dataset hashes and run metadata for the default suite. Comparisons and
+  the leaderboard use the same ranking criteria.
+
 ### Fixed
 
+- Invalidate stale answers when tasks or generation parameters change.
+  Re-judging checks the original answer against its task before scoring it.
 - Report evaluated and planned tasks across all profile repeats. An infrastructure error
   in any repeat marks the series incomplete.
 - Show profile PASS rates and their spread in `llm-bench compare`. A winner is reported

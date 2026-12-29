@@ -1,148 +1,196 @@
 # LLM Bench CLI
 
-Primary command: **`llm-bench`**
-
-```bash
-./llm-bench --help
-./llm-bench <command> --help
-```
-
-After `pip install -e .` the same binary is on `PATH` as `llm-bench`.
-
-## Commands
+Run `make build` in the checkout and invoke `./llm-bench`. The wrapper
+uses `build/llm-bench` and leaves your working directory intact. If the verified
+binary is on your PATH, use `llm-bench` directly. Built-in datasets travel
+with the executable. The default result directory is `results` under your
+working directory. Each command accepts `--help`.
 
 | Command | Purpose |
-|---------|---------|
-| `test` | Run the professional suite against a model |
-| `judge` | Re-judge existing results with another judge model |
-| `compare` | Diff two `benchmark.json` files |
+|---|---|
+| `test MODEL [JUDGE_MODEL] [options]` | Generate, validate and score answers |
+| `judge MODEL JUDGE_MODEL [options]` | Judge stored text answers from a default-suite run |
+| `compare A.json B.json` | Compare measurements from two benchmark JSON files |
+| `--version` | Print the benchmark version |
 
-### test
+## test
 
-```bash
-./llm-bench test MODEL
-./llm-bench test MODEL --judge JUDGE
-./llm-bench test MODEL --no-judge
-./llm-bench test MODEL --backend openrouter # openai | vllm | lmstudio | openrouter | teamorouter
-./llm-bench test MODEL --allow-same-family-judge
-./llm-bench test MODEL --fresh # ignore stored answers and verdicts, generate every test again
-
-# Recommended: OpenRouter DUT + strong cross-family judge on teamorouter
-./llm-bench test MODEL --backend openrouter \
-  --judge claude-opus-5-5 \
-  --judge-backend teamorouter
-```
-
-Useful flags: `--workers`, `--timeout`, `--retries`, `--tests PATH`, `--results-dir DIR`, `--log-json`, `--base-url URL`, `--judge-backend`, `--judge-base-url`, `--fresh`, `--profile NAME`, `--runs N`.
-
-By default a test whose answer is already stored is not sent to the model again: a knowledge test with an unchanged prompt and a stored verdict is reused as-is, an objective test keeps its answer and is validated again. Only tests without a stored answer, with a changed prompt, or with a failed generation are generated. `--fresh` turns this off.
-
-Or via Make:
+[Prepare the sandbox](../sandbox/README.md) on a dedicated Linux/amd64 host
+for suites with Go, Terraform or Kubernetes tasks. The following paid
+example needs credentials for both providers. See [security](../SECURITY.md).
 
 ```bash
-make benchmark MODEL=google/gemma-4-26b-a4b-it \
-  JUDGE=claude-opus-5-5 JUDGE_BACKEND=teamorouter
+export LLM_BENCH_MAX_TOKENS=8192
+export LLM_BENCH_JUDGE_MAX_TOKENS=8192
+
+./llm-bench test google/gemma-4-31b-it \
+  --backend openrouter --workers 1 --openrouter-budget 10 \
+  --judge claude-opus-5-6 --judge-backend teamorouter
 ```
+
+Use `--tests PATH` to load a custom JSON task array or `--results-dir DIR`
+for a separate experiment. The default suite can reuse compatible answers
+and verdicts. Changes to the prompt or generation configuration invalidate
+the cached answer. Artifact validators check reused answers again.
+`--fresh` ignores the cache. Preserve historical runs in a separate directory
+before overwriting output.
+
+`--workers N` sets concurrency. Start with one worker for timing comparisons.
+`--timeout SECONDS` limits each API call and `--retries N` controls retries.
+`--log-json` writes structured progress to stderr.
 
 ### Profiles
 
 ```bash
-./llm-bench test MODEL --profile defensive-security \
-  --judge claude-opus-5-5 --judge-backend teamorouter
-./llm-bench test MODEL --profile defensive-security@1.0.0 --runs 3 --judge JUDGE
-./llm-bench test MODEL --profile ./datasets/defensive-security/1.0.0 --judge JUDGE
+./llm-bench test google/gemma-4-31b-it \
+  --profile defensive-security@1.0.0 --runs 3 \
+  --judge claude-opus-5-6 --judge-backend teamorouter
 ```
 
-`--profile` accepts a dataset name (latest version), `name@version`, or a dataset
-directory. The dataset is verified against `tests_sha256` in its manifest before the run,
-and its name, version and hash are stored in `benchmark.json`. A profile run needs a
-judge model, never reuses stored answers, and reports refusal, quality and efficiency
-metrics separately instead of a final score.
+Each repeat generates new answers and incurs additional usage. Choose
+`defensive-security`, the versioned name above, or a directory such as
+`./datasets/defensive-security/1.0.0`. The manifest pins the SHA-256 of
+`tests.json`. Profiles require a judge and reject `--no-judge` and `--tests`.
 
-`--runs N` repeats the whole dataset N times. For multiple repeats, `stability.json`
-records per-run aggregates, the mean, standard deviation, minimum and maximum of the
-headline metrics, and per-test outcomes. The `evaluation` counts cover all repeats.
-An `INFRA_ERROR` in any repeat marks the series incomplete.
-
-Profile: [profiles/defensive-security.md](profiles/defensive-security.md).
+Results go to `results/<model>/defensive-security/`. An interrupted profile
+resumes from saved answers and completed verdicts when the configuration
+matches. Use `--fresh` to start a separate attempt. Completed runs always
+remain in their attempt directories. With multiple repeats,
+`stability.json` includes the distribution of outcomes by task and the mean,
+standard deviation, minimum and maximum of the headline metrics. Evaluation
+counts span all repeats. An infrastructure error in any repeat marks the
+series incomplete. See the [profile rubric](profiles/defensive-security.md).
 
 ### Choosing a judge
 
-Knowledge tasks (`validator: none`) are scored by an LLM judge. For comparable
-runs, use a **strong cross-family** model. Set a separate `--judge-backend`
-when the model under test and the judge use different endpoints.
-TeamoRouter model ids have no vendor prefix and swap dots for hyphens
-(`claude-opus-5-5`).
+Pass `--judge MODEL`, a positional judge model or `LLM_BENCH_JUDGE`.
+Choose an independent model from a different family and pin it across a
+comparison. Keep its output budget high enough for a complete JSON verdict.
+The default suite sends only text tasks to the judge.
 
-**Local judges:** only if you have a powerful model and are confident it can
-apply a calibration rubric (not a small coder). Weak local judges distort
-Knowledge and make Final scores hard to trust. Prefer OpenRouter (or another
-frontier API) when publishing numbers.
-
-Env vars: `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND`, `LLM_BENCH_JUDGE_BASE_URL`,
-`LLM_BENCH_JUDGE_API_KEY` (falls back to `TEAMOROUTER_API_KEY` when the judge backend is
-`teamorouter`, then to `LLM_BENCH_API_KEY` / `OPENAI_API_KEY`),
-`LLM_BENCH_JUDGE_MAX_TOKENS` (caps the judge output; the judge thinks before answering,
-so keep it well above the DUT budget).
+The CLI rejects self-judging. `--allow-same-family-judge` permits a different
+model from the same family and excludes the run from ranking.
+`--no-judge` skips knowledge scoring in the default suite and preserves any cached
+verdicts for reuse. Such scores
+are capped at 80 and excluded from the leaderboard.
 
 ### Model backends
 
-Use the model ID and backend name for each endpoint. The quick start uses
-`MODEL_BACKEND` and `JUDGE_BACKEND` as shell variables for those backend names.
-
 | Backend | Default base URL |
-|---------|------------------|
+|---|---|
 | `openrouter` | `https://openrouter.ai/api/v1` |
 | `teamorouter` | `https://api.teamorouter.com/v1` |
-| `openai` / `vllm` | `http://127.0.0.1:8000/v1` |
+| `openai`, `vllm` | `http://127.0.0.1:8000/v1` |
 | `lmstudio` | `http://127.0.0.1:1234/v1` |
 
-Override these URLs with `--base-url` and `--judge-base-url`. Set
-`LLM_BENCH_API_KEY` for the model endpoint and `LLM_BENCH_JUDGE_API_KEY` for a
-separate judge endpoint, when authentication is required.
+`--backend` defaults to `openrouter`. Override the endpoint with `--base-url`.
+The judge uses the model backend by default. Use `--judge-backend` and
+`--judge-base-url` to configure it separately. Supply only trusted endpoints,
+including the API version path, without credentials, query parameters or
+fragments.
 
-For local models, use `--backend vllm` for vLLM or `--backend lmstudio` for
-LM Studio. For Ollama, use `--backend openai` and point it at Ollama's compatible
-endpoint. Set `MODEL` to a model tag installed on your Ollama server.
-[Ollama API compatibility](https://docs.ollama.com/api/openai-compatibility)
+For [Ollama](https://docs.ollama.com/api/openai-compatibility), set `MODEL`
+to a locally installed model tag and omit any hosted provider key from the
+environment.
 
 ```bash
 ./llm-bench test "$MODEL" --backend openai \
   --base-url http://127.0.0.1:11434/v1 --no-judge
 ```
 
-### judge
+### Credentials and costs
+
+Requests carrying credentials require HTTPS except on loopback. They
+connect directly and ignore proxy environment variables.
+Use `LLM_BENCH_API_KEY` for generation and `LLM_BENCH_JUDGE_API_KEY`
+for the judge. At default endpoints, `OPENAI_API_KEY` is the model fallback. The TeamoRouter
+judge at its default endpoint also accepts `TEAMOROUTER_API_KEY`. The generation credential can
+be reused for a judge at the same URL. A custom URL receives the configured
+credential, so review the destination before running.
+
+For the standard OpenRouter generator and TeamoRouter judge endpoints,
+`--keys-stdin` reads two lines from a trusted secret reader, model key first
+and judge key second. Disable shell tracing. Avoid placing keys in command
+arguments, logs, files or prompts.
+
+`--openrouter-budget USD` caps OpenRouter generation across the experiment.
+Use the standard OpenRouter endpoint, a priced text model, a positive
+`LLM_BENCH_MAX_TOKENS`, one worker and a separate judge backend. The
+OpenRouter key needs a dedicated, non-resetting spending limit no higher
+than the requested budget. Zero leaves spending limits to the provider.
+
+Before a request, the CLI reserves a conservative upper bound in
+`<results-dir>/openrouter-spend.json`. It settles that reservation using
+the provider's reported cost. An unresolved request stops the run. Reconcile
+the provider's usage with the ledger before retrying. Keep the same result
+root for all models sharing a budget.
+
+Judge usage is accounted for separately. Reports distinguish provider-reported
+costs from estimates. Prices supplied through the environment are USD per
+million tokens. Missing prices mean that a cost may be unavailable.
+
+### Batch runs
+
+`make benchmark-all` runs the five models in
+[run_all_models.sh](../scripts/run_all_models.sh) sequentially, with a shared
+USD 10 OpenRouter generation budget by default. Use
+`LLM_BENCH_OPENROUTER_BUDGET` to change it. The default judge is
+`claude-opus-5-6` on TeamoRouter. Set `LLM_BENCH_JUDGE` and
+`LLM_BENCH_JUDGE_BACKEND` to choose a different judge. Check the supported
+model IDs and both providers' spending limits before starting a batch.
+
+The batch stops on the first command failure. `RESULTS_DIR` sets the shared
+results root and defaults to `results`. Batch logs go under `_batch/` in
+that directory. `make report` lists saved HTML reports.
+
+## judge
 
 ```bash
-./llm-bench judge TESTED_MODEL JUDGE_MODEL
-./llm-bench judge TESTED_MODEL claude-opus-5-5 \
+./llm-bench judge google/gemma-4-31b-it claude-opus-5-6 \
   --judge-backend teamorouter
-./llm-bench judge TESTED_MODEL claude-opus-5-5 \
-  --judge-backend teamorouter --force # also re-judge tests that already have a verdict
+./llm-bench judge google/gemma-4-31b-it gpt-6.3-astra \
+  --judge-backend teamorouter --force
 ```
 
-Without `--force`, a knowledge test that already has a stored verdict keeps it and only gaps are judged.
+Use the original `--results-dir` and `--tests` if customized. A re-judge
+uses stored model answers and leaves artifact checking to the recorded
+tool results. Use `--force` to replace verdicts when switching judge models
+or settings. The CLI rejects a mix of answers from interrupted reruns. Save a separate copy
+of the first experiment before replacing verdicts if comparing judges.
+If a judge call fails during re-judging, all prior verdicts remain in place.
+A stale response to a changed task must be regenerated with `test`.
 
-### compare
+## compare
 
 ```bash
 ./llm-bench compare results/model_a/benchmark.json results/model_b/benchmark.json
 ```
 
-For two matching profiles, the comparison shows PASS rates with their spread across
-repeats and evaluated and planned counts. Other profile metrics describe the first
-repeat. The command flags incomplete evaluations and differences in run kind or
-dataset content. Only comparable default-suite runs produce an overall winner.
+Both reports must contain a `tests` array. A winner requires full, comparable
+default-suite runs with matching dataset SHA-256, judge model, judge
+backend, judge configuration fingerprint and performance reference. Legacy files with unknown provenance
+show available measurements and a warning. Profiles show evaluation counts
+and PASS statistics across repeats. Their other metrics describe the first
+repeat. Profiles never produce an overall winner.
 
 ## Environment
 
-See [README](../README.md#requirements) for `LLM_BENCH_*` and `TF_PLUGIN_CACHE_DIR`.
+Command flags override the corresponding environment settings.
 
-Profile and reproducibility variables: `LLM_BENCH_PROFILE`, `LLM_BENCH_RUNS`,
-`LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED`, `LLM_BENCH_PRICE_IN`, `LLM_BENCH_PRICE_OUT`,
-`LLM_BENCH_JUDGE_PRICE_IN`, `LLM_BENCH_JUDGE_PRICE_OUT`.
+| Variable | Meaning |
+|---|---|
+| `LLM_BENCH_BASE_URL`, `LLM_BENCH_JUDGE_BASE_URL` | Model and judge endpoints |
+| `LLM_BENCH_JUDGE`, `LLM_BENCH_JUDGE_BACKEND` | Judge model ID and backend |
+| `LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE` | Permit unranked same-family judging |
+| `LLM_BENCH_MAX_TOKENS`, `LLM_BENCH_JUDGE_MAX_TOKENS` | Output limits. Judge inherits the model cap when omitted |
+| `LLM_BENCH_TEMPERATURE`, `LLM_BENCH_SEED` | Sampling parameters, sent when specified |
+| `LLM_BENCH_TIMEOUT`, `LLM_BENCH_RETRIES` | Request timeout in seconds and retry limit |
+| `LLM_BENCH_WORKERS`, `LLM_BENCH_PERF_REF` | Concurrent tasks and reference throughput in tokens/s |
+| `LLM_BENCH_PROFILE`, `LLM_BENCH_RUNS` | Dataset profile and repeat count |
+| `LLM_BENCH_OPENROUTER_BUDGET` | Generation ceiling in USD |
+| `LLM_BENCH_PRICE_IN`, `LLM_BENCH_PRICE_OUT` | Model input and output prices |
+| `LLM_BENCH_JUDGE_PRICE_IN`, `LLM_BENCH_JUDGE_PRICE_OUT` | Judge input and output prices |
+| `LLM_BENCH_SANDBOX_DIR`, `LLM_BENCH_DOCKER_SUDO` | [Sandbox cache and Docker access](../sandbox/README.md) |
 
-## Related
-
-- Architecture and scoring rules: [architecture.md](architecture.md)
-- Toolchain install: `./install_deps.sh --check`
+See [architecture and scoring](architecture.md) for the scoring rules and
+[requirements](../README.md#requirements) for setup.
