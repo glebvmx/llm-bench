@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Include Qwen3.6 35B A3B, DeepSeek V4 Flash 0731 and GLM 5.2 in the
+  OpenRouter batch. Run only these models with `make benchmark-moe`.
+
 - Separate generation and judge cost reporting, an OpenRouter generation
   budget and credential input via `--keys-stdin`.
 - Dataset hashes and run metadata for the default suite. Comparisons and
