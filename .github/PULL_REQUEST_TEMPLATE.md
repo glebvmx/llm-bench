@@ -1,27 +1,19 @@
 ## Summary
 
-Briefly describe what this PR does and why.
+Describe the problem and how the change addresses it.
 
-## Type of change
+## Benchmark impact
 
-- [ ] Bug fix
-- [ ] New benchmark test
-- [ ] New / improved validator
-- [ ] Backend / CLI
-- [ ] Docs only
-- [ ] CI / tooling
+Describe any changes to tasks, scoring, validator behavior, cached answers,
+report compatibility or provider usage. Include a fixture example for changed
+outcomes.
 
-## Checklist
+## Verification
 
-- [ ] I did **not** change scoring or validator semantics unless that is the purpose of this PR
-- [ ] `make test` passes locally
-- [ ] `make lint` passes locally (if applicable)
-- [ ] Docs / CHANGELOG updated when behavior changes
-- [ ] No secrets committed
+- [ ] `make lint`
+- [ ] `make test` including the race detector
+- [ ] `make integration` on Linux/amd64 with Docker, or link to the CI fixture run
+- [ ] Documentation and changelog reflect user-visible changes
+- [ ] The diff contains no credentials, private logs or live benchmark results
 
-## Test plan
-
-How was this verified?
-
--
--
+Link the checks for this commit and explain any skipped verification.

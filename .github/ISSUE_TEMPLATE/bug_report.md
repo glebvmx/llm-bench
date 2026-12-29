@@ -13,7 +13,7 @@ A clear description of the bug.
 ## Environment
 
 - OS:
-- Python version:
+- Go and Docker versions:
 - llm-bench version / commit:
 - Backend (openrouter / teamorouter / openai / …):
 - Model under test:

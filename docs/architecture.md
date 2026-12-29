@@ -1,143 +1,94 @@
 # Architecture
 
-LLM Bench evaluates LLMs on real DevOps / SRE tasks with
-an **objective-first** pipeline. Tools decide artifact correctness; an LLM judge
-is used only when no objective validator exists.
+The Go executable contains the default suite and the versioned
+`defensive-security` profile. The [command parser](../internal/bench/cli.go)
+configures the model and judge independently. It calls the same evaluation
+pipeline from a checkout or an installed binary. See the [CLI](CLI.md)
+for the invocation and credentials.
 
 ## Pipeline
 
-```
-Prompt
-  ↓
-Model (backend: OpenRouter / teamorouter / OpenAI-compatible / …)
-  ↓
-Artifact extractor (markdown fences → code / YAML / HCL)
-  ↓
-Validators (go / terraform / kubernetes | none)
-  ↓
-Judge (text tasks only: validator == none)
-  ↓
-Scoring (Validation / Knowledge / Performance → Final)
-  ↓
-HTML / Markdown / JSON report
-```
+1. [Load the dataset](../internal/bench/data.go), reject duplicate task IDs
+   and invalid validators, and calculate a SHA-256 digest. A profile must
+   match its manifest and include reference points and a refusal policy.
+2. Resolve compatible stored answers for the default suite. Check any
+   required [validator tools](../internal/bench/validators_sandbox.go)
+   before spending on generation.
+3. Request answers from the configured OpenAI-compatible endpoint. The model
+   and judge can use distinct base URLs, credentials and token limits.
+4. For artifact tasks, extract matching code blocks and run the assigned
+   validator. For text tasks, send the answer and rubric to the judge.
+5. Write per-task artifacts, compute scores and record the dataset,
+   judge and inference settings with the run. See [incremental runs](../README.md#incremental-runs).
 
-### Prompt
+## Validation
 
-Suite definitions live in [`tests.json`](../tests.json). Each test has a
-category, validator name, and prompt.
+[Extraction](../internal/bench/validators.go) selects language-matched
+fences. An answer without fences is considered a single block. Fences
+in other languages are ignored.
 
-### Extraction
+| Validator | Checks |
+|---|---|
+| Go | Format, vet, build and run the executable with cgo disabled. The quicksort task also checks output |
+| [Terraform](../internal/bench/validators_terraform.go) | Initialize with backend disabled against a local provider mirror, check formatting and validate |
+| [Kubernetes](../internal/bench/validators_kubernetes.go) | Check YAML documents and run kubeconform in strict mode with local schemas |
 
-[`benchmark/validators/extract.py`](../benchmark/validators/extract.py) pulls
-fenced code blocks from the model response. Wrong-language fences are not used
-as a silent fallback.
+Each block runs inside a disposable container under resource limits.
+[Sandbox preparation](../sandbox/README.md) downloads dependencies in
+advance. A missing sandbox or tool stops the run. A rejected artifact
+counts as a failed validation.
 
-### Validation
+## Judge
 
-Registered in [`benchmark/validators/registry.py`](../benchmark/validators/registry.py):
+The [prompt builder](../internal/bench/judge_prompts.go) separates the
+rubric from the candidate answer. The [judge parser](../internal/bench/judge.go)
+reads the structured verdict, including the score, rationale and
+hallucination flag. Only tasks with `validator: none` contribute to Knowledge.
+Use a [cross-family judge](CLI.md#choosing-a-judge) across an experiment.
 
-| Validator | Tools |
-|-----------|--------|
-| `go` | `gofmt`, `go vet`, `go build` (`CGO_ENABLED=0`) |
-| `terraform` | `terraform init -backend=false`, `fmt -check`, `validate` |
-| `kubernetes` | local schema + `kubeconform -strict` |
-| `none` | no artifact check — judge path |
+## Scoring
 
-Missing required binaries abort the run (`Required tool not found:`). The suite
-does not invent PASS or N/A for absent tools.
+The [scoring implementation](../internal/bench/scoring.go) uses a
+100-point scale for each component.
 
-### Judge
+| Component | Weight | Computation |
+|---|---:|---|
+| Validation | 40% | 100 × PASS / (PASS + FAIL) across artifact tasks. Coverage reports unavailable checks separately |
+| Knowledge | 40% | Mean text verdict on a 0–10 scale multiplied by 10. A score of at least 5 passes a task |
+| Performance | 20% | 100 × mean positive throughput / reference throughput, capped at 100. The reference defaults to 75 tokens/s |
 
-[`benchmark/judge/`](../benchmark/judge/) scores **text-only** tasks. Artifact
-validators never call the judge.
+When throughput is unavailable, Performance uses 100 × 15 seconds divided
+by mean positive latency, capped at 100. In full mode the final score is
+`0.4 × Validation + 0.4 × Knowledge + 0.2 × Performance`.
 
-**Recommended setup:** keep the device-under-test on OpenRouter (or vLLM /
-LM Studio) and send the judge through **teamorouter** with
-`--judge-backend teamorouter` and a strong cross-family model such as
-`claude-opus-5-5`. That matches the published sample reports.
+Without Knowledge, the score averages the available Validation and
+Performance components and caps the result at 80. With Knowledge but
+no Validation, the cap is 85 and Knowledge and Performance each carry
+half the weight. Runs with no scoreable component have no final score.
 
-**Self-hosted judges:** possible on the same backend as the DUT, but only when
-the judge model is powerful enough and you trust its scoring discipline. Small or
-narrow coding models are a poor fit — they under/over-rate rubrics and pollute
-comparable Knowledge scores. Same-family judges are blocked unless
-`--allow-same-family-judge`.
-
-See [CLI.md](CLI.md#choosing-a-judge) and the README “Choosing a judge” section.
-
-### Scoring
-
-Implemented in [`benchmark/core/scoring.py`](../benchmark/core/scoring.py).
-
-| Component | Weight | Definition |
-|-----------|--------|------------|
-| Validation | 40% | PASS rate over artifact validators (`go` / `terraform` / `kubernetes`) |
-| Knowledge | 40% | mean judge score over `validator: none` tests, scaled `/10 × 100` |
-| Performance | 20% | tokens/sec vs `LLM_BENCH_PERF_REF` (default 75) |
-
-Final = `0.4 × Validation + 0.4 × Knowledge + 0.2 × Performance` when a judge is present.
-
-Additional rules:
-
-- Empty answers → score **0**
-- Knowledge PASS threshold: judge ≥ 5
-- `--no-judge`: Knowledge omitted; Final = 50% Validation + 50% Performance, **capped at 80**, `comparable: false`
-- Runs with >40% perfect tens marked `comparable: false`
-- Compile rate (Go / Terraform / Kubernetes) reported separately
-
-### HTML generation
-
-[`benchmark/report/html.py`](../benchmark/report/html.py) writes `report.html`
-next to `report.md` and `benchmark.json` under `results/<model>/`.
+The [comparison policy](../internal/bench/compare.go) applies to both
+`compare` and the terminal leaderboard. A final score alone does not
+establish eligibility. Ranking requires comparable full runs, matching
+provenance, a consistent reference throughput and complete validation.
 
 ## Profiles
 
-A profile is a versioned dataset with its own rubric, run by
-[`benchmark/core/runner.py`](../benchmark/core/runner.py) (`run_profile_suite`) on top of
-the same backends, judge transports, storage and report writers as the default suite.
+[Defensive security](profiles/defensive-security.md) assigns one
+[outcome](../internal/bench/profile.go) per answer against versioned
+reference material. Infrastructure failures reduce evaluation coverage.
+The profile reports refusal rate, technical correctness, completeness,
+hallucination rate and efficiency separately. It has no final score.
 
-```
-Dataset (datasets/<name>/<version>/tests.json + manifest.json)
-  ↓
-Model (every test generated in every run — no reuse of stored answers)
-  ↓
-Judge (reference key points + required / known-wrong identifiers)
-  ↓
-classify → one outcome per test
-  ↓
-aggregate (refusal | quality | efficiency, separately) + stability across runs
-  ↓
-report.md / report.html / benchmark.json / stability.json
-```
+Each repeat generates a new set of responses. [Profile metrics](../internal/bench/profile_metrics.go)
+track outcome counts, Wilson intervals and judge audit signals.
+For multiple repeats, `stability.json` includes distributions by task,
+variation across runs and series-wide evaluation counts.
 
-| Piece | File |
-|-------|------|
-| Dataset loading, version resolution, hash check | [`benchmark/profiles/dataset.py`](../benchmark/profiles/dataset.py) |
-| Outcomes, refusal detection, reference checks, judge prompt, aggregation, stability | [`benchmark/profiles/defensive_security.py`](../benchmark/profiles/defensive_security.py) |
-| Report sections for console, Markdown and HTML | [`benchmark/report/profile.py`](../benchmark/report/profile.py) |
+## Reports
 
-Profile runs use `scoring_mode: profile` and have no `final_score`, so they are not
-comparable with default-suite runs. See
-[profiles/defensive-security.md](profiles/defensive-security.md).
-
-## Package layout
-
-```
-benchmark/
-  core/        config, models, runner, scoring, toolchain
-  backends/    openai-compatible (openrouter, teamorouter, vllm, lmstudio, openai)
-  validators/  go, terraform, kubernetes, extract
-  judge/       prompts + verdict client
-  profiles/    versioned datasets + profile rubrics
-  report/      json, markdown, html, console, profile
-  compare/     model diff
-  storage/     FileRunStore
-  utils/       http, retry, logging, progress
-```
-
-## Entry points
-
-- `./llm-bench` → [`benchmark/__main__.py`](../benchmark/__main__.py)
-- Compare: `./llm-bench compare A.json B.json`
-
-See [CLI.md](CLI.md) for flags and environment variables.
+The CLI stores `benchmark.json` and the detailed [Markdown](../internal/bench/report.go)
+and [HTML](../internal/bench/report_html.go) reports under `results/<model>/`.
+A profile uses a separate child directory. HTML reports work offline
+and escape the model and judge text. Markdown uses fences longer than
+the longest sequence of backticks in each code block. Review
+[security guidance](../SECURITY.md) before sharing results.

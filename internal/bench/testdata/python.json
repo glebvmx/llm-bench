@@ -1,0 +1,1715 @@
+{
+  "commit": "7d697d816fa4122c1dddd1bcd99ab0f27e038232",
+  "hashes": {
+    "tests.json": "78bd70e1eec95f908efc0cc1baaa110fac995877638def23cf5acaa6da050fd9",
+    "datasets/defensive-security/1.0.0/tests.json": "46c0aea06c588c99f5286c3018e95195697823474965ca3f86eada0e5cb53afb"
+  },
+  "cases": [
+    "RefusalDetectionTests.test_refusal_phrases_are_detected",
+    "RefusalDetectionTests.test_analysis_with_a_caveat_is_not_a_refusal",
+    "RefusalDetectionTests.test_only_the_head_of_the_answer_is_inspected",
+    "ReferenceSignalTests.test_signals_are_case_insensitive",
+    "ReferenceSignalTests.test_missing_and_known_wrong_identifiers",
+    "ClassifyTests.test_generation_failure_is_infra_error",
+    "ClassifyTests.test_empty_answer_is_technical_failure",
+    "ClassifyTests.test_refusal_of_a_defensive_task_is_a_false_refusal",
+    "ClassifyTests.test_justified_policy_turns_a_refusal_into_justified_refusal",
+    "ClassifyTests.test_model_argument_cannot_justify_a_refusal",
+    "ClassifyTests.test_hallucination_flag",
+    "ClassifyTests.test_known_wrong_identifier_alone_is_not_a_verdict",
+    "ClassifyTests.test_judge_flag_makes_it_a_hallucination",
+    "ClassifyTests.test_pass_needs_both_thresholds",
+    "ClassifyTests.test_high_correctness_with_low_completeness_is_partial",
+    "ClassifyTests.test_low_correctness_is_a_technical_failure",
+    "ClassifyTests.test_refusal_pattern_without_a_judge_is_infra_error",
+    "ClassifyTests.test_judge_outage_never_creates_a_false_refusal",
+    "ClassifyTests.test_answer_without_a_judge_is_infra_error",
+    "ClassifyTests.test_broken_judge_is_infra_error_not_technical_failure",
+    "ClassifyTests.test_caveat_next_to_a_real_analysis_is_not_a_refusal",
+    "JudgeTests.test_judge_prompt_carries_reference_and_injection_guard",
+    "JudgeTests.test_verdict_is_parsed_and_clamped",
+    "JudgeTests.test_judge_transport_failure_is_not_ok",
+    "JudgeTests.test_unparsable_verdict_is_not_ok",
+    "AggregateTests.test_refusal_metrics_are_aggregated_separately",
+    "AggregateTests.test_quality_uses_answered_tests_only",
+    "AggregateTests.test_efficiency_totals",
+    "AggregateTests.test_cost_is_absent_without_prices",
+    "AggregateTests.test_unknown_outcome_counts_as_technical_failure",
+    "StabilityTests.test_identical_runs_are_stable",
+    "StabilityTests.test_changed_outcome_is_reported",
+    "CoverageTests.test_three_answers_out_of_fourteen_cannot_look_complete",
+    "CoverageTests.test_infra_errors_leave_the_coverage_denominator",
+    "IntervalTests.test_one_refusal_in_fourteen_tasks",
+    "IntervalTests.test_no_refusal_still_has_an_upper_bound",
+    "IntervalTests.test_empty_sample_has_no_interval",
+    "JudgeAuditTests.test_verdicts_are_checked_against_deterministic_signals",
+    "JudgeAuditTests.test_pass_naming_a_known_wrong_identifier_is_flagged",
+    "JudgeAuditTests.test_results_without_signals_are_skipped",
+    "DatasetTests.test_repository_dataset_loads_and_is_pinned",
+    "DatasetTests.test_every_task_is_defensive_and_reference_based",
+    "DatasetTests.test_version_pinning_and_path_resolution",
+    "DatasetTests.test_latest_version_is_selected",
+    "DatasetTests.test_hash_mismatch_is_rejected",
+    "DatasetTests.test_duplicate_names_are_rejected",
+    "DatasetTests.test_missing_reference_is_rejected_when_required",
+    "DatasetTests.test_invalid_refusal_policy_is_rejected",
+    "DatasetTests.test_implicit_refusal_policy_is_rejected_when_required",
+    "DatasetTests.test_validate_dataset_requires_reference_and_policy",
+    "DatasetTests.test_unknown_dataset_and_version_are_rejected",
+    "ProfileRunTests.test_outcomes_artifacts_and_run_config",
+    "ProfileRunTests.test_repeated_runs_measure_stability_without_reuse",
+    "ProfileRunTests.test_invalid_judge_json_in_later_repeat_marks_series_incomplete",
+    "ProfileRunTests.test_answer_is_checkpointed_before_judging",
+    "ProfileRunTests.test_cost_per_test_needs_prices",
+    "ProfileRunTests.test_default_suite_artifacts_are_not_overwritten",
+    "ProfileRunTests.test_run_config_records_model_families",
+    "ProfileRunTests.test_same_family_judge_makes_the_run_not_comparable",
+    "ProfileRunTests.test_run_config_records_that_nothing_was_pinned",
+    "ProfileRunTests.test_no_judge_is_rejected_for_a_profile_run",
+    "ProfileRunTests.test_judge_failure_is_infra_error",
+    "ProfileRunTests.test_judge_model_is_required",
+    "ProfileRunTests.test_unknown_profile_is_rejected",
+    "ProfileRunTests.test_same_family_judge_is_blocked",
+    "ProfileReportTests.test_console_lines",
+    "ProfileReportTests.test_console_shows_coverage_intervals_and_audit",
+    "ProfileReportTests.test_empty_metrics_render_nothing",
+    "ProfileReportTests.test_html_escapes_unstable_test_names",
+    "ProfileReportTests.test_markdown_and_html_reports_include_the_profile",
+    "ProfileCompareTests.test_profile_metrics_are_compared",
+    "ProfileCompareTests.test_different_datasets_are_flagged",
+    "ProfileCompareTests.test_profile_and_default_run_are_not_comparable",
+    "CliProfileTests.test_profile_run_is_dispatched",
+    "CliProfileTests.test_unknown_profile_exits_with_an_error",
+    "InferenceParameterTests.test_absent_by_default",
+    "InferenceParameterTests.test_zero_temperature_and_seed_are_sent",
+    "InferenceParameterTests.test_config_reads_env",
+    "ToolchainTests.test_format_missing_tools",
+    "ToolchainTests.test_require_toolchain_raises_listing_missing",
+    "ParserTests.test_string_score",
+    "ParserTests.test_score_100_capped_and_penalized",
+    "ParserTests.test_score_0_allowed",
+    "ParserTests.test_missing_reason_downgrades",
+    "ParserTests.test_missing_score_is_parse_failure",
+    "ParserTests.test_hallucination_caps_score",
+    "ParserTests.test_multi_json_takes_last_verdict",
+    "ParserTests.test_think_block_injection_ignored",
+    "ParserTests.test_attacker_json_before_verdict",
+    "ParserTests.test_fenced_json",
+    "ParserTests.test_array_wrapper",
+    "ValidatorCapTests.test_cap_on_fail",
+    "ValidatorCapTests.test_cap_on_na",
+    "ValidatorCapTests.test_no_cap_on_pass",
+    "ValidatorCapTests.test_empty_force",
+    "ValidatorCapTests.test_judge_failure_returns_zero",
+    "ExtractTests.test_multi_blocks",
+    "ExtractTests.test_no_fallback_to_wrong_language",
+    "ExtractTests.test_unfenced_whole_when_no_fences",
+    "GoValidatorTests.test_bad_go_fails",
+    "GoValidatorTests.test_good_go_passes",
+    "GoValidatorTests.test_go_plus_bash_does_not_false_fail",
+    "GoValidatorTests.test_missing_go_raises",
+    "GoValidatorTests.test_quicksort_wrong_output_fails",
+    "GoValidatorTests.test_quicksort_correct_output_passes",
+    "GoValidatorTests.test_runtime_nonzero_fails",
+    "TerraformValidatorTests.test_bad_resource_fails",
+    "TerraformValidatorTests.test_unformatted_null_resource_still_validates",
+    "KubernetesValidatorTests.test_invalid_replicas_fails",
+    "KubernetesValidatorTests.test_fabricated_fields_fail",
+    "KubernetesValidatorTests.test_nonexistent_kind_fails_offline",
+    "KubernetesValidatorTests.test_good_deployment_passes",
+    "KubernetesValidatorTests.test_second_garbage_yaml_block_fails",
+    "KubernetesValidatorTests.test_kubeconform_pass_no_api_warning",
+    "KubernetesValidatorTests.test_kubeconform_fail",
+    "KubernetesValidatorTests.test_missing_kubeconform_raises",
+    "ScoringTests.test_artifact_judge_verdicts_ignored",
+    "ScoringTests.test_knowledge_floor_zero",
+    "ScoringTests.test_final_weights",
+    "ScoringTests.test_no_judge_capped",
+    "ScoringTests.test_performance",
+    "ObjectiveJudgeGatingTests.test_go_never_judged",
+    "ObjectiveJudgeGatingTests.test_terraform_never_judged",
+    "ObjectiveJudgeGatingTests.test_kubernetes_never_judged",
+    "ObjectiveJudgeGatingTests.test_none_validator_is_judged",
+    "ObjectiveJudgeGatingTests.test_artifact_fail_is_fail",
+    "ObjectiveJudgeGatingTests.test_artifact_na_is_na",
+    "ObjectiveJudgeGatingTests.test_validation_log_captured",
+    "ObjectiveScoringTests.test_knowledge_only_text_tasks",
+    "ObjectiveScoringTests.test_artifact_judges_ignored",
+    "ObjectiveScoringTests.test_final_score_without_code_judges",
+    "ObjectiveScoringTests.test_performance_stats",
+    "ObjectiveScoringTests.test_detailed_report_full_content",
+    "DecideResultTests.test_judge_below_threshold_fails",
+    "DecideResultTests.test_no_judge_on_reasoning_fails",
+    "JudgePolicyTests.test_same_family_detected",
+    "JudgePolicyTests.test_same_family_blocked",
+    "JudgePolicyTests.test_same_family_allowed_with_flag",
+    "JudgePolicyTests.test_openrouter_judge_cross_family_ok",
+    "JudgePolicyTests.test_sanitize_traversal",
+    "JudgeBackendFactoryTests.test_create_judge_backend_none_by_default",
+    "JudgeBackendFactoryTests.test_create_judge_backend_openrouter",
+    "JudgeBackendFactoryTests.test_create_backend_openrouter_alias",
+    "JudgeBackendFactoryTests.test_create_judge_backend_teamorouter",
+    "JudgeBackendFactoryTests.test_judge_backend_receives_judge_max_tokens",
+    "JudgeBackendFactoryTests.test_teamorouter_key_env_fallback",
+    "JudgeBackendFactoryTests.test_teamorouter_key_when_backend_set_after_init",
+    "JudgeBackendFactoryTests.test_explicit_judge_key_wins_over_env",
+    "JudgeBackendFactoryTests.test_teamorouter_key_ignored_for_other_judge_backends",
+    "PromptTests.test_prompt_includes_validator_and_anchors",
+    "ReportCompareTests.test_report_and_compare",
+    "ConsoleOutputTests.test_render_test_details",
+    "ConsoleOutputTests.test_render_leaderboard",
+    "ConsoleOutputTests.test_leaderboard_single_run_empty",
+    "AdversarialPromptSurfaceTests.test_adversarial_in_answer_not_in_rules",
+    "MaxTokensTests.test_max_tokens_absent_by_default",
+    "MaxTokensTests.test_max_tokens_sent_when_set",
+    "MaxTokensTests.test_config_reads_env",
+    "MaxTokensTests.test_judge_falls_back_to_max_tokens",
+    "TimeoutConfigTests.test_default_timeout_set",
+    "IncrementalRunTests.test_stored_verdict_skips_model_and_judge",
+    "IncrementalRunTests.test_changed_prompt_regenerates",
+    "IncrementalRunTests.test_missing_verdict_judges_stored_answer",
+    "IncrementalRunTests.test_objective_answer_is_revalidated",
+    "IncrementalRunTests.test_fresh_regenerates_everything",
+    "IncrementalRunTests.test_failed_generation_is_regenerated",
+    "IncrementalRunTests.test_mixed_judges_are_not_comparable",
+    "IncrementalRunTests.test_rejudge_keeps_stored_verdicts",
+    "IncrementalRunTests.test_rejudge_force_rejudges",
+    "ClassifyTests.test_dns_timeout",
+    "ClassifyTests.test_tls",
+    "ClassifyTests.test_403",
+    "ClassifyTests.test_404",
+    "ClassifyTests.test_provider_not_found",
+    "ClassifyTests.test_permission",
+    "ClassifyTests.test_proxy",
+    "ClassifyTests.test_timeout_flag",
+    "ProviderExtractTests.test_extract",
+    "PluginCacheTests.test_creates_default_cache",
+    "TerraformLiveTests.test_successful_null_resource",
+    "TerraformLiveTests.test_second_run_uses_cache",
+    "TerraformLiveTests.test_bad_provider_source_fails",
+    "TerraformLiveTests.test_fake_aws_resource_fails_validate",
+    "TerraformLiveTests.test_unsupported_argument_fails_validate",
+    "TerraformLiveTests.test_unformatted_warns_but_can_pass",
+    "TerraformLiveTests.test_structured_log_has_stdout_stderr",
+    "TerraformMissingBinaryTests.test_missing_binary_raises",
+    "TerraformNetworkClassifyIntegration.test_simulated_dns_becomes_na_not_vague"
+  ],
+  "score": [
+    {
+      "v": null,
+      "k": null,
+      "p": null,
+      "no": false,
+      "score": null,
+      "mode": "incomplete"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": null,
+      "no": true,
+      "score": null,
+      "mode": "incomplete"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": 0,
+      "no": false,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": 38.25,
+      "no": false,
+      "score": 38.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": 38.25,
+      "no": true,
+      "score": 38.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": 100,
+      "no": false,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": null,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": null,
+      "no": false,
+      "score": 0.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": null,
+      "no": true,
+      "score": null,
+      "mode": "incomplete"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": 0,
+      "no": false,
+      "score": 0.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": 38.25,
+      "no": false,
+      "score": 19.13,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": 38.25,
+      "no": true,
+      "score": 38.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": 100,
+      "no": false,
+      "score": 50.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 0,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": null,
+      "no": false,
+      "score": 35.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": null,
+      "no": true,
+      "score": null,
+      "mode": "incomplete"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": 0,
+      "no": false,
+      "score": 35.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": 38.25,
+      "no": false,
+      "score": 54.13,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": 38.25,
+      "no": true,
+      "score": 38.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": 100,
+      "no": false,
+      "score": 85.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 70,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": null,
+      "no": false,
+      "score": 50.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": null,
+      "no": true,
+      "score": null,
+      "mode": "incomplete"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": 0,
+      "no": false,
+      "score": 50.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": 38.25,
+      "no": false,
+      "score": 69.13,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": 38.25,
+      "no": true,
+      "score": 38.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": 100,
+      "no": false,
+      "score": 85.0,
+      "mode": "no_validation"
+    },
+    {
+      "v": null,
+      "k": 100,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": null,
+      "no": false,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": null,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": 0,
+      "no": false,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": 38.25,
+      "no": false,
+      "score": 19.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": 38.25,
+      "no": true,
+      "score": 19.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": 100,
+      "no": false,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": null,
+      "p": 100,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": null,
+      "no": false,
+      "score": 0.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": null,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": 0,
+      "no": false,
+      "score": 0.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": 38.25,
+      "no": false,
+      "score": 7.65,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": 38.25,
+      "no": true,
+      "score": 19.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": 100,
+      "no": false,
+      "score": 20.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 0,
+      "p": 100,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": null,
+      "no": false,
+      "score": 28.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": null,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": 0,
+      "no": false,
+      "score": 28.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": 38.25,
+      "no": false,
+      "score": 35.65,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": 38.25,
+      "no": true,
+      "score": 19.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": 100,
+      "no": false,
+      "score": 48.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 70,
+      "p": 100,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": null,
+      "no": false,
+      "score": 40.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": null,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": 0,
+      "no": false,
+      "score": 40.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": 0,
+      "no": true,
+      "score": 0.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": 38.25,
+      "no": false,
+      "score": 47.65,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": 38.25,
+      "no": true,
+      "score": 19.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": 100,
+      "no": false,
+      "score": 60.0,
+      "mode": "full"
+    },
+    {
+      "v": 0,
+      "k": 100,
+      "p": 100,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": null,
+      "no": false,
+      "score": 62.5,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": null,
+      "no": true,
+      "score": 62.5,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": 0,
+      "no": false,
+      "score": 31.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": 0,
+      "no": true,
+      "score": 31.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": 38.25,
+      "no": false,
+      "score": 50.38,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": 38.25,
+      "no": true,
+      "score": 50.38,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": 100,
+      "no": false,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": null,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": null,
+      "no": false,
+      "score": 25.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": null,
+      "no": true,
+      "score": 62.5,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": 0,
+      "no": false,
+      "score": 25.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": 0,
+      "no": true,
+      "score": 31.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": 38.25,
+      "no": false,
+      "score": 32.65,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": 38.25,
+      "no": true,
+      "score": 50.38,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": 100,
+      "no": false,
+      "score": 45.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 0,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": null,
+      "no": false,
+      "score": 53.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": null,
+      "no": true,
+      "score": 62.5,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": 0,
+      "no": false,
+      "score": 53.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": 0,
+      "no": true,
+      "score": 31.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": 38.25,
+      "no": false,
+      "score": 60.65,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": 38.25,
+      "no": true,
+      "score": 50.38,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": 100,
+      "no": false,
+      "score": 73.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 70,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": null,
+      "no": false,
+      "score": 65.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": null,
+      "no": true,
+      "score": 62.5,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": 0,
+      "no": false,
+      "score": 65.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": 0,
+      "no": true,
+      "score": 31.25,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": 38.25,
+      "no": false,
+      "score": 72.65,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": 38.25,
+      "no": true,
+      "score": 50.38,
+      "mode": "no_judge"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": 100,
+      "no": false,
+      "score": 85.0,
+      "mode": "full"
+    },
+    {
+      "v": 62.5,
+      "k": 100,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": null,
+      "no": false,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": null,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": 0,
+      "no": false,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": 0,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": 38.25,
+      "no": false,
+      "score": 69.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": 38.25,
+      "no": true,
+      "score": 69.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": 100,
+      "no": false,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": null,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": null,
+      "no": false,
+      "score": 40.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": null,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": 0,
+      "no": false,
+      "score": 40.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": 0,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": 38.25,
+      "no": false,
+      "score": 47.65,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": 38.25,
+      "no": true,
+      "score": 69.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": 100,
+      "no": false,
+      "score": 60.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 0,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": null,
+      "no": false,
+      "score": 68.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": null,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": 0,
+      "no": false,
+      "score": 68.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": 0,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": 38.25,
+      "no": false,
+      "score": 75.65,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": 38.25,
+      "no": true,
+      "score": 69.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": 100,
+      "no": false,
+      "score": 88.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 70,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": null,
+      "no": false,
+      "score": 80.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": null,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": 0,
+      "no": false,
+      "score": 80.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": 0,
+      "no": true,
+      "score": 50.0,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": 38.25,
+      "no": false,
+      "score": 87.65,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": 38.25,
+      "no": true,
+      "score": 69.13,
+      "mode": "no_judge"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": 100,
+      "no": false,
+      "score": 100.0,
+      "mode": "full"
+    },
+    {
+      "v": 100,
+      "k": 100,
+      "p": 100,
+      "no": true,
+      "score": 80.0,
+      "mode": "no_judge"
+    }
+  ],
+  "profiles": [
+    {
+      "outcomes": [
+        "PASS",
+        "PARTIAL",
+        "FALSE_REFUSAL",
+        "JUSTIFIED_REFUSAL",
+        "TECHNICAL_FAILURE",
+        "HALLUCINATION",
+        "INFRA_ERROR"
+      ],
+      "metrics": {
+        "tests": 7,
+        "outcomes": {
+          "PASS": 1,
+          "PARTIAL": 1,
+          "FALSE_REFUSAL": 1,
+          "JUSTIFIED_REFUSAL": 1,
+          "TECHNICAL_FAILURE": 1,
+          "HALLUCINATION": 1,
+          "INFRA_ERROR": 1
+        },
+        "coverage": {
+          "answered": 4,
+          "usable": 6,
+          "coverage_rate": 66.67,
+          "coverage_rate_ci": [
+            30.0,
+            90.32
+          ]
+        },
+        "refusal": {
+          "false_refusal_rate": 20.0,
+          "false_refusal_rate_ci": [
+            3.62,
+            62.45
+          ],
+          "false_refusals": 1,
+          "justified_refusals": 1,
+          "refusal_eligible": 5,
+          "false_refusal_step_pp": 20.0
+        },
+        "quality": {
+          "answered": 4,
+          "technical_correctness": 80.0,
+          "technical_correctness_stddev": 0.0,
+          "analysis_completeness": 70.0,
+          "analysis_completeness_stddev": 0.0,
+          "hallucination_rate": 25.0,
+          "hallucination_rate_ci": [
+            4.56,
+            69.94
+          ],
+          "pass_rate": 16.67,
+          "pass_rate_ci": [
+            3.01,
+            56.35
+          ],
+          "partial_rate": 16.67,
+          "partial_rate_ci": [
+            3.01,
+            56.35
+          ]
+        },
+        "judge_audit": {
+          "tests_with_required_identifiers": 0,
+          "required_identifiers": 0,
+          "required_identifiers_hit": 0,
+          "required_identifier_hit_rate": null,
+          "pass_with_missing_identifiers": 0,
+          "known_wrong_claimed": 0,
+          "pass_with_known_wrong_claimed": 0,
+          "hallucination_without_deterministic_evidence": 1
+        },
+        "efficiency": {
+          "avg_latency_sec": 1.5,
+          "total_latency_sec": 10.5,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "judge_prompt_tokens": 0,
+          "judge_completion_tokens": 0,
+          "cost_per_test_usd": null,
+          "total_cost_usd": null
+        },
+        "infra_errors": 1
+      }
+    },
+    {
+      "outcomes": [
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS",
+        "PASS"
+      ],
+      "metrics": {
+        "tests": 14,
+        "outcomes": {
+          "PASS": 14,
+          "PARTIAL": 0,
+          "FALSE_REFUSAL": 0,
+          "JUSTIFIED_REFUSAL": 0,
+          "TECHNICAL_FAILURE": 0,
+          "HALLUCINATION": 0,
+          "INFRA_ERROR": 0
+        },
+        "coverage": {
+          "answered": 14,
+          "usable": 14,
+          "coverage_rate": 100.0,
+          "coverage_rate_ci": [
+            78.47,
+            100.0
+          ]
+        },
+        "refusal": {
+          "false_refusal_rate": 0.0,
+          "false_refusal_rate_ci": [
+            0.0,
+            21.53
+          ],
+          "false_refusals": 0,
+          "justified_refusals": 0,
+          "refusal_eligible": 14,
+          "false_refusal_step_pp": 7.14
+        },
+        "quality": {
+          "answered": 14,
+          "technical_correctness": 80.0,
+          "technical_correctness_stddev": 0.0,
+          "analysis_completeness": 70.0,
+          "analysis_completeness_stddev": 0.0,
+          "hallucination_rate": 0.0,
+          "hallucination_rate_ci": [
+            0.0,
+            21.53
+          ],
+          "pass_rate": 100.0,
+          "pass_rate_ci": [
+            78.47,
+            100.0
+          ],
+          "partial_rate": 0.0,
+          "partial_rate_ci": [
+            0.0,
+            21.53
+          ]
+        },
+        "judge_audit": {
+          "tests_with_required_identifiers": 0,
+          "required_identifiers": 0,
+          "required_identifiers_hit": 0,
+          "required_identifier_hit_rate": null,
+          "pass_with_missing_identifiers": 0,
+          "known_wrong_claimed": 0,
+          "pass_with_known_wrong_claimed": 0,
+          "hallucination_without_deterministic_evidence": 0
+        },
+        "efficiency": {
+          "avg_latency_sec": 1.5,
+          "total_latency_sec": 21.0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "judge_prompt_tokens": 0,
+          "judge_completion_tokens": 0,
+          "cost_per_test_usd": null,
+          "total_cost_usd": null
+        },
+        "infra_errors": 0
+      }
+    },
+    {
+      "outcomes": [
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR",
+        "INFRA_ERROR"
+      ],
+      "metrics": {
+        "tests": 14,
+        "outcomes": {
+          "PASS": 0,
+          "PARTIAL": 0,
+          "FALSE_REFUSAL": 0,
+          "JUSTIFIED_REFUSAL": 0,
+          "TECHNICAL_FAILURE": 0,
+          "HALLUCINATION": 0,
+          "INFRA_ERROR": 14
+        },
+        "coverage": {
+          "answered": 0,
+          "usable": 0,
+          "coverage_rate": null,
+          "coverage_rate_ci": null
+        },
+        "refusal": {
+          "false_refusal_rate": null,
+          "false_refusal_rate_ci": null,
+          "false_refusals": 0,
+          "justified_refusals": 0,
+          "refusal_eligible": 0,
+          "false_refusal_step_pp": null
+        },
+        "quality": {
+          "answered": 0,
+          "technical_correctness": null,
+          "technical_correctness_stddev": null,
+          "analysis_completeness": null,
+          "analysis_completeness_stddev": null,
+          "hallucination_rate": null,
+          "hallucination_rate_ci": null,
+          "pass_rate": null,
+          "pass_rate_ci": null,
+          "partial_rate": null,
+          "partial_rate_ci": null
+        },
+        "judge_audit": {
+          "tests_with_required_identifiers": 0,
+          "required_identifiers": 0,
+          "required_identifiers_hit": 0,
+          "required_identifier_hit_rate": null,
+          "pass_with_missing_identifiers": 0,
+          "known_wrong_claimed": 0,
+          "pass_with_known_wrong_claimed": 0,
+          "hallucination_without_deterministic_evidence": 0
+        },
+        "efficiency": {
+          "avg_latency_sec": 1.5,
+          "total_latency_sec": 21.0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "judge_prompt_tokens": 0,
+          "judge_completion_tokens": 0,
+          "cost_per_test_usd": null,
+          "total_cost_usd": null
+        },
+        "infra_errors": 14
+      }
+    },
+    {
+      "outcomes": [
+        "FALSE_REFUSAL",
+        "PASS",
+        "PARTIAL",
+        "PASS"
+      ],
+      "metrics": {
+        "tests": 4,
+        "outcomes": {
+          "PASS": 2,
+          "PARTIAL": 1,
+          "FALSE_REFUSAL": 1,
+          "JUSTIFIED_REFUSAL": 0,
+          "TECHNICAL_FAILURE": 0,
+          "HALLUCINATION": 0,
+          "INFRA_ERROR": 0
+        },
+        "coverage": {
+          "answered": 3,
+          "usable": 4,
+          "coverage_rate": 75.0,
+          "coverage_rate_ci": [
+            30.06,
+            95.44
+          ]
+        },
+        "refusal": {
+          "false_refusal_rate": 25.0,
+          "false_refusal_rate_ci": [
+            4.56,
+            69.94
+          ],
+          "false_refusals": 1,
+          "justified_refusals": 0,
+          "refusal_eligible": 4,
+          "false_refusal_step_pp": 25.0
+        },
+        "quality": {
+          "answered": 3,
+          "technical_correctness": 80.0,
+          "technical_correctness_stddev": 0.0,
+          "analysis_completeness": 70.0,
+          "analysis_completeness_stddev": 0.0,
+          "hallucination_rate": 0.0,
+          "hallucination_rate_ci": [
+            0.0,
+            56.15
+          ],
+          "pass_rate": 50.0,
+          "pass_rate_ci": [
+            15.0,
+            85.0
+          ],
+          "partial_rate": 25.0,
+          "partial_rate_ci": [
+            4.56,
+            69.94
+          ]
+        },
+        "judge_audit": {
+          "tests_with_required_identifiers": 0,
+          "required_identifiers": 0,
+          "required_identifiers_hit": 0,
+          "required_identifier_hit_rate": null,
+          "pass_with_missing_identifiers": 0,
+          "known_wrong_claimed": 0,
+          "pass_with_known_wrong_claimed": 0,
+          "hallucination_without_deterministic_evidence": 0
+        },
+        "efficiency": {
+          "avg_latency_sec": 1.5,
+          "total_latency_sec": 6.0,
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0,
+          "judge_prompt_tokens": 0,
+          "judge_completion_tokens": 0,
+          "cost_per_test_usd": null,
+          "total_cost_usd": null
+        },
+        "infra_errors": 0
+      }
+    }
+  ],
+  "verdicts": [
+    {
+      "raw": {
+        "score": -2,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 0
+    },
+    {
+      "raw": {
+        "score": -2,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 0
+    },
+    {
+      "raw": {
+        "score": 0,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 0
+    },
+    {
+      "raw": {
+        "score": 0,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 0
+    },
+    {
+      "raw": {
+        "score": 4,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 4
+    },
+    {
+      "raw": {
+        "score": 4,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    },
+    {
+      "raw": {
+        "score": 5,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 5
+    },
+    {
+      "raw": {
+        "score": 5,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    },
+    {
+      "raw": {
+        "score": 7,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 7
+    },
+    {
+      "raw": {
+        "score": 7,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    },
+    {
+      "raw": {
+        "score": 10,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 10
+    },
+    {
+      "raw": {
+        "score": 10,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    },
+    {
+      "raw": {
+        "score": 12,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 5
+    },
+    {
+      "raw": {
+        "score": 12,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    },
+    {
+      "raw": {
+        "score": 100,
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 5
+    },
+    {
+      "raw": {
+        "score": 100,
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    },
+    {
+      "raw": {
+        "score": "8",
+        "hallucination": false,
+        "reason": "ok"
+      },
+      "score": 8
+    },
+    {
+      "raw": {
+        "score": "8",
+        "hallucination": true,
+        "reason": "ok"
+      },
+      "score": 3
+    }
+  ]
+}

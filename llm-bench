@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# LLM Bench CLI — llm-bench {test,judge,compare}
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export PYTHONPATH="${ROOT}${PYTHONPATH:+:$PYTHONPATH}"
-exec python3 -m benchmark "$@"
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ ! -x "$root/build/llm-bench" ]]; then
+    echo "Missing build/llm-bench. Run 'make build' in $root first." >&2
+    exit 1
+fi
+exec "$root/build/llm-bench" "$@"
