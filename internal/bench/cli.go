@@ -34,6 +34,8 @@ type endpoint struct {
 	Max              int
 }
 type Config struct {
+	RetryMax                                           int
+	RetryMissing                                       bool
 	CheckConfig                                        bool
 	Model, Judge                                       endpoint
 	NoJudge, AllowSame, Fresh, Force, Rejudge, LogJSON bool
@@ -80,6 +82,8 @@ func configure(args []string, stdin io.Reader, w io.Writer) (Config, error) {
 		c.Runs = 1
 	} else {
 		f.BoolVar(&c.NoJudge, "no-judge", false, "skip knowledge scoring")
+		f.IntVar(&c.RetryMax, "retry-max-tokens", 0, "override the token cap for missing generations only (unranked)")
+		f.BoolVar(&c.RetryMissing, "retry-missing", false, "retry only missing evaluations in a saved benchmark")
 		f.BoolVar(&c.Fresh, "fresh", false, "ignore cached answers")
 		f.StringVar(&c.Profile, "profile", env("PROFILE", ""), "dataset name, name@version or directory")
 		f.IntVar(&c.Runs, "runs", 1, "profile repeats")
@@ -107,6 +111,12 @@ func configure(args []string, stdin io.Reader, w io.Writer) (Config, error) {
 	}
 	if c.Model.Model == "" || (!c.NoJudge && c.Judge.Model == "") {
 		return c, errors.New("model and judge required (or use --no-judge)")
+	}
+	if c.RetryMax < 0 || c.RetryMax > 0 && !c.RetryMissing {
+		return c, errors.New("--retry-max-tokens requires --retry-missing and a positive value")
+	}
+	if c.RetryMissing && (c.NoJudge || c.Fresh) {
+		return c, errors.New("--retry-missing cannot be combined with --no-judge or --fresh")
 	}
 	if c.Profile != "" && (c.NoJudge || c.Tests != "") {
 		return c, errors.New("--profile needs a judge and its own dataset")

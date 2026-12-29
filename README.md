@@ -125,7 +125,9 @@ See [docs/architecture.md](docs/architecture.md#scoring).
 The default suite keeps per-test results under `results/<model>/`. A
 compatible cached answer saves another generation request. Artifact tasks
 are validated again, and a changed task or generation configuration requires
-a new answer. Use `--fresh` for a fresh run and `judge --force` to replace
+a new answer. To repair API failures in a saved run, repeat the original
+command with [`--retry-missing`](docs/CLI.md#retry-missing-evaluations).
+Completed tasks, including negative verdicts, are skipped. Use `--fresh` for a fresh run and `judge --force` to replace
 text verdicts for compatible stored answers. Keep a separate results directory
 for each experiment you want to retain.
 

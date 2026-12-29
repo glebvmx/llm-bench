@@ -40,6 +40,9 @@ func (c Config) metadata(d Dataset) map[string]any {
 }
 
 type run struct {
+	previous     [][]TestResult
+	retrySource  string
+	hasMissing   bool
 	c            Config
 	model, judge *client
 	d            Dataset
@@ -55,6 +58,9 @@ func (r *run) prepare(ctx context.Context) error {
 	}
 	if r.old.Model != "" && r.old.Model != c.Model.Model {
 		return errors.New("model directory belongs to a different model")
+	}
+	if c.RetryMissing {
+		return r.prepareRetry()
 	}
 	needsModel, needsJudge := false, false
 	if c.Rejudge && r.old.Dataset["sha256"] != nil && r.old.Dataset["sha256"] != r.d.Meta["sha256"] {
@@ -96,10 +102,10 @@ func (r *run) prepare(ctx context.Context) error {
 			needsModel = true
 		}
 		if tc.Validator == "none" && !c.NoJudge && (t.Name == "" || strings.TrimSpace(t.Response) != "") {
-			if c.Rejudge && !c.Force && t.Judge != nil && t.VerdictID != c.verdictID(tc, t) && !slices.Contains(t.Judge.Issues, "judge failure") {
+			if c.Rejudge && !c.Force && t.Judge != nil && t.VerdictID != c.verdictID(tc, t) {
 				return fmt.Errorf("different or unknown judge configuration for %s, use --force to replace verdicts", tc.Name)
 			}
-			if c.Force || t.Judge == nil || t.VerdictID != c.verdictID(tc, t) || slices.Contains(t.Judge.Issues, "judge failure") {
+			if c.Force || t.Judge == nil || t.VerdictID != c.verdictID(tc, t) {
 				t.Judge = nil
 				needsJudge = true
 			}
@@ -124,7 +130,7 @@ func (r *run) prepare(ctx context.Context) error {
 	return nil
 }
 
-func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int) (TestResult, error) {
+func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int, parent string) (TestResult, error) {
 	c := r.c
 	g, e := r.model.generate(ctx, tc.Prompt)
 	if e != nil {
@@ -132,6 +138,11 @@ func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int) 
 	}
 	t := TestResult{Name: tc.Name, Prompt: tc.Prompt, Model: c.Model.Model, Date: stamp(), Category: tc.Category, Validator: tc.Validator, Compile: "N/A", Validate: "N/A", Result: "FAIL", Warnings: []string{}, RunIndex: index,
 		Response: g.Text, Chars: utf8.RuneCountInString(g.Text), DurationSec: g.LatencySec, EvalCount: g.EvalCount, PromptEvalCount: g.PromptEvalCount, TokensPerSec: g.TokensPerSec, GenerationID: c.generationID(tc)}
+	t.RetryOf = parent
+	if c.RetryMissing && c.RetryMax > 0 && c.RetryMax != c.Model.Max {
+		t.RetryMax = c.RetryMax
+		t.GenerationID = c.savedGenerationID(tc, t)
+	}
 	t.GenerationCost, t.GenerationCostKind = price(g, c.Model)
 	if !g.Ok {
 		t.ExitCode = 1
@@ -254,6 +265,10 @@ func (r *run) profileAttempt(dir, marker string) (string, error) {
 	type progress struct{ ID, Dir string }
 	meta := r.c.metadata(r.d)
 	delete(meta, "llm_bench_version")
+	if r.c.RetryMissing {
+		meta["retry_source"] = filepath.Base(r.retrySource)
+		meta["retry_max_tokens"] = r.c.RetryMax
+	}
 	id := fingerprint([]any{meta, r.c.Model.URL, r.c.Judge.URL})
 	var p progress
 	if !r.c.Fresh {
@@ -266,6 +281,14 @@ func (r *run) profileAttempt(dir, marker string) (string, error) {
 		meta["llm_bench_version"] = "0.1.1"
 		delete(meta, "judge_config_sha256")
 		legacy := fingerprint([]any{meta, r.c.Model.URL, r.c.Judge.URL})
+		// The summary is committed before the pending marker is removed.
+		// Never resume into an attempt already referenced by that summary.
+		if p.Dir != "" && p.Dir == r.old.ProfileMetrics["attempt_dir"] {
+			p = progress{}
+		}
+		if p.ID != "" && p.ID != id && p.ID != legacy && r.c.RetryMissing {
+			return "", errors.New("a different profile attempt is pending, resume that run first")
+		}
 		if p.ID == id || p.ID == legacy {
 			if filepath.Base(p.Dir) != p.Dir || !strings.HasPrefix(p.Dir, "attempt-") {
 				return "", errors.New("invalid attempt path")
@@ -287,14 +310,21 @@ func (r *run) profileAttempt(dir, marker string) (string, error) {
 func (r *run) restoreRepeat(dir string, index int) error {
 	for i, tc := range r.d.Cases {
 		var t TestResult
-		if err := readJSON(filepath.Join(dir, tc.Name+".json"), &t); isMissing(err) {
-			if err := readJSON(filepath.Join(dir, tc.Name+".answer.json"), &t); err != nil && !isMissing(err) {
-				return err
-			}
-		} else if err != nil {
+		if err := readJSON(filepath.Join(dir, tc.Name+".json"), &t); err != nil && !isMissing(err) {
 			return err
 		}
-		if t.Name != "" && (t.Name != tc.Name || t.GenerationID != r.c.generationID(tc) || t.RunIndex != index) {
+		if t.Name == "" || t.ExitCode != 0 {
+			// The paid answer is checkpointed before its verdict. A successful
+			// checkpoint supersedes an older generation failure after a crash.
+			var a TestResult
+			if err := readJSON(filepath.Join(dir, tc.Name+".answer.json"), &a); err != nil && !isMissing(err) {
+				return err
+			}
+			if a.Name != "" && (t.Name == "" || a.ExitCode == 0) {
+				t = a
+			}
+		}
+		if t.Name != "" && (t.Name != tc.Name || t.GenerationID != r.c.savedGenerationID(tc, t) || t.RunIndex != index) {
 			return fmt.Errorf("invalid checkpoint for %s", tc.Name)
 		}
 		r.stored[i] = t
@@ -308,6 +338,24 @@ func (r *run) repeat(ctx context.Context, dir string, index int) ([]TestResult, 
 	results := make([]TestResult, len(r.d.Cases))
 	jobs := make(chan int, len(results))
 	for i := range results {
+		if r.c.RetryMissing {
+			t := r.stored[i]
+			if !missingEvaluation(t, r.c.Profile != "") {
+				results[i] = t
+				continue
+			}
+			if t.ExitCode != 0 {
+				r.stored[i] = TestResult{}
+			} else {
+				t.Outcome = ""
+				t.Judge = nil
+				t.Warnings = []string{}
+				r.stored[i] = t
+			}
+			if r.c.Profile == "" {
+				r.stored[i].RetryOf = fingerprint(r.old.Tests[i])
+			}
+		}
 		jobs <- i
 	}
 	close(jobs)
@@ -329,7 +377,7 @@ func (r *run) repeat(ctx context.Context, dir string, index int) ([]TestResult, 
 				t := r.stored[i]
 				var e error
 				if t.Name == "" {
-					t, e = r.generate(ctx, tc, dir, index)
+					t, e = r.generate(ctx, tc, dir, index, t.RetryOf)
 				}
 				if e == nil && (r.c.Profile == "" || t.Outcome == "") {
 					e = r.evaluate(ctx, tc, &t)
@@ -412,6 +460,12 @@ func (r *run) summary(runs [][]TestResult) BenchmarkResult {
 	costTotals(&b, runs)
 	Score(&b, c.NoJudge, c.PerfRef)
 	reject := func(note string) { b.Comparable = false; b.Notes = append(b.Notes, note) }
+	for _, run := range runs {
+		if slices.ContainsFunc(run, func(t TestResult) bool { return t.RetryMax > 0 }) {
+			reject("generation cap changed for missing answers")
+			break
+		}
+	}
 	if !c.NoJudge && family(c.Model.Model) == family(c.Judge.Model) {
 		reject("same-family judge")
 	}
@@ -445,7 +499,7 @@ func (r *run) summary(runs [][]TestResult) BenchmarkResult {
 			incomplete = true
 		}
 		if t.Validator == "none" && !c.NoJudge {
-			if t.Judge == nil || slices.Contains(t.Judge.Issues, "judge failure") {
+			if t.Judge == nil {
 				incomplete = true
 				continue
 			}
@@ -496,6 +550,18 @@ func Run(ctx context.Context, c Config) (BenchmarkResult, error) {
 	if e := r.prepare(ctx); e != nil {
 		return empty, e
 	}
+	if c.RetryMissing && !r.hasMissing {
+		if c.Profile == "" {
+			// Recover a summary left behind by a successfully checkpointed retry.
+			for _, t := range r.old.Tests {
+				if missingEvaluation(t, false) {
+					b := r.summary(r.previous)
+					return b, saveReports(dir, b)
+				}
+			}
+		}
+		return r.old, nil
+	}
 	var attempt string
 	marker := filepath.Join(dir, ".pending-profile.json")
 	if c.Profile != "" {
@@ -514,6 +580,16 @@ func Run(ctx context.Context, c Config) (BenchmarkResult, error) {
 			}
 			if e = r.restoreRepeat(dest, i); e != nil {
 				return empty, e
+			}
+			if c.RetryMissing {
+				if e = r.seedRetry(dest, i); e != nil {
+					return empty, e
+				}
+			}
+		}
+		if c.RetryMissing {
+			if err := r.checkRetry(ctx); err != nil {
+				return empty, err
 			}
 		}
 		runs[i], e = r.repeat(ctx, dest, i)

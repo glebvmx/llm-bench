@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Retry missing responses, verdicts and validations with `--retry-missing`.
+  Completed tests stay untouched, including low scores and validator failures.
+
 - Include Qwen3.6 35B A3B, DeepSeek V4 Flash 0731 and GLM 5.2 in the
   OpenRouter batch. Run only these models with `make benchmark-moe`.
 - Validate the entire batch with `--check-config` before sending a request.

@@ -17,7 +17,7 @@ import (
 )
 
 const Profile = "defensive-security"
-const Version = "0.1.3"
+const Version = "0.1.4"
 
 type Dataset struct {
 	Cases []TestCase
