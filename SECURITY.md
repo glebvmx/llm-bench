@@ -1,58 +1,51 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Supported versions
 
-| Version | Supported |
-|---------|-----------|
-| 0.1.x   | Yes       |
-| < 0.1   | No        |
+The supported release series is **0.1.x**. Versions earlier than 0.1 are
+unsupported. Check the documentation for your exact checkout. Earlier
+runners used host tools directly.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Please **do not** open a public GitHub issue for security vulnerabilities.
+Email **glebvmx@gmail.com** or use a private GitHub security advisory if
+the repository offers one. Please **do not open a public issue**.
 
-Report privately by emailing **glebvmx@gmail.com**, or by opening a private
-security advisory if the GitHub repository has that feature enabled.
-
-Please include the affected version or commit, the impact and a minimal
-reproduction with sensitive material removed. You should receive an
-acknowledgement within a few days. We will work with you on a fix and
-coordinated disclosure when appropriate.
+Include the affected version or commit, the impact and a minimal reproduction
+with sensitive material removed. Expect an acknowledgement within a few
+days. We will work with you on a fix and coordinated disclosure when appropriate.
 
 ## Running untrusted answers
 
-The Go CLI executes model-generated programs. Use a dedicated test machine
-without production workloads or cloud credentials. Earlier releases used
-host tools directly. Check the version and the matching documentation
-before running an old checkout.
+The Go CLI builds and executes model-generated programs. Use a dedicated
+test host without production workloads or cloud credentials. Containers
+share the host kernel. Move workloads to a separate host if you cannot
+isolate them safely.
 
-The Go validators run generated artifacts in disposable, unprivileged
-Linux containers with networking disabled, a read-only root filesystem and
-resource limits. Preparation downloads a pinned image, tools, provider
-plugins and schemas. Keep [the sandbox cache](sandbox/README.md) separate
-from source, credentials and results. Only trusted users should be able to
-write to it. Containers reduce exposure but share the host kernel.
-
-The runner needs permission to use Docker for artifact checks. Keep the
-daemon and socket outside the sandbox and run the CLI as an ordinary user.
-When preparation or Docker access fails, repair the sandbox before retrying.
-Use a separate host for workloads you cannot safely isolate.
+- Run the CLI as an ordinary user. Docker access grants substantial control
+  over the host. Keep the daemon socket outside the validator containers.
+- [Prepare the sandbox](sandbox/README.md) before supplying credentials.
+  Only trusted users should be able to write to the cache of pinned tools,
+  plugins and schemas. Keep the cache separate from source and results.
+- Validators use disposable, unprivileged Linux containers with networking
+  disabled, a read-only root filesystem and resource limits. If preparation
+  or Docker access fails, repair the sandbox before retrying.
 
 ## Credentials and data
 
-- Provide credentials through a trusted secret manager. The CLI accepts
-  `LLM_BENCH_API_KEY` or `OPENAI_API_KEY` for generation. Judges accept
-  `LLM_BENCH_JUDGE_API_KEY` and TeamoRouter also accepts `TEAMOROUTER_API_KEY`.
-- For OpenRouter generation and TeamoRouter judging, `--keys-stdin` reads
-  both credentials directly from a pipe, one line per key. Avoid shell
-  tracing, command-line key arguments, temporary key files and echoed input.
-- Review the model and judge base URLs before providing any credentials.
-  Use HTTPS for remote services and clear hosted provider keys when working
-  with an unauthenticated local endpoint.
-- Run automated tests with fixtures. Do not expose paid credentials to
-  pull requests, model-generated code, validator subprocesses or CI artifacts.
-- Models receive task prompts. Judges receive task material and candidate
-  answers. Send only data appropriate for both endpoints.
-- Treat stored responses, reports and logs as untrusted and potentially
-  sensitive. Review them before sharing. Avoid opening generated code in
-  environments that automatically execute files or project hooks.
+1. Check both endpoints. Use HTTPS for remote services and clear hosted
+   credentials before connecting to an unauthenticated local server.
+   The model receives task prompts. The judge also receives the candidate
+   answer and task material. Use inputs suitable for both services.
+2. Supply secrets through a trusted secret manager. Use `LLM_BENCH_API_KEY`
+   for generation and `LLM_BENCH_JUDGE_API_KEY` for judging. Review
+   [credential fallback and endpoint restrictions](docs/CLI.md#credentials-and-costs).
+   On supported endpoints, `--keys-stdin` accepts two lines from a pipe,
+   generation key first. Disable shell tracing. Keep keys out of arguments,
+   temporary files, echoed input and prompts.
+3. Use fixtures for automated checks. Keep credentials out of pull requests,
+   validator processes, generated code and CI artifacts.
+4. Treat reports, responses and logs as untrusted and potentially sensitive.
+   Review aggregate results before sharing. Never publish private logs or
+   raw run directories. Avoid opening generated files in environments that
+   execute code or project hooks automatically.

@@ -1,13 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"/>
-  <meta http-equiv="refresh" content="0; url=sample-report.html"/>
-  <title>LLM Bench — examples</title>
-  <link rel="canonical" href="sample-report.html"/>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Compare GLM 5.2, Gemma 4, DeepSeek V4 Flash and Qwen3.6 on DevOps, SRE and defensive security tasks.">
+  <title>Model comparison · LLM Bench</title>
+  <link rel="canonical" href="https://glebvmx.github.io/llm-bench/">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="bench.css">
+  <script defer src="bench.js"></script>
 </head>
 <body>
-  <p><a href="sample-report.html">Open sample report</a></p>
-  <p><a href="profile-sample-report.html">Open defensive-security profile sample</a></p>
+  <header>
+    <nav aria-label="Primary">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="30" height="30">LLM Bench</a>
+      <a href="https://github.com/glebvmx/llm-bench/tree/main/docs">Docs</a>
+      <a href="#archive">Archive</a>
+      <a href="https://github.com/glebvmx/llm-bench">GitHub <span aria-hidden="true">↗</span></a>
+      <button id="theme" type="button" aria-label="Toggle dark mode" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <div class="eyebrow">DevOps &amp; SRE <span>/</span> <time id="date"></time></div>
+        <h1>Model comparison</h1>
+        <p id="summary"></p>
+      </div>
+      <a class="download" id="snapshot" href="measurements/2026-12-29.json" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download JSON
+      </a>
+    </div>
+    <p id="fallback" role="status">See the <a href="https://github.com/glebvmx/llm-bench#results">results on GitHub</a> for the static comparison.</p>
+    <div id="dashboard" hidden>
+      <section class="chart panel" aria-label="Compare by metric">
+        <div class="controls">
+          <div id="metrics" role="group" aria-label="Metric"></div>
+          <div class="options">
+            <label><input type="checkbox" id="filter"> Same limit only</label>
+            <select id="sort" aria-label="Sort models">
+              <option value="best">Best first</option>
+              <option value="reverse">Reverse</option>
+              <option value="name">Name A–Z</option>
+            </select>
+          </div>
+        </div>
+        <div id="plot" aria-live="polite"></div>
+        <div class="legend">
+          <span id="measure"></span>
+          <span id="changed"><i></i> Higher token limit on retry</span>
+        </div>
+      </section>
+      <section aria-labelledby="breakdown">
+        <div class="section-title">
+          <h2 id="breakdown">Task breakdown</h2>
+          <select id="detail" aria-label="Table view">
+            <option value="checks">Pass counts</option>
+            <option value="scores">Score components</option>
+            <option value="profile">Defensive security</option>
+            <option value="speed">API performance</option>
+          </select>
+        </div>
+        <div class="panel scroll" tabindex="0" role="region" aria-label="Model measurements">
+          <table aria-labelledby="breakdown">
+            <thead id="columns"></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="caption" class="caption"></p>
+      </section>
+    </div>
+    <div class="more">
+      <section aria-labelledby="method">
+        <h2 id="method">How to read the scores</h2>
+        <p>Tools check 43 answers. A judge grades 27 written answers.
+          The main score combines validation (40%), written grades (40%) and speed (20%).
+          The 14 security tasks have a separate rubric.</p>
+        <p>We ran each suite once per model. Seven tasks needed a higher output limit
+          on retry, from 8,192 to 32,768 tokens. These series are outside the ranking.
+          Use the filter to compare runs with the original limit.</p>
+        <a href="https://github.com/glebvmx/llm-bench/blob/main/examples/README.md">Measurement notes ↗</a>
+      </section>
+      <section aria-labelledby="archive">
+        <h2 id="archive">Archive</h2>
+        <p>Earlier reports used Claude Opus 5.5.</p>
+        <ul>
+          <li><a href="sample-report.html">Gemma 4 26B · Main suite <span>↗</span></a></li>
+          <li><a href="profile-sample-report.html">Gemma 4 31B · Security <span>↗</span></a></li>
+          <li><a href="profile-results.json">Five models · Three repeats <span>JSON</span></a></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <a href="https://glebvmx.github.io/">Gleb Orlioglo</a>
+    <a href="https://github.com/glebvmx/llm-bench/blob/main/docs/getting-started.md">Run the benchmark ↗</a>
+  </footer>
 </body>
 </html>

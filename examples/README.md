@@ -1,49 +1,60 @@
-# Examples
+# Measurement notes
 
-Sample artifacts you can open without running a full benchmark.
+[Interactive results](https://glebvmx.github.io/llm-bench/) · [Aggregate JSON](measurements/2026-12-29.json) · [Scoring rules](../docs/architecture.md#scoring)
 
-## `sample-report.html`
+## 29 December 2026
 
-HTML report for `google/gemma-4-26b-a4b-it`, rendered from a stored 70-test run; the model
-under test was served locally, the judge was `claude-opus-5-5` on teamorouter
-(`--judge-backend teamorouter`).
+Each of four models completed the [70 main tasks](../tests.json) and one
+[14-task security profile](../docs/profiles/defensive-security.md). The final
+reports contain 336 evaluations. Each observation comes from a single run.
+One answer changes the security pass rate by 7.14 percentage points.
 
-The version in the header (`v2.2.0`) is the version of the **run** that produced the numbers, not
-the version of the current build: the sample is re-rendered from the stored result, so it stays
-identical to what `render_report_html` produces.
+OpenRouter served the models. Claude Opus 5.6 graded the written answers and
+the security profile. Go, Kubernetes and Terraform validators checked the
+other 43 answers per model. Only the main suite has a weighted score.
 
-Open it in a browser:
+| Model ID | Initial CLI | Main tasks with a higher limit | Security tasks with a higher limit |
+|---|---|---:|---:|
+| `z-ai/glm-5.2` | 0.1.2 | 0 | 0 |
+| `google/gemma-4-31b-it` | 0.1.1 | 0 | 0 |
+| `deepseek/deepseek-v4-flash-0731` | 0.1.2 | 1 | 5 |
+| `qwen/qwen3.6-35b-a3b` | 0.1.2 | 1 | 0 |
 
-```bash
-xdg-open examples/sample-report.html
-# or
-python3 -m http.server -d examples 8000
-```
+### What changed on retry
 
-Scores and per-test detail match a real `results/<model>/report.html` layout:
+We rechecked Gemma's saved main answers with 0.1.2. For the three other
+models, 240 of 252 results stayed unchanged. CLI 0.1.4 filled the gaps with
+11 new answers and one new verdict on a saved answer. Those counts cover
+distinct tasks. Some requests took several attempts.
 
-- Validation / Knowledge / Performance / Final cards
-- Per-test PASS/FAIL table
-- Full prompts, responses, extracted blocks, validator logs, judge verdicts
+Seven tasks still lacked an answer after retries at 8,192 tokens. We allowed
+32,768 tokens for those tasks alone. The dagger marks affected series.
+They remain visible so readers can inspect the measurements. The CLI
+excludes mixed-limit runs from rankings. The security profile always
+reports individual outcomes without declaring a winner.
 
-Fresh runs write reports under `results/` (gitignored). Refresh this sample
-before a public release — see [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md).
+### How to read timing
 
-## `profile-sample-report.html`
+We used one worker per model. The three MoE series ran concurrently.
+Gemma ran separately. The speed column averages positive tokens-per-second
+measurements from the main suite. Latency covers generation requests and
+includes network and queue time. The measurements describe the hosted API.
+Local inference on the same model can have very different performance.
 
-HTML report for the `defensive-security` profile, rendered from a real three-run
-(`--runs 3`) measurement of `google/gemma-4-31b-it` with `claude-opus-5-5` as judge. It shows
-the profile sections: outcomes, coverage, refusal metrics, quality, judge audit, efficiency and
-the stability block with the unstable tests. The version in its header (`v2.3.0`) is the
-version of that run.
+### Using the data
 
-## `profile-results.json`
+The [snapshot](measurements/2026-12-29.json) contains model IDs, suite hashes,
+pass counts, score components, timing, security outcomes and comparability.
+It omits raw answers and billing records. Pages reads this file directly.
+Use a full `benchmark.json` from your own run for [CLI comparisons](../docs/reports.md#compare-two-runs).
 
-The file contains five series of three runs each. Outcomes, coverage, refusal, quality,
-judge audit and efficiency describe the first run. The `evaluation`, `comparable` and
-`stability` fields describe the full series. The `run_config` records the dataset hash
-and inference parameters.
+## Archive
 
-The Qwen3-Coder entry uses the December 10 rerun, with 42 of 42 evaluations.
-Its `source` links to the GitHub Actions run. The published JSON includes aggregate
-metrics and per-task outcomes.
+The following reports retain their original versions and Claude Opus 5.5 verdicts.
+
+- [Gemma 4 26B A4B IT](https://glebvmx.github.io/llm-bench/sample-report.html) shows a local model's main report from v2.2.0.
+- [Gemma 4 31B IT](https://glebvmx.github.io/llm-bench/profile-sample-report.html) shows three security repeats from v2.3.0.
+- [Five-model security data](profile-results.json) covers three repeats per model. Evaluation counts and stability cover all repeats. Individual outcomes describe the first. The Qwen3-Coder series uses the [complete rerun](https://github.com/glebvmx/llm-bench/actions/runs/48584982354).
+
+The [research index](../docs/research/README.md) links to the original tables
+and the experiment on judge variability.

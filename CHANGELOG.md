@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Show the 29 December 2026 results for GLM 5.2, Gemma 4 31B IT,
+  DeepSeek V4 Flash 0731 and Qwen3.6 35B A3B in the README. Mark runs
+  that used a higher token limit for missing answers.
+- Organize [documentation](docs/README.md) around running, evaluating
+  and troubleshooting the Go CLI. Separate archived studies from current results.
 - Migrate `test`, `judge` and `compare` to a single Go CLI. Both built-in
   datasets ship with the binary. Existing JSON reports remain readable.
 - Move generated Go execution, Terraform and Kubernetes validation into
@@ -19,9 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Compare models by score, task type, security and API speed on
+  [GitHub Pages](https://glebvmx.github.io/llm-bench/). The README tables
+  and the comparison use the same reviewed aggregate data.
 - Retry missing responses, verdicts and validations with `--retry-missing`.
   Completed tests stay untouched, including low scores and validator failures.
-
 - Include Qwen3.6 35B A3B, DeepSeek V4 Flash 0731 and GLM 5.2 in the
   OpenRouter batch. Run only these models with `make benchmark-moe`.
 - Validate the entire batch with `--check-config` before sending a request.

@@ -1,79 +1,68 @@
 # Contributing to LLM Bench
 
-Please read the [code of conduct](CODE_OF_CONDUCT.md) before participating.
-Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Start with the [documentation](docs/README.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities through
+the [private reporting process](SECURITY.md#reporting-a-vulnerability).
 
 ## Development setup
 
-Use Go 1.26.12, Make and `sha256sum`. The race detector needs a C compiler.
-Unit tests use fixed responses and run without provider credentials.
+Use Go 1.26.12 to match CI, Make, Bash, Git and GNU coreutils. Install a C
+compiler for the Go race detector. Run these checks from a source checkout
+without model or judge credentials.
 
 ```bash
-git clone https://github.com/glebvmx/llm-bench.git
-cd llm-bench
-make test
 make lint
-make build
-./llm-bench --help
+make test
 ```
 
-`make integration` prepares the Docker sandbox on a dedicated Linux/amd64
-host, then exercises real validators with fixture responses. Read the
-[sandbox instructions](sandbox/README.md) first. Keep live model calls
-out of tests and examples that run automatically.
+`make lint` checks formatting and runs `go vet`. Format changed Go files with
+`gofmt`. The test suite checks batch commands and runs Go tests with race
+detection using fixed responses.
+
+On a dedicated Linux/amd64 host with [Docker](sandbox/README.md), run
+`make integration` to exercise the full workflow and real validators with
+fixtures. Preparation downloads pinned tools. The validators run offline.
+You can also link the sandbox job from [CI](.github/workflows/ci.yml).
 
 ## Adding a task
 
-1. Edit the default [tests.json](tests.json) or prepare a new version of
-   the [defensive-security dataset](datasets/defensive-security/1.0.0/).
-   Preserve the inputs and manifest of every published profile version.
-2. Give the task a unique `name` in snake_case, a `category`, a concise
-   `prompt` and a `validator`. Choose `go`, `terraform`, `kubernetes` or
-   `none`.
-3. Request one fenced block in the expected language for an artifact task.
-   A text task uses `none` and an independent judge.
-4. Add fixtures for expected outcomes. Update counts, hashes, embedded
-   dataset metadata and the affected [tests](internal/bench/data_test.go).
-5. Run the checks above and review the generated reports. A source build
-   embeds updated datasets. Use `--tests PATH` to try a custom suite.
+1. Try a custom JSON array with `--tests PATH` before changing the
+   [default suite](tests.json). For a profile, create a new version directory
+   with its own manifest. Keep published versions intact.
+2. Supply a unique `name` in snake_case, a `category`, a precise `prompt` and
+   a `validator`. Request one fenced block for `go`, `terraform` or `kubernetes`.
+   Use `none` for a written answer evaluated by the judge.
+3. Add fixtures for a passing answer and a plausible failure. Check the
+   [dataset tests](internal/bench/data_test.go), counts and hashes.
+   Explain any effect on comparisons with earlier results.
+4. Update the [benchmark guide](docs/benchmark.md). For a profile, document
+   its reference evidence and rubric in the new dataset directory.
 
-## Adding a validator
+## Changing a validator or backend
 
-Keep validation in [internal/bench](internal/bench). Update the dataset
-checks, extraction language aliases, validator dispatch, scoring and
-reporting. Extend the [sandbox preparation](sandbox/prepare.sh) and
-preflight checks for new dependencies. Pin and verify each tool before
-processing model output. Use a fixed command and pass generated code as
-data. Preserve the offline execution boundary.
+**Validators.** Update dataset checks, code extraction, dispatch, scoring
+and reports in [the Go package](internal/bench/). Pin tools in
+[sandbox preparation](sandbox/prepare.sh) and probe them before generation.
+Pass model output as data to a fixed command. Cover malformed or multiple
+blocks, missing tools and resource limits. Keep infrastructure errors
+distinct from failing answers.
 
-Cover successful validation, malformed content, multiple code blocks,
-missing tools and resource limits. A tool failure must remain distinct
-from an answer that fails validation. The judge evaluates text tasks only.
-
-## Adding a backend
-
-Try an OpenAI-compatible endpoint before introducing a new adapter.
-For a local server, choose the installed model ID and run the following
-without hosted credentials.
-
-```bash
-./llm-bench test "$MODEL" --backend openai \
-  --base-url http://127.0.0.1:8000/v1 --no-judge
-```
-
-Cover request encoding, authentication scope, limits, invalid responses,
-usage metadata and timeouts with a local HTTP fixture. Update the
-[CLI guide](docs/CLI.md) for changes to flags or environment settings.
+**Backends.** Check the [supported endpoints](docs/models.md) first. For
+new behavior, use a local HTTP fixture to test request encoding, credential
+scope, limits, invalid responses, timeouts and usage. Keep paid calls out of
+automated checks. Document new flags and environment variables in the
+[CLI reference](docs/CLI.md).
 
 ## Pull requests
 
-- Use a focused branch, format with `gofmt` and add Go tests alongside the
-  affected package. Keep reproducibility fixtures and historical measurements
-  intact.
-- Explain changes in scoring or validation semantics and demonstrate their
-  effect on fixed inputs. Include compatibility checks for old JSON reports.
-- Update user-facing documentation and [CHANGELOG.md](CHANGELOG.md).
-- Fill out the pull request template and check CI on the submitted commit.
-  Keep keys, private logs and live run directories out of Git.
+- Keep each branch focused. Add tests beside the affected package. For
+  scoring changes, show the before and after values on fixed inputs and
+  check that old JSON reports remain readable. Preserve the
+  [migration reference](internal/bench/testdata/README.md).
+- Update the affected guides and [changelog](CHANGELOG.md). When publishing
+  reviewed aggregates, identify the dataset, judge, run count and any
+  limits on comparability. Keep historical measurements intact.
+- Complete the [PR checklist](.github/PULL_REQUEST_TEMPLATE.md) and check CI
+  on the submitted commit. Keep secrets, private logs and raw runs out of Git.
 
-For publication steps, see [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+Maintainers follow the [release checklist](RELEASE_CHECKLIST.md) for publication.

@@ -1,32 +1,30 @@
 ---
 name: Feature request
-about: Suggest an improvement or new capability
+about: Propose a change to a workflow, benchmark or report
 title: "[feature] "
 labels: enhancement
 assignees: ""
 ---
 
-## Problem
+## Use case
 
-What problem does this solve?
+Who needs this change? What are they trying to do, and where does the
+current workflow fall short?
 
-## Proposed solution
+## Expected behavior
 
-How should it work?
+Show a sample command, task or report and describe what success would
+look like. Use synthetic data without secrets or private content.
 
-## Alternatives considered
+## Compatibility
 
-## Scope impact
+Which parts of the project would change?
 
-Does this affect:
+- [ ] Datasets or profile versions
+- [ ] Validators or sandbox dependencies
+- [ ] Judge, scoring or ranking
+- [ ] Backends, request costs or CLI options
+- [ ] Stored results, reports or documentation
 
-- [ ] Suite tests (`tests.json`)
-- [ ] Validators
-- [ ] Scoring
-- [ ] Judge
-- [ ] Backends / CLI
-- [ ] Reports / docs
-
-## Additional context
-
-Links, screenshots, or example prompts welcome.
+Would existing runs remain comparable? Describe any migration needed
+and any simpler alternatives you considered.

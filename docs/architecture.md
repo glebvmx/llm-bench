@@ -1,97 +1,119 @@
-# Architecture
+# Architecture and scoring
 
-The Go executable contains the default suite and the versioned
-`defensive-security` profile. The [command parser](../internal/bench/cli.go)
-configures the model and judge independently. It calls the same evaluation
-pipeline from a checkout or an installed binary. See the [CLI](CLI.md)
-for the invocation and credentials.
+[Documentation](README.md) · [Benchmark](benchmark.md) · [Reports](reports.md) · [Contributing](../CONTRIBUTING.md)
+
+The [Go CLI](../internal/bench/cli.go) embeds both datasets. It coordinates
+generation, evaluation and reporting on the host. Generated code runs in
+disposable containers. Model and judge requests go to independently
+configured endpoints.
 
 ## Pipeline
 
-1. [Load the dataset](../internal/bench/data.go), reject duplicate task IDs
-   and invalid validators, and calculate a SHA-256 digest. A profile must
-   match its manifest and include reference points and a refusal policy.
-2. Resolve compatible stored answers for the default suite. Check any
-   required [validator tools](../internal/bench/validators_sandbox.go)
-   before spending on generation.
-3. Request answers from the configured OpenAI-compatible endpoint. The model
-   and judge can use distinct base URLs, credentials and token limits.
-4. For artifact tasks, extract matching code blocks and run the assigned
-   validator. For text tasks, send the answer and rubric to the judge.
-5. Write per-task artifacts, compute scores and record the dataset,
-   judge and inference settings with the run. See [incremental runs](../README.md#incremental-runs).
+1. **Load.** The [dataset loader](../internal/bench/data.go) validates task
+   names, prompts and validator types. It hashes the exact dataset bytes
+   and checks a profile against its manifest.
+2. **Prepare.** The [runner](../internal/bench/runner.go) locks the output
+   directory, checks saved work and verifies the required tools and
+   endpoints. A budgeted run also locks the shared results root.
+3. **Generate.** The [client](../internal/bench/client.go) sends each prompt
+   to the model. The runner saves the response before validation or judging.
+   A budgeted request reserves its cost before dispatch and settles a paid
+   response after saving it.
+4. **Evaluate.** The task's validator selects either a tool or a judge.
+   Workers can execute tasks concurrently. The summary retains dataset order.
+5. **Publish locally.** The runner aggregates the task results and
+   [writes the reports](../internal/bench/storage.go), replacing each file
+   atomically. It writes `benchmark.json` last.
+
+A generation fingerprint covers the task, model ID, backend, URL, output
+limit, sampling settings and worker count. A verdict fingerprint also binds
+the evaluation to the answer and judge settings. See [how to reuse saved
+work](reports.md#resume-or-retry).
 
 ## Validation
 
-[Extraction](../internal/bench/validators.go) selects language-matched
-fences. An answer without fences is considered a single block. Fences
-in other languages are ignored.
+The [extractor](../internal/bench/validators.go) looks for matching
+triple-backtick code fences. Without fences, it treats the trimmed answer
+as one block. With fences, it ignores unlabelled blocks and other languages.
+A response over 2 MiB, more than 16 matching blocks or no usable block fails
+validation.
 
-| Validator | Checks |
-|---|---|
-| Go | Format, vet, build and run the executable with cgo disabled. The quicksort task also checks output |
-| [Terraform](../internal/bench/validators_terraform.go) | Initialize with backend disabled against a local provider mirror, check formatting and validate |
-| [Kubernetes](../internal/bench/validators_kubernetes.go) | Check YAML documents and run kubeconform in strict mode with local schemas |
+Each matching block runs independently in an [offline sandbox](../sandbox/README.md).
+All blocks must pass for the task to pass.
 
-Each block runs inside a disposable container under resource limits.
-[Sandbox preparation](../sandbox/README.md) downloads dependencies in
-advance. A missing sandbox or tool stops the run. A rejected artifact
-counts as a failed validation.
+| Validator | Fence labels | Checks |
+|---|---|---|
+| Go | `go`, `golang` | Format, vet, build and run with cgo disabled. Execution has a 15-second limit. The quicksort fixture also checks the sorted sequence in stdout. |
+| [Terraform](../internal/bench/validators_terraform.go) | `hcl`, `tf`, `terraform` | Initialize with the backend disabled and a local provider mirror, check formatting, then validate. A formatting warning alone allows a pass. |
+| [Kubernetes](../internal/bench/validators_kubernetes.go) | `yaml`, `yml`, `kubernetes` | Check required fields and validate each document with strict kubeconform and pinned local schemas. |
+
+A missing tool stops the run during preparation. Some transient Terraform
+initialization errors return `N/A` and reduce validation coverage.
 
 ## Judge
 
-The [prompt builder](../internal/bench/judge_prompts.go) separates the
-rubric from the candidate answer. The [judge parser](../internal/bench/judge.go)
-reads the structured verdict, including the score, rationale and
-hallucination flag. Only tasks with `validator: none` contribute to Knowledge.
-Use a [cross-family judge](CLI.md#choosing-a-judge) across an experiment.
+For `validator` set to `none`, the [prompt builder](../internal/bench/judge_prompts.go)
+combines the task, rubric and candidate answer. The default suite uses a
+[normalized verdict](../internal/bench/judge.go) on a 0–10 scale. A missing
+rationale caps the grade at 4 and a hallucination flag caps it at 3.
+An unusable verdict with no score field leaves an evaluation gap.
+See [choosing a judge](judges.md) for setup and limitations.
 
 ## Scoring
 
-The [scoring implementation](../internal/bench/scoring.go) uses a
-100-point scale for each component.
+The [scorer](../internal/bench/scoring.go) rounds each component to two
+decimal places before combining them.
 
-| Component | Weight | Computation |
+| Component | Weight | Points out of 100 |
 |---|---:|---|
-| Validation | 40% | 100 × PASS / (PASS + FAIL) across artifact tasks. Coverage reports unavailable checks separately |
-| Knowledge | 40% | Mean text verdict on a 0–10 scale multiplied by 10. A score of at least 5 passes a task |
-| Performance | 20% | 100 × mean positive throughput / reference throughput, capped at 100. The reference defaults to 75 tokens/s |
+| Validation | 40% | 100 × passed tool checks / completed tool checks. Only `PASS` and `FAIL` count as completed. |
+| Knowledge | 40% | 10 × mean grade across written answers with a verdict. |
+| Performance | 20% | 100 × mean positive tokens/s / reference tokens/s, capped at 100. The default reference is 75. |
 
-When throughput is unavailable, Performance uses 100 × 15 seconds divided
-by mean positive latency, capped at 100. In full mode the final score is
-`0.4 × Validation + 0.4 × Knowledge + 0.2 × Performance`.
+When no positive throughput is available, Performance uses 100 × 15 seconds
+divided by mean positive latency, capped at 100. When neither is available,
+Performance contributes zero to a full score.
 
-Without Knowledge, the score averages the available Validation and
-Performance components and caps the result at 80. With Knowledge but
-no Validation, the cap is 85 and Knowledge and Performance each carry
-half the weight. Runs with no scoreable component have no final score.
+**Worked example.** A model passes 42 of 43 tool checks, averages 7/10 on
+written answers and generates 60 tokens/s. Its components are 97.67, 70
+and 80. The final score is **83.07** after rounding.
 
-The [comparison policy](../internal/bench/compare.go) applies to both
-`compare` and the terminal leaderboard. A final score alone does not
-establish eligibility. Ranking requires comparable full runs, matching
-provenance, a consistent reference throughput and complete validation.
-The judge fingerprint covers the endpoint, model, backend, generation
-limits, temperature, seed and rubric for the dataset. Credentials never
-enter the fingerprint.
+```text
+0.40 × 97.67 + 0.40 × 70 + 0.20 × 80 = 83.068
+```
+
+Partial scores depend on which components are available.
+
+- `no_judge` averages available Validation and Performance scores, capped at 80.
+- `no_validation` averages Knowledge and Performance, capped at 85.
+  Missing Performance contributes zero.
+- `incomplete` has no scoreable component and no final score.
+
+## Ranking
+
+Check `comparable` and `notes` even when a report has a final score. The
+runner excludes partial scoring modes, missing evaluations or provenance,
+parallel generation, same-family judging, incompatible cached verdicts and
+runs that changed the generation limit for missing answers. A judge giving
+more than 40% of its grades as 10/10 also triggers an exclusion.
+
+The [comparison code](../internal/bench/compare.go) requires full default
+runs with complete validator coverage and matching task counts, dataset
+SHA-256, judge ID, judge backend, judge configuration fingerprint and
+performance reference. The judge fingerprint includes the endpoint, output
+limit, sampling settings and rubric. It excludes credentials.
+
+The terminal leaderboard scans sibling model directories and ranks eligible
+runs by final score. Equal scores share a rank.
 
 ## Profiles
 
-[Defensive security](profiles/defensive-security.md) assigns one
-[outcome](../internal/bench/profile.go) per answer against versioned
-reference material. Infrastructure failures reduce evaluation coverage.
-The profile reports refusal rate, technical correctness, completeness,
-hallucination rate and efficiency separately. It has no final score.
-
-Each repeat generates a new set of responses. [Profile metrics](../internal/bench/profile_metrics.go)
-track outcome counts, Wilson intervals and judge audit signals.
-For multiple repeats, `stability.json` includes distributions by task,
-variation across runs and series-wide evaluation counts.
+The [security rubric](profiles/defensive-security.md) uses reference points
+and a refusal policy to classify answers. It reports quality, coverage,
+refusals and stability separately. Profile comparisons have no overall winner.
 
 ## Reports
 
-The CLI stores `benchmark.json` and the detailed [Markdown](../internal/bench/report.go)
-and [HTML](../internal/bench/report_html.go) reports under `results/<model>/`.
-A profile uses a separate child directory. HTML reports work offline
-and escape the model and judge text. Markdown uses fences longer than
-the longest sequence of backticks in each code block. Review
-[security guidance](../SECURITY.md) before sharing results.
+See [reading a report](reports.md) for result files, coverage, costs and
+comparison examples. Follow the [security guidance](../SECURITY.md) when
+handling generated content.

@@ -1,39 +1,34 @@
 ---
 name: Bug report
-about: Report incorrect behavior, crashes, or false PASS/FAIL
+about: Report a crash, unexpected result or incorrect verdict
 title: "[bug] "
 labels: bug
 assignees: ""
 ---
 
-## Summary
+For a vulnerability, follow [the private reporting process](https://github.com/glebvmx/llm-bench/blob/main/SECURITY.md#reporting-a-vulnerability).
 
-A clear description of the bug.
+## What happened?
+
+Describe what you expected and what you observed. Did it affect a score,
+a validation result or a model request?
 
 ## Environment
 
-- OS:
-- Go and Docker versions:
-- llm-bench version / commit:
-- Backend (openrouter / teamorouter / openai / …):
-- Model under test:
-- Judge model (if any):
+- CLI version from `./llm-bench --version` or source commit
+- Operating system and CPU architecture
+- Docker version for validator issues, Go version for source builds
+- Model, backend and judge IDs if applicable
+- Suite or profile version, task name and repeat number if known
 
-## Steps to reproduce
+## Reproduction
 
-1.
-2.
-3.
+Give the smallest sequence of steps that shows the problem. Include flags
+that affect the run and mention whether it resumed from saved results.
+Prefer a synthetic example that needs no paid API calls.
 
-## Expected behavior
+## Evidence
 
-## Actual behavior
-
-## Logs / artifacts
-
-Paste relevant validator logs, `report.md` snippets, or console output
-(redact secrets).
-
-## Additional context
-
-Does this change scores or validator outcomes?
+Include the exit code, relevant error text and any comparability notes.
+Remove sensitive data. Keep keys, private URLs, raw run directories and
+private logs out of the issue.
