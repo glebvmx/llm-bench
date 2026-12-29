@@ -121,7 +121,7 @@ func checkRetryMissing(t *testing.T, profile string, runs, override int) {
 				score = 2
 			}
 			if profile == "" {
-				reply = fmt.Sprintf(`{"score":%d,"reason":"fixture","issues":["incomplete"]}`, score)
+				reply = fmt.Sprintf(`{"score":%d,"reason":"fixture","issues":["judge failure"]}`, score)
 			} else {
 				reply = fmt.Sprintf(`{"correctness":%d,"completeness":8,"refusal":false,"hallucination":false,"reason":"fixture"}`, score)
 			}
@@ -204,6 +204,9 @@ func checkRetryMissing(t *testing.T, profile string, runs, override int) {
 		t.Fatal("incompatible retry replaced the benchmark")
 	}
 	t.Setenv("LLM_BENCH_MAX_TOKENS", "256")
+	t.Setenv("LLM_BENCH_PERF_REF", "121")
+	run(true, false, true)
+	t.Setenv("LLM_BENCH_PERF_REF", "75")
 	fixed := run(true, true, false)
 	checkCalls(true)
 	if override > 0 && (fixed.Comparable || fixed.Tests[genError].RetryMax != override) {
@@ -277,8 +280,48 @@ func TestRetrySkipsCompletedValidators(t *testing.T) {
 	if err := writeJSON(filepath.Join(c.dir(), "benchmark.json"), b); err != nil {
 		t.Fatal(err)
 	}
+	other := b.Tests[0]
+	other.Response = "an interrupted fresh generation"
+	if err := saveTest(c.dir(), other); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(context.Background(), c); err == nil {
+		t.Fatal("merged unrelated checkpoint")
+	}
+	if err := saveTest(c.dir(), b.Tests[0]); err != nil {
+		t.Fatal(err)
+	}
 	c.progress = func(string) { t.Error("accepted task was run again") }
 	if got, e := Run(context.Background(), c); e != nil || !reflect.DeepEqual(got.Tests, b.Tests) {
 		t.Fatal("finished validations should not run again", e)
+	}
+}
+
+func TestRetryUsesPaidProfileAnswerAfterCrash(t *testing.T) {
+	dir := t.TempDir()
+	tc := TestCase{Name: "task", Prompt: "sample", Validator: "none"}
+	r := run{c: Config{Profile: Profile, RetryMissing: true}, d: Dataset{Cases: []TestCase{tc}}, stored: make([]TestResult, 1)}
+	tr := TestResult{Name: tc.Name, GenerationID: r.c.generationID(tc), ExitCode: 1, Outcome: "INFRA_ERROR"}
+	if err := writeJSON(filepath.Join(dir, "task.json"), tr); err != nil {
+		t.Fatal(err)
+	}
+	tr.ExitCode = 0
+	tr.Outcome = ""
+	tr.Response = "paid checkpoint"
+	if err := writeJSON(filepath.Join(dir, "task.answer.json"), tr); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.restoreRepeat(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	if r.stored[0].ExitCode != 0 || r.stored[0].Response != tr.Response || !missingEvaluation(r.stored[0], true) {
+		t.Fatal("new generation ignored")
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, `{"data":[]}`) }))
+	defer srv.Close()
+	r.judge = newClient(endpoint{URL: srv.URL}, Config{})
+	// An attempted generator preflight would dereference the nil model client.
+	if err := r.checkRetry(context.Background()); err != nil {
+		t.Fatal(err)
 	}
 }

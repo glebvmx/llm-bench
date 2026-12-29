@@ -20,7 +20,7 @@ func missingEvaluation(t TestResult, profile bool) bool {
 	}
 	switch t.Validator {
 	case "none":
-		return t.Judge == nil || slices.Contains(t.Judge.Issues, "judge failure")
+		return t.Judge == nil
 	case "go":
 		return t.Compile != "PASS" && t.Compile != "FAIL"
 	default:
@@ -35,13 +35,13 @@ func (c Config) savedGenerationID(tc TestCase, t TestResult) string {
 	return c.generationID(tc)
 }
 
-func (r *run) prepareRetry(ctx context.Context) error {
+func (r *run) prepareRetry() error {
 	c, b := r.c, r.old
 	profile := c.Profile != ""
 	if b.Model != c.Model.Model || b.Backend != c.Model.Name || len(b.Tests) != len(r.d.Cases) ||
 		b.Dataset["sha256"] != r.d.Meta["sha256"] || b.JudgeModel != c.Judge.Model ||
 		b.RunConfig["judge_config_sha256"] != c.metadata(r.d)["judge_config_sha256"] ||
-		b.RunConfig["runs"] != float64(c.Runs) || b.RunConfig["max_tokens"] != float64(c.Model.Max) || (b.Profile != "") != profile {
+		b.RunConfig["perf_ref"] != c.PerfRef || b.RunConfig["runs"] != float64(c.Runs) || b.RunConfig["max_tokens"] != float64(c.Model.Max) || (b.Profile != "") != profile {
 		return errors.New("retry requires a saved benchmark with matching dataset, model, judge settings and repeat count")
 	}
 	if profile {
@@ -54,8 +54,6 @@ func (r *run) prepareRetry(ctx context.Context) error {
 			return errors.New("missing saved profile attempt")
 		}
 	}
-	var tools []TestCase
-	needsModel, needsJudge := false, false
 	r.previous = make([][]TestResult, c.Runs)
 	for index := range r.previous {
 		dir := c.dir()
@@ -68,7 +66,13 @@ func (r *run) prepareRetry(ctx context.Context) error {
 			if err := readJSON(filepath.Join(dir, tc.Name+".json"), &t); err != nil {
 				return err
 			}
-			// Per-task checkpoints may be newer than the summary after a crash.
+			// Only a repair of a gap in this exact summary may supersede it.
+			if index == 0 {
+				old := b.Tests[i]
+				if fingerprint(t) != fingerprint(old) && (profile || !missingEvaluation(old, false) || t.RetryOf != fingerprint(old)) {
+					return fmt.Errorf("saved answer for %s no longer matches the completed series", tc.Name)
+				}
+			}
 			if t.Name != tc.Name || t.Model != c.Model.Model || t.Prompt != tc.Prompt || t.Validator != tc.Validator ||
 				t.GenerationID != c.savedGenerationID(tc, t) || t.RunIndex != index ||
 				t.JudgeModel != "" && (t.JudgeModel != c.Judge.Model || t.VerdictID != c.verdictID(tc, t)) {
@@ -76,19 +80,33 @@ func (r *run) prepareRetry(ctx context.Context) error {
 			}
 			if missingEvaluation(t, profile) {
 				r.hasMissing = true
-				if t.ExitCode != 0 {
-					needsModel = true
-				}
-				if tc.Validator == "none" {
-					needsJudge = true
-				} else {
-					tools = append(tools, tc)
-				}
 			}
 			r.previous[index][i] = t
 		}
 	}
 	r.stored = slices.Clone(r.previous[0])
+	return nil
+}
+
+// Check the services required by this repeat only after recovering checkpoints.
+func (r *run) checkRetry(ctx context.Context) error {
+	c := r.c
+	var tools []TestCase
+	needsModel, needsJudge := false, false
+	for i, t := range r.stored {
+		if !missingEvaluation(t, c.Profile != "") {
+			continue
+		}
+		if t.Name == "" || t.ExitCode != 0 {
+			needsModel = true
+		}
+		tc := r.d.Cases[i]
+		if tc.Validator == "none" {
+			needsJudge = true
+		} else {
+			tools = append(tools, tc)
+		}
+	}
 	if err := CheckTools(ctx, tools); err != nil {
 		return err
 	}

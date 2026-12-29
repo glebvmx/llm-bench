@@ -60,7 +60,7 @@ func (r *run) prepare(ctx context.Context) error {
 		return errors.New("model directory belongs to a different model")
 	}
 	if c.RetryMissing {
-		return r.prepareRetry(ctx)
+		return r.prepareRetry()
 	}
 	needsModel, needsJudge := false, false
 	if c.Rejudge && r.old.Dataset["sha256"] != nil && r.old.Dataset["sha256"] != r.d.Meta["sha256"] {
@@ -102,10 +102,10 @@ func (r *run) prepare(ctx context.Context) error {
 			needsModel = true
 		}
 		if tc.Validator == "none" && !c.NoJudge && (t.Name == "" || strings.TrimSpace(t.Response) != "") {
-			if c.Rejudge && !c.Force && t.Judge != nil && t.VerdictID != c.verdictID(tc, t) && !slices.Contains(t.Judge.Issues, "judge failure") {
+			if c.Rejudge && !c.Force && t.Judge != nil && t.VerdictID != c.verdictID(tc, t) {
 				return fmt.Errorf("different or unknown judge configuration for %s, use --force to replace verdicts", tc.Name)
 			}
-			if c.Force || t.Judge == nil || t.VerdictID != c.verdictID(tc, t) || slices.Contains(t.Judge.Issues, "judge failure") {
+			if c.Force || t.Judge == nil || t.VerdictID != c.verdictID(tc, t) {
 				t.Judge = nil
 				needsJudge = true
 			}
@@ -130,7 +130,7 @@ func (r *run) prepare(ctx context.Context) error {
 	return nil
 }
 
-func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int) (TestResult, error) {
+func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int, parent string) (TestResult, error) {
 	c := r.c
 	g, e := r.model.generate(ctx, tc.Prompt)
 	if e != nil {
@@ -138,6 +138,7 @@ func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int) 
 	}
 	t := TestResult{Name: tc.Name, Prompt: tc.Prompt, Model: c.Model.Model, Date: stamp(), Category: tc.Category, Validator: tc.Validator, Compile: "N/A", Validate: "N/A", Result: "FAIL", Warnings: []string{}, RunIndex: index,
 		Response: g.Text, Chars: utf8.RuneCountInString(g.Text), DurationSec: g.LatencySec, EvalCount: g.EvalCount, PromptEvalCount: g.PromptEvalCount, TokensPerSec: g.TokensPerSec, GenerationID: c.generationID(tc)}
+	t.RetryOf = parent
 	if c.RetryMissing && c.RetryMax > 0 && c.RetryMax != c.Model.Max {
 		t.RetryMax = c.RetryMax
 		t.GenerationID = c.savedGenerationID(tc, t)
@@ -304,12 +305,19 @@ func (r *run) profileAttempt(dir, marker string) (string, error) {
 func (r *run) restoreRepeat(dir string, index int) error {
 	for i, tc := range r.d.Cases {
 		var t TestResult
-		if err := readJSON(filepath.Join(dir, tc.Name+".json"), &t); isMissing(err) {
-			if err := readJSON(filepath.Join(dir, tc.Name+".answer.json"), &t); err != nil && !isMissing(err) {
+		if err := readJSON(filepath.Join(dir, tc.Name+".json"), &t); err != nil && !isMissing(err) {
+			return err
+		}
+		if t.Name == "" || t.ExitCode != 0 {
+			// The paid answer is checkpointed before its verdict. A successful
+			// checkpoint supersedes an older generation failure after a crash.
+			var a TestResult
+			if err := readJSON(filepath.Join(dir, tc.Name+".answer.json"), &a); err != nil && !isMissing(err) {
 				return err
 			}
-		} else if err != nil {
-			return err
+			if a.Name != "" && (t.Name == "" || a.ExitCode == 0) {
+				t = a
+			}
 		}
 		if t.Name != "" && (t.Name != tc.Name || t.GenerationID != r.c.savedGenerationID(tc, t) || t.RunIndex != index) {
 			return fmt.Errorf("invalid checkpoint for %s", tc.Name)
@@ -339,6 +347,9 @@ func (r *run) repeat(ctx context.Context, dir string, index int) ([]TestResult, 
 				t.Warnings = []string{}
 				r.stored[i] = t
 			}
+			if r.c.Profile == "" {
+				r.stored[i].RetryOf = fingerprint(r.old.Tests[i])
+			}
 		}
 		jobs <- i
 	}
@@ -361,7 +372,7 @@ func (r *run) repeat(ctx context.Context, dir string, index int) ([]TestResult, 
 				t := r.stored[i]
 				var e error
 				if t.Name == "" {
-					t, e = r.generate(ctx, tc, dir, index)
+					t, e = r.generate(ctx, tc, dir, index, t.RetryOf)
 				}
 				if e == nil && (r.c.Profile == "" || t.Outcome == "") {
 					e = r.evaluate(ctx, tc, &t)
@@ -483,7 +494,7 @@ func (r *run) summary(runs [][]TestResult) BenchmarkResult {
 			incomplete = true
 		}
 		if t.Validator == "none" && !c.NoJudge {
-			if t.Judge == nil || slices.Contains(t.Judge.Issues, "judge failure") {
+			if t.Judge == nil {
 				incomplete = true
 				continue
 			}
@@ -569,6 +580,11 @@ func Run(ctx context.Context, c Config) (BenchmarkResult, error) {
 				if e = r.seedRetry(dest, i); e != nil {
 					return empty, e
 				}
+			}
+		}
+		if c.RetryMissing {
+			if err := r.checkRetry(ctx); err != nil {
+				return empty, err
 			}
 		}
 		runs[i], e = r.repeat(ctx, dest, i)
