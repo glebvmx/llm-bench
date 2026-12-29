@@ -1,4 +1,4 @@
-.PHONY: help build lint test integration benchmark benchmark-all report clean
+.PHONY: help build lint test integration benchmark benchmark-all benchmark-moe report clean
 
 export RESULTS_DIR ?= results
 SOURCES := $(filter-out %_test.go,$(wildcard *.go cmd/llm-bench/*.go internal/bench/*.go))
@@ -10,7 +10,8 @@ help:
 	@echo "make test            Run fixture tests with the race detector"
 	@echo "make integration     Prepare the Docker sandbox and run integration tests"
 	@echo "make benchmark       Run MODEL=... with JUDGE=... and optional JUDGE_BACKEND=..."
-	@echo "make benchmark-all   Run the five OpenRouter models in scripts/run_all_models.sh"
+	@echo "make benchmark-all   Run the full batch of eight OpenRouter models"
+	@echo "make benchmark-moe   Run the three MoE models from the FreeToken paper"
 	@echo "make report          List saved HTML reports"
 	@echo "make clean           Remove the local build, keeping results"
 
@@ -28,6 +29,7 @@ lint:
 	go vet ./...
 
 test:
+	bash scripts/test_batch.sh
 	go test -race ./...
 
 integration:
@@ -42,6 +44,9 @@ benchmark:
 
 benchmark-all:
 	./scripts/run_all_models.sh
+
+benchmark-moe:
+	./scripts/run_all_models.sh --moe
 
 report:
 	@echo "Sample: examples/sample-report.html"

@@ -270,3 +270,31 @@ func TestEmptyAnswerNoProvider(t *testing.T) {
 		t.Fatal("empty answer must be scored locally", err)
 	}
 }
+
+func TestCheckConfigOffline(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "unused")
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); w.WriteHeader(500) }))
+	defer srv.Close()
+	for _, key := range []string{"LLM_BENCH_API_KEY", "LLM_BENCH_JUDGE_API_KEY", "LLM_BENCH_JUDGE_BASE_URL", "LLM_BENCH_JUDGE_BACKEND", "LLM_BENCH_OPENROUTER_BUDGET", "LLM_BENCH_ALLOW_SAME_FAMILY_JUDGE"} {
+		t.Setenv(key, "")
+	}
+	for _, test := range []struct {
+		judge, profile string
+		code           int
+	}{
+		{"claude-opus-5-6", "", 0},
+		{"claude-opus-5-6", Profile + "@1.0.0", 0},
+		{"deepseek-v4-pro", "", 2},
+		{"claude-opus-5-6", "unknown-profile", 2},
+	} {
+		args := []string{"test", "deepseek/deepseek-v4-flash-0731", "--judge", test.judge, "--profile=" + test.profile, "--base-url", srv.URL, "--results-dir", root, "--check-config"}
+		var log bytes.Buffer
+		if code := Main(context.Background(), args, strings.NewReader(""), &log, &log); code != test.code {
+			t.Fatalf("exit %d for %v: %s", code, args, log.String())
+		}
+	}
+	if _, err := os.Stat(root); !isMissing(err) || calls.Load() != 0 {
+		t.Fatal("configuration check wrote results or contacted an endpoint")
+	}
+}

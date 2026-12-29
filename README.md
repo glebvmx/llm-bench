@@ -92,6 +92,14 @@ Professional suite: [`tests.json`](tests.json) — 70 tasks.
 
 43 tests are decided by real tools, 27 by the judge.
 
+## OpenRouter batches
+
+`make benchmark-all` runs eight models. Use `make benchmark-moe` to run only
+Qwen3.6 35B A3B, DeepSeek V4 Flash 0731 and GLM 5.2. Both commands make
+paid API calls. Preview the three model IDs with
+`./scripts/run_all_models.sh --moe --list`. The [batch guide](docs/CLI.md#moe-models-from-the-freetoken-paper)
+covers the two suites and local FreeToken endpoints.
+
 ## Example results
 
 Historical 70-test suite judged by Claude Opus 5.5, with `comparable: true`.

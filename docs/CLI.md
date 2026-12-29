@@ -131,7 +131,7 @@ million tokens. Missing prices mean that a cost may be unavailable.
 
 ### Batch runs
 
-`make benchmark-all` runs the five models in
+`make benchmark-all` runs the eight models in
 [run_all_models.sh](../scripts/run_all_models.sh) sequentially, with a shared
 USD 10 OpenRouter generation budget by default. Use
 `LLM_BENCH_OPENROUTER_BUDGET` to change it. The default judge is
@@ -139,9 +139,57 @@ USD 10 OpenRouter generation budget by default. Use
 `LLM_BENCH_JUDGE_BACKEND` to choose a different judge. Check the supported
 model IDs and both providers' spending limits before starting a batch.
 
-The batch stops on the first command failure. `RESULTS_DIR` sets the shared
+The batch uses `--check-config` to check flags, datasets and judge family
+for every selected model before making any paid requests. This offline
+check cannot confirm provider access or availability. It requires CLI
+0.1.3 or later. The batch stops on the first command failure. `RESULTS_DIR` sets the shared
 results root and defaults to `results`. Batch logs go under `_batch/` in
 that directory. `make report` lists saved HTML reports.
+
+#### MoE models from the FreeToken paper
+
+`make benchmark-moe` selects the three models evaluated in the
+[FreeToken paper](https://arxiv.org/html/2608.16157v1). The shorter DeepSeek
+ID selects the April checkpoint. This batch pins the July revision cited
+in the paper.
+
+| Model | OpenRouter ID |
+|---|---|
+| Qwen3.6 35B A3B | `qwen/qwen3.6-35b-a3b` |
+| DeepSeek V4 Flash 0731 | `deepseek/deepseek-v4-flash-0731` |
+| GLM 5.2 | `z-ai/glm-5.2` |
+
+Preview either selection without credentials or API calls.
+
+```bash
+./scripts/run_all_models.sh --list
+./scripts/run_all_models.sh --moe --list
+```
+
+With both providers configured, the following commands run the default
+suite and one defensive profile repeat for each of the three models.
+A fresh set of runs uses 252 generation calls and up to 123 judge
+calls before retries.
+
+```bash
+make benchmark-moe
+LLM_BENCH_PROFILE=defensive-security@1.0.0 LLM_BENCH_RUNS=1 make benchmark-moe
+```
+
+OpenRouter measures hosted inference. Its timing includes the network and
+provider queue. To measure a local FreeToken deployment, select the model ID
+advertised by the server's `/v1/models` endpoint. In a shell without hosted
+generation credentials, run the following for each loaded model.
+
+```bash
+curl -fsS http://127.0.0.1:1919/v1/models
+./llm-bench test "$LOCAL_MODEL_ID" --backend openai \
+  --base-url http://127.0.0.1:1919/v1 --openrouter-budget 0 --results-dir results-local \
+  --judge claude-opus-5-6 --judge-backend teamorouter
+```
+
+Set `LOCAL_MODEL_ID` to the advertised ID first. The remote judge still
+requires separate credentials and incurs usage charges.
 
 ## judge
 
