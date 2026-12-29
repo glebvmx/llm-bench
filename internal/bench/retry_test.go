@@ -325,3 +325,30 @@ func TestRetryUsesPaidProfileAnswerAfterCrash(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRetryAfterSummaryCommit(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, ".pending-profile.json")
+	r := run{c: Config{RetryMissing: true}, retrySource: filepath.Join(dir, "attempt-A")}
+	b, err := r.profileAttempt(dir, marker)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.old.ProfileMetrics = map[string]any{"attempt_dir": filepath.Base(b)}
+	r.retrySource = b
+	next, err := r.profileAttempt(dir, marker)
+	if err != nil || next == b {
+		t.Fatal("failed to start a new repair after interrupted cleanup", err)
+	}
+}
+
+func TestRetryEmptyLength(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"choices":[{"message":{"content":""},"finish_reason":"length"}],"usage":{"cost":0.002,"completion_tokens":8192}}`)
+	}))
+	defer srv.Close()
+	g, err := newClient(endpoint{URL: srv.URL}, Config{}).generate(context.Background(), "p")
+	if err != nil || g.Ok || g.Cost == nil || *g.Cost != 0.002 || g.EvalCount == nil || *g.EvalCount != 8192 {
+		t.Fatal("expected chargeable generation failure", err)
+	}
+}

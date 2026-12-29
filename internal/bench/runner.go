@@ -281,6 +281,11 @@ func (r *run) profileAttempt(dir, marker string) (string, error) {
 		meta["llm_bench_version"] = "0.1.1"
 		delete(meta, "judge_config_sha256")
 		legacy := fingerprint([]any{meta, r.c.Model.URL, r.c.Judge.URL})
+		// The summary is committed before the pending marker is removed.
+		// Never resume into an attempt already referenced by that summary.
+		if p.Dir != "" && p.Dir == r.old.ProfileMetrics["attempt_dir"] {
+			p = progress{}
+		}
 		if p.ID != "" && p.ID != id && p.ID != legacy && r.c.RetryMissing {
 			return "", errors.New("a different profile attempt is pending, resume that run first")
 		}

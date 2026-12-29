@@ -172,8 +172,11 @@ func (s *spending) settle(tx transaction, cost *float64, id string) error {
 
 type answer struct {
 	ID      string
-	Choices []struct{ Message struct{ Content *string } }
-	Usage   struct {
+	Choices []struct {
+		Message      struct{ Content *string }
+		FinishReason string `json:"finish_reason"`
+	}
+	Usage struct {
 		Input  *int     `json:"prompt_tokens"`
 		Output *int     `json:"completion_tokens"`
 		Cost   *float64 `json:"cost"`
@@ -255,6 +258,11 @@ func (cl *client) generate(ctx context.Context, prompt string) (GenerationResult
 		result.Cost = data.Usage.Cost
 		result.PromptEvalCount = data.Usage.Input
 		result.EvalCount = data.Usage.Output
+		if len(data.Choices) > 0 && data.Choices[0].FinishReason == "length" &&
+			(data.Choices[0].Message.Content == nil || strings.TrimSpace(*data.Choices[0].Message.Content) == "") {
+			result.Error = "output limit reached without an answer"
+			return result, nil
+		}
 		if len(data.Choices) == 0 || data.Choices[0].Message.Content == nil {
 			result.Error = "missing chat completion"
 			return result, nil
