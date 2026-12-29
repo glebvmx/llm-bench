@@ -117,6 +117,9 @@ func newReport(b BenchmarkResult) runReport {
 	if name := reportString(b.RunConfig, "judge_backend"); name != "" {
 		r.Summary = append(r.Summary, reportRow{"Judge backend", name})
 	}
+	if hash, _ := b.RunConfig["judge_config_sha256"].(string); validReportSHA256(hash) {
+		r.Summary = append(r.Summary, reportRow{"Judge configuration SHA-256", hash})
+	}
 	for _, cost := range []struct{ key, label string }{{"generation", "Generation cost"}, {"judge", "Judge cost"}} {
 		kind := reportString(b.RunConfig, cost.key+"_cost_kind")
 		if kind != "" {

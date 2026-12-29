@@ -1,97 +1,103 @@
 package bench
 
-import (
-	"fmt"
-	"io"
-	"strings"
+// Enforce the suite's additional requirements on every YAML document. A
+// second pass applies the full, versioned Kubernetes schemas in strict mode.
+// Neither pass hands any undecoded YAML to a parser on the benchmark host.
+const manifestSchema = `{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata"],
+  "properties": {
+    "apiVersion": {"$ref": "#/definitions/nonblank"},
+    "kind": {"$ref": "#/definitions/nonblank"},
+    "metadata": {
+      "type": "object", "required": ["name"],
+      "properties": {"name": {"$ref": "#/definitions/nonblank"}}
+    }
+  },
+  "definitions": {
+    "nonblank": {"type": "string", "pattern": "\\S"},
+    "podSpec": {
+      "type": "object", "required": ["containers"],
+      "properties": {
+        "containers": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["name", "image"],
+            "properties": {
+              "name": {"$ref": "#/definitions/nonblank"},
+              "image": {"$ref": "#/definitions/nonblank"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "Pod"}}},
+      "then": {"required": ["spec"], "properties": {"spec": {"$ref": "#/definitions/podSpec"}}}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "Service"}}},
+      "then": {
+        "required": ["spec"],
+        "properties": {"spec": {
+          "type": "object", "required": ["ports"],
+          "properties": {"ports": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["port"],
+              "properties": {"port": {"type": "integer"}}
+            }
+          }}
+        }}
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "Deployment"}}},
+      "then": {
+        "required": ["spec"],
+        "properties": {"spec": {
+          "type": "object", "required": ["selector", "template"],
+          "properties": {
+            "replicas": {"type": "integer"},
+            "selector": {
+              "type": "object", "required": ["matchLabels"],
+              "properties": {"matchLabels": {"type": "object"}}
+            },
+            "template": {
+              "type": "object", "required": ["metadata", "spec"],
+              "properties": {
+                "metadata": {
+                  "type": "object", "required": ["labels"],
+                  "properties": {"labels": {"type": "object"}}
+                },
+                "spec": {"$ref": "#/definitions/podSpec"}
+              }
+            }
+          }
+        }}
+      }
+    }
+  ]
+}`
 
-	"go.yaml.in/yaml/v3"
-)
-
-// The local rules cover suite-specific requirements that the upstream
-// Kubernetes schemas leave optional. Every accepted document also goes
-// through kubeconform in the offline sandbox.
-func checkManifest(text string) error {
-	decoder := yaml.NewDecoder(strings.NewReader(text))
-	docs := 0
-	for {
-		var d map[string]any
-		if err := decoder.Decode(&d); err == io.EOF {
-			break
-		} else if err != nil {
-			return fmt.Errorf("YAML: %w", err)
-		}
-		if d == nil {
-			continue
-		}
-		docs++
-		if err := checkDocument(d); err != nil {
-			return fmt.Errorf("document %d: %w", docs, err)
-		}
-	}
-	if docs == 0 {
-		return fmt.Errorf("empty YAML document")
-	}
-	return nil
-}
-
-func checkDocument(doc map[string]any) error {
-	stringField := func(m map[string]any, key string) string {
-		s, _ := m[key].(string)
-		return strings.TrimSpace(s)
-	}
-	meta, _ := doc["metadata"].(map[string]any)
-	kind := stringField(doc, "kind")
-	if stringField(doc, "apiVersion") == "" || kind == "" || stringField(meta, "name") == "" {
-		return fmt.Errorf("apiVersion, kind and metadata.name required")
-	}
-	spec, _ := doc["spec"].(map[string]any)
-	switch kind {
-	case "Service":
-		ports, _ := spec["ports"].([]any)
-		if len(ports) == 0 {
-			return fmt.Errorf("Service.spec.ports required")
-		}
-		for i, item := range ports {
-			p, _ := item.(map[string]any)
-			if _, ok := p["port"].(int); !ok {
-				return fmt.Errorf("ports[%d].port must be int", i)
-			}
-		}
-	case "Deployment", "Pod":
-		if kind == "Deployment" {
-			for key, v := range spec {
-				switch key {
-				case "replicas":
-					if _, ok := v.(int); !ok {
-						return fmt.Errorf("Deployment.spec.replicas must be int")
-					}
-				case "selector", "template", "strategy", "minReadySeconds", "revisionHistoryLimit", "paused", "progressDeadlineSeconds":
-				default:
-					return fmt.Errorf("unknown Deployment.spec field %q", key)
-				}
-			}
-			selector, _ := spec["selector"].(map[string]any)
-			template, _ := spec["template"].(map[string]any)
-			meta, _ := template["metadata"].(map[string]any)
-			if _, ok := selector["matchLabels"].(map[string]any); !ok {
-				return fmt.Errorf("Deployment.spec.selector.matchLabels required")
-			}
-			if _, ok := meta["labels"].(map[string]any); !ok {
-				return fmt.Errorf("Deployment.spec.template.metadata.labels required")
-			}
-			spec, _ = template["spec"].(map[string]any)
-		}
-		containers, _ := spec["containers"].([]any)
-		if len(containers) == 0 {
-			return fmt.Errorf("%s containers list required", kind)
-		}
-		for i, item := range containers {
-			container, _ := item.(map[string]any)
-			if stringField(container, "image") == "" || stringField(container, "name") == "" {
-				return fmt.Errorf("container[%d] requires name and image", i)
-			}
-		}
-	}
-	return nil
-}
+// Empty or comment-only input may yield zero resources and a successful
+// exit status. Check the validator's summary as well as its exit status.
+const kubeCheck = `set -eu
+test -s /tools/schemas/deployment-apps-v1.json
+test -x /tools/kubeconform
+cat > manifest.yaml
+cat > requirements.json <<'SCHEMA'
+` + manifestSchema + `
+SCHEMA
+if ! /tools/kubeconform -strict -summary -output json -schema-location /work/requirements.json manifest.yaml > summary.json ||
+   ! grep -Eq '"valid"[[:space:]]*:[[:space:]]*[1-9]' summary.json; then
+    echo 'local schema: FAIL'
+    cat summary.json
+    exit 10
+fi
+/tools/kubeconform -strict -summary -kubernetes-version 1.31.0 \
+    -schema-location '/tools/schemas/{{.ResourceKind}}{{.KindSuffix}}.json' manifest.yaml || exit 10
+`

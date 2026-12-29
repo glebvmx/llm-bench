@@ -95,14 +95,6 @@ func checkGo(src string, run sandboxResult) ValidationResult {
 	return ValidationResult{Status: "PASS", Log: log + "\ngo run: PASS\n"}
 }
 
-const kubeCheck = `set -eu
-test -s /tools/schemas/deployment-apps-v1.json
-test -x /tools/kubeconform
-cat > manifest.yaml
-/tools/kubeconform -strict -summary -kubernetes-version 1.31.0 \
-    -schema-location '/tools/schemas/{{.ResourceKind}}{{.KindSuffix}}.json' manifest.yaml || exit 10
-`
-
 func checkKubernetes(run sandboxResult) ValidationResult {
 	status := "PASS"
 	if run.code != 0 || run.truncated {
@@ -119,9 +111,6 @@ func validateBlock(ctx context.Context, kind, code string) (ValidationResult, er
 	case "terraform":
 		script = terraformCheck
 	case "kubernetes":
-		if err := checkManifest(code); err != nil {
-			return ValidationResult{Status: "FAIL", Log: "local schema: FAIL\n" + err.Error() + "\n"}, nil
-		}
 		script = kubeCheck
 	default:
 		return ValidationResult{}, fmt.Errorf("unknown validator %q", kind)

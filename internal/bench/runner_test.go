@@ -18,6 +18,7 @@ func TestIncrementalWorkflow(t *testing.T) {
 	root := t.TempDir()
 	suite := filepath.Join(root, "suite.json")
 	var generation, judgment atomic.Int32
+	var failJudge atomic.Bool
 	server := func(judge bool) *httptest.Server {
 		return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			want := "Bearer synthetic-model"
@@ -34,6 +35,10 @@ func TestIncrementalWorkflow(t *testing.T) {
 			reply := "a"
 			if judge {
 				judgment.Add(1)
+				if failJudge.Load() {
+					w.WriteHeader(500)
+					return
+				}
 				reply = `{"score":7,"reason":"ok"}`
 			} else {
 				generation.Add(1)
@@ -94,12 +99,19 @@ func TestIncrementalWorkflow(t *testing.T) {
 		t.Fatal("parallel measurements ranked after judging")
 	}
 	run("test", 0, 6, 9)
+	saved := workflowFile(t, dir, "task.json")
+	failJudge.Store(true)
+	run("judge", 1, 6, 10, "--force")
+	if !bytes.Equal(saved, workflowFile(t, dir, "task.json")) {
+		t.Fatal("failed judge overwrote verdict")
+	}
+	failJudge.Store(false)
 	task := workflowRead[TestResult](t, dir, "task.json")
 	task.Response = "partial rerun"
 	if err := writeJSON(filepath.Join(dir, "task.json"), task); err != nil {
 		t.Fatal(err)
 	}
-	run("judge", 1, 6, 9, "--force")
+	run("judge", 1, 6, 10, "--force")
 	for _, name := range []string{"task.json", "task.txt", "benchmark.json", "report.html", "report.md"} {
 		if bytes.Contains(workflowFile(t, dir, name), []byte("synthetic-")) {
 			t.Errorf("credential in %s", name)
@@ -108,7 +120,7 @@ func TestIncrementalWorkflow(t *testing.T) {
 	if e := os.WriteFile(filepath.Join(dir, "task.json"), []byte("{"), 0600); e != nil {
 		t.Fatal(e)
 	}
-	run("test", 1, 6, 9)
+	run("test", 1, 6, 10)
 }
 
 func TestBudgetJournal(t *testing.T) {
@@ -143,8 +155,15 @@ func TestBudgetJournal(t *testing.T) {
 	if err := cl.check(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
-	if g, err := cl.generate(ctx, "p"); err != nil || !g.Ok || g.Cost == nil || *g.Cost != 0.001 {
+	g, err := cl.generate(ctx, "p")
+	if err != nil || !g.Ok || g.Cost == nil || *g.Cost != 0.001 {
 		t.Fatal("valid request failed", err)
+	}
+	if _, err := cl.generate(ctx, "p"); err == nil || calls != 1 {
+		t.Fatal("paid response repeated before checkpoint")
+	}
+	if g.commitSpend == nil || g.commitSpend() != nil {
+		t.Fatal("settlement failed")
 	}
 	tx := workflowRead[transaction](t, root, "openrouter-spend.json")
 	if tx.Used != 0.001 || tx.Reserved != 0 || tx.ID != "r1" {
@@ -177,6 +196,12 @@ func TestConfigAndLocks(t *testing.T) {
 	c, e := configure([]string{"test", "m", "claude", "--judge-backend", "teamorouter"}, strings.NewReader(""), &bytes.Buffer{})
 	if e != nil || c.Judge.key != "" {
 		t.Error("key crossed endpoint boundary")
+	}
+	for _, args := range [][]string{{"test", "m", "claude", "--base-url", "remote.invalid/v1"}, {"test", "m", "claude", "--judge-base-url", "http://remote.invalid/v1"}} {
+		t.Setenv("LLM_BENCH_JUDGE_API_KEY", "judge-only")
+		if _, e := configure(args, strings.NewReader(""), &bytes.Buffer{}); e == nil {
+			t.Fatal("credential sent over remote HTTP")
+		}
 	}
 	dir := t.TempDir()
 	lock, e := lockDir(dir)

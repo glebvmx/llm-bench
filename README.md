@@ -126,8 +126,9 @@ for each experiment you want to retain.
 ```
 
 Comparison and the leaderboard require full, comparable runs with the same
-dataset hash, judge, judge backend and performance reference. Historical
-files with incomplete provenance still display measurements.
+dataset hash, judge, judge configuration fingerprint and performance
+reference. Historical files with incomplete provenance still display
+measurements.
 
 ## Benchmark profiles
 

@@ -212,8 +212,17 @@ func (cl *client) generate(ctx context.Context, prompt string) (GenerationResult
 				zero := 0.0
 				cost = &zero
 			}
-			if e := cl.budget.settle(tx, cost, data.ID); e != nil {
-				return result, e
+			if cost == nil || *cost < 0 || *cost > tx.Reserved {
+				return result, errors.New("unconfirmed OpenRouter cost: reconcile before retrying")
+			}
+			if *cost == 0 && status >= 400 {
+				if e := cl.budget.settle(tx, cost, data.ID); e != nil {
+					return result, e
+				}
+			} else {
+				// Keep the reservation across cancellation, process failure or a
+				// failed checkpoint. Only the owner of a durable answer can close it.
+				result.commitSpend = func() error { return cl.budget.settle(tx, cost, data.ID) }
 			}
 		}
 		if status == 429 && attempt < cl.cfg.Retries {

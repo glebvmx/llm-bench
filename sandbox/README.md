@@ -33,11 +33,15 @@ before generation. Profiles and text-only suites can run without Docker.
   output check.
 * Terraform 1.9.8 uses a read-only filesystem mirror of hashicorp/aws 5.100.0
   and 6.13.0 plus hashicorp/null 3.2.4. Validation runs init with the backend
-  disabled, fmt and validate. A formatting warning alone does not fail a test.
+  disabled, fmt and validate. Before generation, the sandbox runs an offline
+  init with AWS and null using the same CLI config and mirror. A formatting
+  warning alone does not fail a test.
   Custom suites must use the available providers. Remote modules and unknown
   provider sources cannot be installed during validation.
-* Kubernetes checks every YAML document, then runs kubeconform 0.6.7 with
-  strict local schemas. No kubeconfig or cluster access is required.
+* Kubernetes parses YAML only inside the container. Kubeconform 0.6.7 checks
+  each document against the suite's required fields and then against the
+  strict Kubernetes schemas. A sample ConfigMap exercises both checks before
+  generation. No kubeconfig or cluster access is required.
 
 Each artifact may contain up to 16 matching blocks and 2 MiB of source text.
 Output over 64 KiB on either stream fails validation and is truncated in

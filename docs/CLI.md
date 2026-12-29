@@ -100,6 +100,7 @@ environment.
 
 ### Credentials and costs
 
+Requests carrying credentials require HTTPS except on loopback.
 Use `LLM_BENCH_API_KEY` for generation and `LLM_BENCH_JUDGE_API_KEY`
 for the judge. At default endpoints, `OPENAI_API_KEY` is the model fallback. The TeamoRouter
 judge at its default endpoint also accepts `TEAMOROUTER_API_KEY`. The generation credential can
@@ -155,6 +156,7 @@ uses stored model answers and leaves artifact checking to the recorded
 tool results. Use `--force` to replace verdicts when switching judge models
 or settings. The CLI rejects a mix of answers from interrupted reruns. Save a separate copy
 of the first experiment before replacing verdicts if comparing judges.
+If a judge call fails during re-judging, all prior verdicts remain in place.
 A stale response to a changed task must be regenerated with `test`.
 
 ## compare
@@ -165,7 +167,7 @@ A stale response to a changed task must be regenerated with `test`.
 
 Both reports must contain a `tests` array. A winner requires full, comparable
 default-suite runs with matching dataset SHA-256, judge model, judge
-backend and performance reference. Legacy files with unknown provenance
+backend, judge configuration fingerprint and performance reference. Legacy files with unknown provenance
 show available measurements and a warning. Profiles show evaluation counts
 and PASS statistics across repeats. Their other metrics describe the first
 repeat. Profiles never produce an overall winner.

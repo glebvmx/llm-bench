@@ -12,6 +12,7 @@ type TestCase struct {
 }
 
 type GenerationResult struct {
+	commitSpend     func() error
 	Text            string         `json:"text"`
 	LatencySec      float64        `json:"latency_sec"`
 	Ok              bool           `json:"ok"`

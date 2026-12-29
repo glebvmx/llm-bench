@@ -39,6 +39,8 @@ func TestCompareIncompatible(t *testing.T) {
 		{"missing judge", func(b *BenchmarkResult) { b.JudgeModel = "" }, "unknown judge model"},
 		{"different judge backend", func(b *BenchmarkResult) { b.RunConfig["judge_backend"] = "another" }, "different judge backends"},
 		{"missing judge backend", func(b *BenchmarkResult) { delete(b.RunConfig, "judge_backend") }, "unknown judge backend"},
+		{"missing judge configuration", func(b *BenchmarkResult) { delete(b.RunConfig, "judge_config_sha256") }, "missing or invalid judge configuration SHA-256"},
+		{"different judge configuration", func(b *BenchmarkResult) { b.RunConfig["judge_config_sha256"] = strings.Repeat("f", 64) }, "different judge configurations"},
 		{"missing reference", func(b *BenchmarkResult) { delete(b.RunConfig, "perf_ref") }, "unknown performance reference"},
 		{"different reference", func(b *BenchmarkResult) { b.RunConfig["perf_ref"] = 90 }, "different performance references"},
 		{"missing dataset", func(b *BenchmarkResult) { b.Dataset = nil }, "missing or invalid dataset"},
@@ -60,6 +62,22 @@ func TestCompareIncompatible(t *testing.T) {
 				t.Errorf("incompatible leaderboard: %s", board)
 			}
 		})
+	}
+}
+
+func TestCompareJudgeConfigurationDigest(t *testing.T) {
+	a, b := reportFixture("a", 61), reportFixture("b", 84)
+	b.RunConfig["judge_config_sha256"] = strings.Repeat("D", 64)
+	requireReportText(t, compareReports(t, a, b), "Winner: b")
+	// Even identical malformed fields must never qualify two reports for ranking.
+	for _, hash := range []any{nil, 42, "", strings.Repeat("d", 63), strings.Repeat("z", 64), " " + strings.Repeat("d", 64)} {
+		a.RunConfig["judge_config_sha256"] = hash
+		b.RunConfig["judge_config_sha256"] = hash
+		out := compareReports(t, a, b)
+		requireReportText(t, out, "Final score: A=61.00  B=84.00", "missing or invalid judge configuration SHA-256")
+		if strings.Contains(out, "Winner") || strings.Contains(out, "→") {
+			t.Errorf("ranked malformed judge configuration %v", hash)
+		}
 	}
 }
 
@@ -103,6 +121,10 @@ func TestCompareProfiles(t *testing.T) {
 	if strings.Contains(out, "Winner") {
 		t.Error("ranked profile metrics")
 	}
+	b.RunConfig["judge_config_sha256"] = strings.Repeat("f", 64)
+	requireReportText(t, compareReports(t, a, b), "different judge configurations", "Profile metrics")
+	delete(b.RunConfig, "judge_config_sha256")
+	requireReportText(t, compareReports(t, a, b), "missing or invalid judge configuration SHA-256", "PASS [B]")
 	b.Dataset["sha256"] = strings.Repeat("b", 64)
 	requireReportText(t, compareReports(t, a, b), "different dataset content")
 	out = compareReports(t, a, reportFixture("default", 75))
@@ -134,16 +156,25 @@ func TestReportLeaderboard(t *testing.T) {
 	uncertain := reportFixture("legacy-model", 99)
 	uncertain.Dataset = nil
 	reportFile(t, root, "legacy", uncertain)
+	old := reportFixture("legacy-judge", 99)
+	delete(old.RunConfig, "judge_config_sha256")
+	reportFile(t, root, "old", old)
+	different := reportFixture("different-judge-settings", 99)
+	different.RunConfig["judge_config_sha256"] = strings.Repeat("f", 64)
+	reportFile(t, root, "different", different)
 	bad := reportFile(t, root, "broken", reportFixture("broken", 99))
 	if err := os.WriteFile(bad, []byte("{"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	board := renderLeaderboard(b, root)
 	requireReportText(t, board, "Leaderboard", "1. first-model", "2. this-model  final=75.00  <- this run", "3. other-model")
-	for _, k := range []string{"25.00", "legacy-model", "broken", "profile"} {
+	for _, k := range []string{"25.00", "legacy-model", "legacy-judge", "different-judge-settings", "broken", "profile"} {
 		if strings.Contains(board, k) {
 			t.Errorf("unexpected %s on board: %s", k, board)
 		}
+	}
+	if renderLeaderboard(old, root) != "" {
+		t.Error("ranked current run without judge provenance")
 	}
 	b.Comparable = false
 	if renderLeaderboard(b, root) != "" || renderLeaderboard(reportProfileFixture(), root) != "" {

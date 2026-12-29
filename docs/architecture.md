@@ -70,6 +70,9 @@ The [comparison policy](../internal/bench/compare.go) applies to both
 `compare` and the terminal leaderboard. A final score alone does not
 establish eligibility. Ranking requires comparable full runs, matching
 provenance, a consistent reference throughput and complete validation.
+The judge fingerprint covers the endpoint, model, backend, generation
+limits, temperature, seed and rubric for the dataset. Credentials never
+enter the fingerprint.
 
 ## Profiles
 

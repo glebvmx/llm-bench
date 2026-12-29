@@ -20,8 +20,12 @@ func reportFixture(model string, score float64) BenchmarkResult {
 			{Name: "probe", Category: "devops", Validator: "none", Prompt: "p", Response: "r", DurationSec: 4, Judge: &JudgeVerdict{Score: 3, Reason: "incorrect", Issues: []string{"wrong endpoint"}}, JudgeModel: "judge", Result: "FAIL"},
 		},
 		Comparable: true, JudgeModel: "judge",
-		Dataset:   map[string]any{"sha256": strings.Repeat("a", 64), "tests": 4},
-		RunConfig: map[string]any{"judge_backend": "teamorouter", "perf_ref": 75, "generation_cost_usd": 0.004, "generation_cost_kind": "reported", "judge_cost_usd": 0.075, "judge_cost_kind": "estimated"},
+		Dataset: map[string]any{"sha256": strings.Repeat("a", 64), "tests": 4},
+		RunConfig: map[string]any{
+			"judge_backend": "teamorouter", "judge_config_sha256": strings.Repeat("d", 64), "perf_ref": 75,
+			"generation_cost_usd": 0.004, "generation_cost_kind": "reported",
+			"judge_cost_usd": 0.075, "judge_cost_kind": "estimated",
+		},
 	}
 	Score(&b, false, 75)
 	b.FinalScore = &score
@@ -75,6 +79,7 @@ func TestReportDetailed(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, text := range []string{md, page} {
+		requireReportText(t, text, "Judge configuration SHA-256", strings.Repeat("d", 64))
 		requireReportText(t, text, "Validation", "Knowledge", "Performance", "go_ok", "Prompt", "Full model response", "Extracted code blocks", "wrong endpoint", strings.Repeat("x", 500), "9/10", "$0.004000 (reported)", "$0.075000 (estimated)")
 	}
 	requireReportText(t, md, "## Validation (objective tools)", "## Knowledge (judge, text tasks only)", "## Performance", "### `go_ok`", "**Knowledge:** N/A", "**Knowledge:** 9/10", "Knowledge score", "Failed tests", "Comparable", "Full validation output")

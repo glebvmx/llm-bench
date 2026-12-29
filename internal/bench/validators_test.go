@@ -3,6 +3,7 @@ package bench
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -134,7 +135,10 @@ spec:
         - {name: nginx, image: 'nginx:1.25'}
 `
 
-func TestManifestStructure(t *testing.T) {
+func TestSandboxManifestStructure(t *testing.T) {
+	if os.Getenv("LLM_BENCH_SANDBOX_TEST") != "1" {
+		t.Skip("requires prepared validator sandbox")
+	}
 	for _, tc := range []struct {
 		name, manifest string
 		pass           bool
@@ -143,21 +147,35 @@ func TestManifestStructure(t *testing.T) {
 		{"bad-replicas", strings.Replace(validatorDeployment, "replicas: 3", "replicas: three", 1), false},
 		{"invented-spec", strings.Replace(validatorDeployment, "replicas: 3", "replicasss: 3", 1), false},
 		{"image-required", strings.Replace(validatorDeployment, "image:", "picture:", 1), false},
+		{"image-missing", strings.Replace(validatorDeployment, ", image: 'nginx:1.25'", "", 1), false},
+		{"missing-match-labels", strings.Replace(validatorDeployment, "matchLabels: {app: nginx}", "matchExpressions: []", 1), false},
+		{"missing-template-labels", strings.Replace(validatorDeployment, "labels: {app: nginx}", "annotations: {app: nginx}", 1), false},
 		{"service", "apiVersion: v1\nkind: Service\nmetadata: {name: x}\nspec: {ports: [{port: 80}]}", true},
 		{"service-port-type", "apiVersion: v1\nkind: Service\nmetadata: {name: x}\nspec: {ports: [{port: bad}]}", false},
+		{"service-no-ports", "apiVersion: v1\nkind: Service\nmetadata: {name: x}\nspec: {}", false},
 		{"pod", "apiVersion: v1\nkind: Pod\nmetadata: {name: x}\nspec: {containers: []}", false},
 		{"multiple-documents", validatorDeployment + "---\napiVersion: v1\nkind: Secret\nmetadata: {name: x}", true},
 		{"second-bad-document", validatorDeployment + "---\nkind: Secret", false},
 		{"metadata", "apiVersion: v1\nkind: Secret\nmetadata: {}", false},
+		{"blank-name", "apiVersion: v1\nkind: Secret\nmetadata: {name: '  '}", false},
+		{"missing-version", "kind: ConfigMap\nmetadata: {name: x}", false},
+		{"missing-kind", "apiVersion: v1\nmetadata: {name: x}", false},
 		{"invalid-yaml", "[", false},
 		{"comment-only", "# instructions", false},
-		{"duplicate", "kind: Service\nkind: Pod", false},
+		{"duplicate", "apiVersion: v1\nkind: Secret\nkind: Secret\nmetadata: {name: x}", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := checkManifest(tc.manifest); (err == nil) != tc.pass {
-				t.Fatalf("result: %v", err)
+			got, err := Validate(context.Background(), "kubernetes", tc.manifest)
+			if err != nil || (got.Status == "PASS") != tc.pass || got.BlocksChecked != 1 {
+				t.Fatalf("result: %v %v", got, err)
 			}
 		})
+	}
+}
+
+func TestKubernetesResult(t *testing.T) {
+	if !json.Valid([]byte(manifestSchema)) {
+		t.Fatal("invalid local JSON schema")
 	}
 	if got := checkKubernetes(sandboxResult{}); got.Status != "PASS" || len(got.Warnings) > 0 || !strings.Contains(got.Log, "kubeconform: PASS") {
 		t.Fatal(got)

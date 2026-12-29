@@ -22,11 +22,20 @@ func (c Config) verdictID(tc TestCase, t TestResult) string {
 	return fingerprint([]any{tc, t.Response, c.Judge.Model, c.Judge.Name, c.Judge.URL, c.Judge.Max, c.Temperature, c.Seed, JudgePrompt(tc, "")})
 }
 func (c Config) metadata(d Dataset) map[string]any {
+	prompts := make([]string, 0, len(d.Cases))
+	for _, tc := range d.Cases {
+		if c.Profile != "" {
+			prompts = append(prompts, ProfilePrompt(tc, ""))
+		} else if tc.Validator == "none" {
+			prompts = append(prompts, JudgePrompt(tc, ""))
+		}
+	}
+	judgeID := fingerprint([]any{c.Judge.Name, c.Judge.Model, c.Judge.URL, c.Judge.Max, c.Temperature, c.Seed, prompts})
 	return map[string]any{
 		"model": c.Model.Model, "model_family": family(c.Model.Model), "backend": c.Model.Name,
 		"max_tokens": c.Model.Max, "max_tokens_sent": c.Model.Max != 0, "seed": c.Seed, "seed_sent": c.Seed != nil, "temperature": c.Temperature, "temperature_sent": c.Temperature != nil,
 		"timeout_sec": c.Timeout, "retries": c.Retries, "workers": c.Workers, "judge_model": c.Judge.Model, "judge_family": family(c.Judge.Model),
-		"judge_backend": c.Judge.Name, "judge_max_tokens": c.Judge.Max, "runs": c.Runs, "perf_ref": c.PerfRef, "llm_bench_version": Version, "dataset": d.Meta,
+		"judge_backend": c.Judge.Name, "judge_config_sha256": judgeID, "judge_max_tokens": c.Judge.Max, "runs": c.Runs, "perf_ref": c.PerfRef, "llm_bench_version": Version, "dataset": d.Meta,
 	}
 }
 
@@ -143,6 +152,9 @@ func (r *run) generate(ctx context.Context, tc TestCase, dir string, index int) 
 		// Persist a paid answer before validating it or requesting a verdict.
 		e = writeJSON(filepath.Join(dir, tc.Name+".json"), t)
 	}
+	if e == nil && g.commitSpend != nil {
+		e = g.commitSpend()
+	}
 	return t, e
 }
 
@@ -217,7 +229,13 @@ func (r *run) evaluate(ctx context.Context, tc TestCase, t *TestResult) error {
 		default:
 			v, e := ParseJudge(raw)
 			if e != nil {
-				v = &JudgeVerdict{Reason: "judge unavailable or invalid JSON", Issues: []string{"judge failure"}}
+				if c.Rejudge {
+					return errors.New("judge failed or returned invalid JSON, keeping stored verdicts")
+				}
+				t.Result = "N/A"
+				t.JudgeScore = nil
+				t.Warnings = append(t.Warnings, "judge failure")
+				return nil
 			}
 			t.Judge = v
 		}
@@ -319,7 +337,7 @@ func (r *run) repeat(ctx context.Context, dir string, index int) ([]TestResult, 
 						t.CostUSD = &x
 					}
 					// A validation-only report should not evict an already paid verdict.
-					if !r.c.NoJudge || r.stored[i].Judge == nil {
+					if !r.c.Rejudge && (!r.c.NoJudge || r.stored[i].Judge == nil) {
 						e = saveTest(dir, t)
 					}
 				}
@@ -494,6 +512,14 @@ func Run(ctx context.Context, c Config) (BenchmarkResult, error) {
 		runs[i], e = r.repeat(ctx, dest, i)
 		if e != nil {
 			return empty, e
+		}
+	}
+	// A failed replacement judgment leaves all prior verdicts intact.
+	if c.Rejudge {
+		for _, t := range runs[0] {
+			if err := saveTest(dir, t); err != nil {
+				return empty, err
+			}
 		}
 	}
 	b := r.summary(runs)

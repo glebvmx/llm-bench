@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -197,6 +198,12 @@ func configure(args []string, stdin io.Reader, w io.Writer) (Config, error) {
 		}
 		if c.Judge.key == "" && c.Judge.URL == c.Model.URL {
 			c.Judge.key = c.Model.key
+		}
+	}
+	for _, ep := range []endpoint{c.Model, c.Judge} {
+		u, _ := url.Parse(ep.URL)
+		if ep.key != "" && u.Scheme != "https" && !net.ParseIP(u.Hostname()).IsLoopback() && !strings.EqualFold(u.Hostname(), "localhost") {
+			return c, errors.New("credentials require HTTPS or a loopback endpoint")
 		}
 	}
 	if c.Budget > 0 && (c.Workers != 1 || c.Model.Name != "openrouter" || c.Model.URL != endpoints["openrouter"] || (!c.NoJudge && (c.Judge.Name == "openrouter" || strings.EqualFold(c.Judge.URL, c.Model.URL) || c.Model.key != "" && c.Judge.key == c.Model.key))) {

@@ -172,23 +172,26 @@ func CheckTools(ctx context.Context, cases []TestCase) error {
 		if kind == "" || kind == "none" || checked[kind] {
 			continue
 		}
-		var probe string
+		var probe, input string
+		const verifyTools = "set -eu\n(cd /tools && sha256sum --quiet -c manifest.sha256)\n"
 		switch kind {
 		case "go":
 			probe = "command -v go && command -v gofmt && command -v timeout && go version"
 		case "terraform":
-			probe = "cd /tools && sha256sum --quiet -c manifest.sha256 && test -x terraform && test -d providers && ./terraform version"
+			probe = verifyTools + terraformInit
+			input = terraformProbe
 		case "kubernetes":
-			probe = "cd /tools && sha256sum --quiet -c manifest.sha256 && test -s schemas/deployment-apps-v1.json && ./kubeconform -v"
+			probe = verifyTools + kubeCheck
+			input = "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: probe}\n"
 		default:
 			return fmt.Errorf("unknown validator %q", kind)
 		}
-		result, err := runSandbox(ctx, kind, probe, "")
+		result, err := runSandbox(ctx, kind, probe, input)
 		if err != nil {
 			return fmt.Errorf("required %s sandbox unavailable (run sandbox/prepare.sh): %w", kind, err)
 		}
 		if result.code != 0 {
-			return fmt.Errorf("required %s tool missing", kind)
+			return fmt.Errorf("%s sandbox preflight failed: %.1024s", kind, strings.TrimSpace(result.stderr+"\n"+result.stdout))
 		}
 		checked[kind] = true
 	}

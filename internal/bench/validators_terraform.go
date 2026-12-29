@@ -9,15 +9,33 @@ import (
 
 // The directory has the unpacked filesystem-mirror layout. Do not add a direct
 // installation method, even on a machine with registry access.
-const terraformCheck = `set -eu
+const terraformInit = `set -eu
 test -x /tools/terraform
 test -d /tools/providers
 cat > main.tf
 export TF_CLI_CONFIG_FILE=/work/config.tfrc
-echo 'provider_installation { filesystem_mirror { path = "/tools/providers" } }' > config.tfrc
+cat > config.tfrc <<'EOF'
+provider_installation {
+  filesystem_mirror {
+    path = "/tools/providers"
+  }
+}
+EOF
 echo '### Init'
 /tools/terraform init -input=false -backend=false -no-color || exit 10
 echo 'Status: PASS'
+`
+
+// A version check alone cannot detect a broken CLI config or mirror.
+const terraformProbe = `terraform {
+  required_providers {
+    aws = { source = "hashicorp/aws", version = "5.100.0" }
+    null = { source = "hashicorp/null", version = "3.2.4" }
+  }
+}
+`
+
+const terraformCheck = terraformInit + `
 echo '### Fmt'
 warn=0
 /tools/terraform fmt -check -no-color main.tf || warn=1

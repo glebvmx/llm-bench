@@ -33,6 +33,14 @@ func reportString(obj map[string]any, field string) string {
 	return strings.TrimSpace(s)
 }
 
+func validReportSHA256(hash string) bool {
+	if len(hash) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(hash)
+	return err == nil
+}
+
 // Use the same policy for pairwise comparisons and the directory leaderboard.
 // A historical score can still be displayed when a run lacks provenance.
 func comparisonWarning(a, b BenchmarkResult) string {
@@ -47,7 +55,7 @@ func comparisonWarning(a, b BenchmarkResult) string {
 	if !a.Comparable || !b.Comparable {
 		return "one or both runs have comparable=false or an unknown comparability flag"
 	}
-	if _, err := hex.DecodeString(hash); err != nil || len(hash) != 64 || otherHash == "" {
+	if !validReportSHA256(hash) || otherHash == "" {
 		return "missing or invalid dataset SHA-256"
 	}
 	if a.JudgeModel == "" || b.JudgeModel == "" {
@@ -62,6 +70,14 @@ func comparisonWarning(a, b BenchmarkResult) string {
 	}
 	if backend != reportString(b.RunConfig, "judge_backend") {
 		return "different judge backends"
+	}
+	judgeHash, _ := a.RunConfig["judge_config_sha256"].(string)
+	otherJudgeHash, _ := b.RunConfig["judge_config_sha256"].(string)
+	if !validReportSHA256(judgeHash) || !validReportSHA256(otherJudgeHash) {
+		return "missing or invalid judge configuration SHA-256"
+	}
+	if !strings.EqualFold(judgeHash, otherJudgeHash) {
+		return "different judge configurations"
 	}
 	if a.Profile != "" {
 		return ""

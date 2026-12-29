@@ -27,7 +27,15 @@ func atomicWrite(name string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), name)
+	if err := os.Rename(f.Name(), name); err != nil {
+		return err
+	}
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
 }
 func writeJSON(path string, v any) error {
 	raw, e := json.MarshalIndent(v, "", "  ")
