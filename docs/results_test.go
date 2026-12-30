@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/glebvmx/llm-bench/internal/bench"
 )
 
 func read(t *testing.T, path string) string {
@@ -72,6 +74,35 @@ func checkArchive(t *testing.T, readme, page string) []string {
 	return ids
 }
 
+func fullBatch(t *testing.T) []string {
+	t.Helper()
+	list := exec.Command("bash", "../scripts/run_all_models.sh", "--list")
+	list.Env = []string{"PATH=" + os.Getenv("PATH")}
+	out, err := list.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch := strings.Fields(string(out))
+	slices.Sort(batch)
+	return batch
+}
+
+func TestFullBatchConfigs(t *testing.T) {
+	t.Setenv("LLM_BENCH_MAX_TOKENS", "32768")
+	t.Setenv("LLM_BENCH_JUDGE_MAX_TOKENS", "8192")
+	for _, id := range fullBatch(t) {
+		for _, profile := range []string{"", "defensive-security@1.0.0"} {
+			args := []string{"test", id, "--check-config", "--backend", "openrouter", "--openrouter-budget", "10",
+				"--judge", "claude-opus-5-6", "--judge-backend", "teamorouter", "--keys-stdin",
+				"--workers", "1", "--timeout", "600", "--runs", "1", "--profile=" + profile}
+			var log strings.Builder
+			if code := bench.Main(t.Context(), args, strings.NewReader("fixture-model\nfixture-judge\n"), &log, &log); code != 0 {
+				t.Errorf("offline configuration for %s %q: %s", id, profile, log.String())
+			}
+		}
+	}
+}
+
 // The public snapshot drives Pages. Check the published tables and model
 // selection without reading private runs or contacting either provider.
 func TestPublishedResults(t *testing.T) {
@@ -130,14 +161,7 @@ func TestPublishedResults(t *testing.T) {
 	if n != 70 || data.SecurityTotal != 14 || data.Judge != "claude-opus-5-6" || data.Profile != "defensive-security@1.0.0" || data.Runs != 1 {
 		t.Fatal("unexpected suite or judge")
 	}
-	list := exec.Command("bash", "../scripts/run_all_models.sh", "--list")
-	list.Env = []string{"PATH=" + os.Getenv("PATH")}
-	out, err := list.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	batch := strings.Fields(string(out))
-	slices.Sort(batch)
+	batch := fullBatch(t)
 	ids := make(map[string]bool)
 	for _, m := range data.Models {
 		if ids[m.ID] || m.ID == "" {
@@ -146,7 +170,8 @@ func TestPublishedResults(t *testing.T) {
 		ids[m.ID] = true
 	}
 	// Only the original four-model snapshot needs the earlier study for coverage.
-	if fmt.Sprintf("%x", sha256.Sum256(raw)) == "83a7681180fbe7c98f1755302411024aa2e9e2cdea7079efb7acc2c9def82376" {
+	original := fmt.Sprintf("%x", sha256.Sum256(raw)) == "83a7681180fbe7c98f1755302411024aa2e9e2cdea7079efb7acc2c9def82376"
+	if original {
 		for _, id := range archive {
 			ids[id] = true
 		}
@@ -161,7 +186,7 @@ func TestPublishedResults(t *testing.T) {
 		t.Errorf("expected README totals %q", tasks)
 	}
 	mark := func(s series) string {
-		if s.Comparable && s.HigherLimitTasks != 0 {
+		if s.HigherLimitTasks != 0 && (!original || s.Comparable) {
 			t.Fatal("inconsistent token limit and comparability in published run")
 		}
 		if s.Comparable {

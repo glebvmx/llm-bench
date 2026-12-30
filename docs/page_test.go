@@ -35,26 +35,33 @@ frame.onload = async () => {
     const get = id => doc.getElementById(id);
     const models = (await (await fetch(get('snapshot').href)).json()).models;
     while (get('dashboard').hidden) await new Promise(resolve => setTimeout(resolve, 20));
-    for (const width of [320, 390, 768, 1360]) {
-      frame.width = width;
-      if (frame.clientWidth !== width || doc.documentElement.scrollWidth > width) throw Error('Overflow at ' + width);
-      const rows = doc.querySelectorAll('table[aria-labelledby="earlier"] tbody tr');
-      if (rows.length !== 5 || [...rows].some(row => !row.offsetWidth)) throw Error('Missing archived rows');
-    }
+    const archive = doc.querySelector('table[aria-labelledby="earlier"]');
     const names = () => [...get('rows').rows].map(row => row.cells[0].textContent.replace(/ †$/, ''));
     const check = expected => {
       if (JSON.stringify(names()) !== JSON.stringify(expected.map(m => m.name))) throw Error('Wrong rows ' + names());
+      const rows = archive.tBodies[0].rows;
+      if (rows.length !== 5 || [...rows].some(row => !row.offsetWidth)) throw Error('Missing archived rows');
+      if (frame.clientWidth < 700 && archive.parentElement.scrollWidth > archive.parentElement.clientWidth)
+        throw Error('Archive overflow at ' + frame.width);
     };
-    get('sort').value = 'name';
-    get('sort').onchange();
+    const select = (id, value) => {
+      get(id).value = value;
+      get(id).dispatchEvent(new Event('change'));
+    };
     models.sort((a,b) => a.name.localeCompare(b.name));
-    check(models);
-    get('filter').click();
-    check(models.filter(m => m.comparable));
-    get('detail').value = 'profile';
-    get('detail').onchange();
-    check(models.filter(m => m.security.comparable));
-    if (doc.querySelectorAll('table[aria-labelledby="earlier"] tbody tr').length !== 5) throw Error('Filtered archive');
+    for (const width of [320, 390, 768, 1360]) {
+      frame.width = width;
+      if (frame.clientWidth !== width || doc.documentElement.scrollWidth > width) throw Error('Overflow at ' + width);
+      select('detail', 'scores');
+      select('sort', 'name');
+      check(models);
+      get('filter').click();
+      check(models.filter(m => m.comparable));
+      select('detail', 'profile');
+      check(models.filter(m => m.security.comparable));
+      get('filter').click();
+      select('sort', 'best');
+    }
     result.textContent = 'Passed';
   } catch (err) { result.textContent = err.message; }
 };
