@@ -23,7 +23,14 @@ func TestResultsPage(t *testing.T) {
 		t.Skip("Google Chrome is not installed")
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.Dir("../examples")))
+	files := http.FileServer(http.Dir("../examples"))
+	mux.Handle("/", files)
+	// Exercise the same page with the mixed-limit snapshot. Main and security
+	// filters must exclude different rows even when today's data has no gaps.
+	mux.Handle("/previous/", http.StripPrefix("/previous", files))
+	mux.HandleFunc("/previous/measurements/", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "../examples/measurements/2026-12-29.json")
+	})
 	mux.HandleFunc("/check", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `<!doctype html><iframe src="/" height="4000"></iframe><output>Loading</output>
 <script>
@@ -33,7 +40,9 @@ frame.onload = async () => {
   try {
     const doc = frame.contentDocument;
     const get = id => doc.getElementById(id);
-    const models = (await (await fetch(get('snapshot').href)).json()).models;
+    const {models, date, defaultLimit} = await (await fetch(get('snapshot').href)).json();
+    const previous = frame.getAttribute('src') === '/previous/';
+    if (previous && date !== '2026-12-29') throw Error('Missing mixed-limit snapshot');
     while (get('dashboard').hidden) await new Promise(resolve => setTimeout(resolve, 20));
     const archive = doc.querySelector('table[aria-labelledby="earlier"]');
     const names = () => [...get('rows').rows].map(row => row.cells[0].textContent.replace(/ †$/, ''));
@@ -71,12 +80,14 @@ frame.onload = async () => {
       select('detail', 'speed');
       check(models);
       for (const [i, model] of models.entries()) {
-        if (get('rows').rows[i].cells[3].textContent !== model.maxTokens.toLocaleString('en-US'))
+        const limit = model.higherLimitTasks ? 'Mixed' : (model.maxTokens ?? defaultLimit).toLocaleString('en-US');
+        if (get('rows').rows[i].cells[3].textContent !== limit)
           throw Error('Wrong output limit for ' + model.name);
       }
       select('sort', 'best');
     }
-    result.textContent = 'Passed';
+    if (previous) result.textContent = 'Passed';
+    else frame.src = '/previous/';
   } catch (err) { result.textContent = err.message; }
 };
 </script>`)
