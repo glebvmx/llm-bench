@@ -155,7 +155,7 @@ shows PASS statistics and evaluation counts across repeats.
 
 The [archived profile results](../../examples/profile-results.json)
 cover five models, three repeats each and Claude Opus 5.5. Keep this series
-separate from the four single-run measurements with Claude Opus 5.6 in the
+separate from the eight single-run measurements with Claude Opus 5.6 in the
 [project overview](../../README.md).
 
 ## Methodology basis

@@ -8,7 +8,7 @@ the gateway fixed, repeated judgments produced identical full verdicts
 for just one of 14 answers on each gateway.
 
 This experiment measured judge variability. For current model scores,
-see the [29 December comparison](../../examples/README.md).
+see the [latest comparison](../../examples/README.md).
 
 ## Study design
 

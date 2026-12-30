@@ -12,54 +12,61 @@ judge to grade written answers. A separate profile tests defensive security anal
 
 ## Results
 
-The [full batch](docs/models.md#batch-selection) covers eight models. Four appear
-below and five in the [earlier comparison](#earlier-results). Gemma 4 31B IT
-appears in both. Each comparison uses a different judge.
+**30 December 2026** · 8 models · 672 evaluations · Claude Opus 5.6 as judge
 
-**29 December 2026** · 4 models · 336 evaluations · Claude Opus 5.6 as judge
+DeepSeek V4 Flash 0731 scored highest in the [full batch](docs/models.md#batch-selection).
+It passed all 43 automated checks, 26 of 27 written tasks and 13 of 14
+security tasks. GLM 5.2 and Gemma 4 31B IT also passed all 43 automated checks.
 
 | Model | Score | Main | Security |
 |:------|------:|-----:|---------:|
-| GLM 5.2 | 86.33 | 68/70 | 12/14 |
-| Gemma 4 31B IT | 84.55 | 66/70 | 11/14 |
-| DeepSeek V4 Flash 0731 | 88.00† | 69/70 | 11/14† |
-| Qwen3.6 35B A3B | 78.39† | 57/70 | 4/14 |
+| DeepSeek V4 Flash 0731 | 88.74 | 69/70 | 13/14 |
+| GLM 5.2 | 88.15 | 68/70 | 10/14 |
+| Gemma 4 31B IT | 85.18 | 66/70 | 10/14 |
+| Gemma 4 26B A4B IT | 85.14 | 66/70 | 9/14 |
+| Qwen3.6 35B A3B | 78.98 | 58/70 | 4/14 |
+| gpt-oss-20b | 69.57 | 44/70 | 5/14 |
+| Qwen3 30B A3B | 67.76 | 49/70 | 6/14 |
+| Qwen3-Coder 30B A3B Instruct | 62.24 | 46/70 | 4/14 |
 
-† **Outside the ranking.** Seven tasks still had no answer after retries at
-8,192 tokens. We raised the limit to 32,768 for one main task each for DeepSeek
-and Qwen, plus five security tasks for DeepSeek.
-
+All eight models used the same 32,768-token output limit, including retries.
 The score covers the 70 DevOps and SRE tasks on a 100-point scale.
-Security passes count separately. DeepSeek passed all 43 automated checks.
-Its only miss in the main suite was a disk pressure diagnosis.
+Security passes count separately.
 
 <details>
 <summary>Pass counts by task type and scoring method</summary>
 
 | Model | Go | K8s | TF | Text |
-|:------|---:|-----------:|----------:|--------:|
-| GLM 5.2 | 15 | 14 | 13 | 26 |
-| Gemma 4 31B IT | 15 | 14 | 13 | 24 |
+|:------|---:|----:|---:|-----:|
 | DeepSeek V4 Flash 0731 | 15 | 14 | 14 | 26 |
-| Qwen3.6 35B A3B | 15 | 14 | 11 | 17 |
+| GLM 5.2 | 15 | 14 | 14 | 25 |
+| Gemma 4 31B IT | 15 | 14 | 14 | 23 |
+| Gemma 4 26B A4B IT | 15 | 14 | 13 | 24 |
+| Qwen3.6 35B A3B | 15 | 14 | 11 | 18 |
+| gpt-oss-20b | 14 | 14 | 10 | 6 |
+| Qwen3 30B A3B | 14 | 10 | 6 | 19 |
+| Qwen3-Coder 30B A3B Instruct | 14 | 13 | 9 | 10 |
 | **Tasks** | **15** | **14** | **14** | **27** |
 
 Tools check Go programs, Kubernetes manifests (K8s) and Terraform
-configurations (TF). A judge grades the text answers.
+configurations (TF). The judge grades written answers. A grade of 5/10 passes.
 The [main score](docs/architecture.md#scoring) combines validation (40%),
-mean written grade (40%) and speed (20%). A written answer passes at 5/10.
-All four models averaged over 75 tokens/s through the API, earning the full
-20 speed points. The [security profile](docs/profiles/defensive-security.md)
+mean written grade (40%) and speed (20%). An average of 75 tokens/s earns
+all 20 speed points. The [security profile](docs/profiles/defensive-security.md)
 has its own rubric and contributes no points to the main score.
 
-We ran each suite once per model through OpenRouter. The [measurement notes](examples/README.md)
-cover the CLI versions, retries and limits of a single observation.
+We ran both suites once per model through OpenRouter. The [measurement notes](examples/README.md#30-december-2026)
+cover run settings, retries and the limits of a single observation.
 
 </details>
 
-[Interactive comparison](https://glebvmx.github.io/llm-bench/) · [Aggregate JSON](examples/measurements/2026-12-29.json) · [Earlier studies](docs/research/README.md)
+[Interactive comparison](https://glebvmx.github.io/llm-bench/) · [Aggregate JSON](examples/measurements/2026-12-30.json) · [Earlier studies](docs/research/README.md)
 
 ### Earlier results
+
+The [29 December snapshot](examples/measurements/2026-12-29.json) covers four
+models with Claude Opus 5.6 as judge. The [notes](examples/README.md#29-december-2026)
+show how many tasks needed a higher token limit on retry.
 
 **Claude Opus 5.5** · 5 models · 70 main tasks and three runs of 14 security tasks per model
 

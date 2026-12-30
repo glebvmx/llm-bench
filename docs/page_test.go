@@ -41,8 +41,11 @@ frame.onload = async () => {
       if (JSON.stringify(names()) !== JSON.stringify(expected.map(m => m.name))) throw Error('Wrong rows ' + names());
       const rows = archive.tBodies[0].rows;
       if (rows.length !== 5 || [...rows].some(row => !row.offsetWidth)) throw Error('Missing archived rows');
-      if (frame.clientWidth < 700 && archive.parentElement.scrollWidth > archive.parentElement.clientWidth)
-        throw Error('Archive overflow at ' + frame.width);
+      if (frame.clientWidth < 700) {
+        for (const panel of doc.querySelectorAll('.panel.scroll')) {
+          if (panel.scrollWidth > panel.clientWidth) throw Error('Table overflow at ' + frame.width);
+        }
+      }
     };
     const select = (id, value) => {
       get(id).value = value;
@@ -55,11 +58,22 @@ frame.onload = async () => {
       select('detail', 'scores');
       select('sort', 'name');
       check(models);
+      if (get('filter').closest('label').hidden !== models.every(m => m.comparable))
+        throw Error('Wrong main filter visibility');
       get('filter').click();
       check(models.filter(m => m.comparable));
       select('detail', 'profile');
+      if (get('filter').closest('label').hidden !== models.every(m => m.security.comparable))
+        throw Error('Wrong security filter visibility');
       check(models.filter(m => m.security.comparable));
       get('filter').click();
+      check(models);
+      select('detail', 'speed');
+      check(models);
+      for (const [i, model] of models.entries()) {
+        if (get('rows').rows[i].cells[3].textContent !== model.maxTokens.toLocaleString('en-US'))
+          throw Error('Wrong output limit for ' + model.name);
+      }
       select('sort', 'best');
     }
     result.textContent = 'Passed';

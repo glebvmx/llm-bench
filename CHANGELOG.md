@@ -9,12 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Restore the five-model Claude Opus 5.5 results alongside the separate
-  Claude Opus 5.6 comparison in the README and on GitHub Pages. Check
-  coverage against the full OpenRouter batch in CI.
-- Show the 29 December 2026 results for GLM 5.2, Gemma 4 31B IT,
-  DeepSeek V4 Flash 0731 and Qwen3.6 35B A3B in the README. Mark runs
-  that used a higher token limit for missing answers.
+- Publish all eight models from the 30 December 2026 run in the README
+  and on GitHub Pages. Show output limits and check coverage against
+  the full OpenRouter batch in CI.
+- Restore the five-model Claude Opus 5.5 tables and keep the four-model
+  [29 December snapshot](examples/measurements/2026-12-29.json) available
+  separately from the latest results.
 - Organize [documentation](docs/README.md) around running, evaluating
   and troubleshooting the Go CLI. Separate archived studies from current results.
 - Migrate `test`, `judge` and `compare` to a single Go CLI. Both built-in

@@ -26,7 +26,7 @@ before launching either suite. Each model and each profile repeat adds requests.
 
 ## Explore the evidence
 
-- [Public measurements](../examples/README.md) document the four-model comparison, versions and output limits.
+- [Public measurements](../examples/README.md) document the eight-model comparison, versions and output limits.
 - [Research and archives](research/README.md) cover judge reliability and earlier measurements.
 - [The versioned dataset](../datasets/defensive-security/1.0.0/README.md) describes task provenance and reference material.
 

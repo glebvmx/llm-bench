@@ -58,8 +58,9 @@ function comparison(data) {
       note:'The judge grades correctness and completeness separately. Each task accounts for 7.14% of the pass rate.'
     },
     speed: {
-      headers:['Tokens/s', 'Seconds per answer'],
-      cells:m => [decimal(m.tokensPerSecond), decimal(m.latencySeconds)],
+      headers:['Tokens/s', 'Seconds per answer', 'Output limit'],
+      cells:m => [decimal(m.tokensPerSecond), decimal(m.latencySeconds),
+        m.higherLimitTasks ? 'Mixed' : (m.maxTokens ?? data.defaultLimit).toLocaleString('en-US')],
       note:'Averages for the main suite, including provider queues and network time. Each model used one worker.'
     }
   };
@@ -78,6 +79,7 @@ function comparison(data) {
   function draw() {
     const profile = metric.view === 'profile';
     const standard = m => (profile ? m.security : m).comparable;
+    filter.closest('label').hidden = models.every(standard);
     const visible = models.filter(m => !filter.checked || standard(m));
     const direction = (metric.lower ? 1 : -1) * (sort.value === 'reverse' ? -1 : 1);
     visible.sort((a, b) => {
