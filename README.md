@@ -12,6 +12,10 @@ judge to grade written answers. A separate profile tests defensive security anal
 
 ## Results
 
+The [full batch](docs/models.md#batch-selection) covers eight models. Four appear
+below and five in the [earlier comparison](#earlier-results). Gemma 4 31B IT
+appears in both. Each comparison uses a different judge.
+
 **29 December 2026** · 4 models · 336 evaluations · Claude Opus 5.6 as judge
 
 | Model | Score | Main | Security |
@@ -54,6 +58,22 @@ cover the CLI versions, retries and limits of a single observation.
 </details>
 
 [Interactive comparison](https://glebvmx.github.io/llm-bench/) · [Aggregate JSON](examples/measurements/2026-12-29.json) · [Earlier studies](docs/research/README.md)
+
+### Earlier results
+
+**Claude Opus 5.5** · 5 models · 70 main tasks and three runs of 14 security tasks per model
+
+| Model | Score | Main | Security pass rate |
+|:------|------:|-----:|-------------------:|
+| Gemma 4 26B A4B IT | 83.66 | 66/70 | 69.05% |
+| Gemma 4 31B IT | 78.59 | 60/70 | 59.52% |
+| gpt-oss-20b | 74.14 | 52/70 | 26.19% |
+| Qwen3 30B A3B | 67.65 | 49/70 | 35.71% |
+| Qwen3-Coder 30B A3B Instruct | 67.25 | 46/70 | 35.71% |
+
+The [original table](https://github.com/glebvmx/llm-bench/blob/9343cf346e210fbf5cca237e531489b51aa0a166/README.md#example-results)
+reports the main score and passes. The [security archive](examples/profile-results.json)
+reports the mean pass rate across three runs. Keep the two judges' scores separate.
 
 ## Quick start
 

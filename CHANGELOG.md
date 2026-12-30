@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Restore the five-model Claude Opus 5.5 results alongside the separate
+  Claude Opus 5.6 comparison in the README and on GitHub Pages. Check
+  coverage against the full OpenRouter batch in CI.
 - Show the 29 December 2026 results for GLM 5.2, Gemma 4 31B IT,
   DeepSeek V4 Flash 0731 and Qwen3.6 35B A3B in the README. Mark runs
   that used a higher token limit for missing answers.

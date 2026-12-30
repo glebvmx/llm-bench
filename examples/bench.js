@@ -49,7 +49,7 @@ function comparison(data) {
     scores: {
       headers:['Validation', 'Knowledge', 'Speed', 'Score'],
       cells:m => [m.validation, m.knowledge, m.performance, m.score].map(decimal),
-      note:'Each component uses a 100-point scale. Every model reached the full speed score at 75 tokens/s or more.'
+      note:'Each component uses a 100-point scale. A mean speed of 75 tokens/s earns the full speed score.'
     },
     profile: {
       headers:['Passed', 'Hallucinations', 'Technical accuracy', 'Completeness'],
@@ -104,7 +104,7 @@ function comparison(data) {
       chart.append(row);
     }
     byId('measure').textContent = metric.hint;
-    byId('changed').hidden = filter.checked;
+    byId('changed').hidden = visible.every(standard);
     const table = tables[detail.value];
     const headings = element('tr');
     for (const label of ['Model', ...table.headers]) {

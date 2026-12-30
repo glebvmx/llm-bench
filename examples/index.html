@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Compare GLM 5.2, Gemma 4, DeepSeek V4 Flash and Qwen3.6 on DevOps, SRE and defensive security tasks.">
+  <meta name="description" content="Explore DevOps, SRE and defensive security results for eight models across two studies with Claude Opus 5.6 and 5.5.">
   <title>Model comparison · LLM Bench</title>
   <link rel="canonical" href="https://glebvmx.github.io/llm-bench/">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
     <nav aria-label="Primary">
       <a class="brand" href="./"><img src="mark.svg" alt="" width="30" height="30">LLM Bench</a>
       <a href="https://github.com/glebvmx/llm-bench/tree/main/docs">Docs</a>
-      <a href="#archive">Archive</a>
+      <a href="#earlier">Archive</a>
       <a href="https://github.com/glebvmx/llm-bench">GitHub <span aria-hidden="true">↗</span></a>
       <button id="theme" type="button" aria-label="Toggle dark mode" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
@@ -29,6 +29,7 @@
         <div class="eyebrow">DevOps &amp; SRE <span>/</span> <time id="date"></time></div>
         <h1>Model comparison</h1>
         <p id="summary"></p>
+        <p class="caption"><a href="#earlier">Earlier results for Gemma 4, gpt-oss-20b, Qwen3 and Qwen3-Coder ↓</a></p>
       </div>
       <a class="download" id="snapshot" href="measurements/2026-12-29.json" download>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download JSON
@@ -40,7 +41,7 @@
         <div class="controls">
           <div id="metrics" role="group" aria-label="Metric"></div>
           <div class="options">
-            <label><input type="checkbox" id="filter"> Same limit only</label>
+            <label><input type="checkbox" id="filter"> Comparable only</label>
             <select id="sort" aria-label="Sort models">
               <option value="best">Best first</option>
               <option value="reverse">Reverse</option>
@@ -51,7 +52,7 @@
         <div id="plot" aria-live="polite"></div>
         <div class="legend">
           <span id="measure"></span>
-          <span id="changed"><i></i> Higher token limit on retry</span>
+          <span id="changed"><i></i> Excluded from comparison</span>
         </div>
       </section>
       <section aria-labelledby="breakdown">
@@ -73,13 +74,32 @@
         <p id="caption" class="caption"></p>
       </section>
     </div>
+    <section aria-labelledby="earlier">
+      <div class="section-title">
+        <h2 id="earlier">Earlier results · Claude Opus 5.5</h2>
+        <a href="https://github.com/glebvmx/llm-bench/blob/9343cf346e210fbf5cca237e531489b51aa0a166/README.md#example-results">Original tables ↗</a>
+      </div>
+      <p class="caption">This study used a different judge. Security shows the mean pass rate over three runs of 14 tasks each.</p>
+      <div class="panel scroll">
+        <table aria-labelledby="earlier">
+          <thead><tr><th>Model</th><th>Score</th><th>Main</th><th>Security pass rate</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Gemma 4 26B A4B IT</th><td data-label="Score">83.66</td><td data-label="Main">66/70</td><td data-label="Security pass rate">69.05%</td></tr>
+            <tr><th scope="row">Gemma 4 31B IT</th><td data-label="Score">78.59</td><td data-label="Main">60/70</td><td data-label="Security pass rate">59.52%</td></tr>
+            <tr><th scope="row">gpt-oss-20b</th><td data-label="Score">74.14</td><td data-label="Main">52/70</td><td data-label="Security pass rate">26.19%</td></tr>
+            <tr><th scope="row">Qwen3 30B A3B</th><td data-label="Score">67.65</td><td data-label="Main">49/70</td><td data-label="Security pass rate">35.71%</td></tr>
+            <tr><th scope="row">Qwen3-Coder 30B A3B Instruct</th><td data-label="Score">67.25</td><td data-label="Main">46/70</td><td data-label="Security pass rate">35.71%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <div class="more">
       <section aria-labelledby="method">
         <h2 id="method">How to read the scores</h2>
         <p>Tools check 43 answers. A judge grades 27 written answers.
           The main score combines validation (40%), written grades (40%) and speed (20%).
           The 14 security tasks have a separate rubric.</p>
-        <p>We ran each suite once per model. Seven tasks needed a higher output limit
+        <p>On 29 December we ran each suite once per model. Seven tasks needed a higher output limit
           on retry, from 8,192 to 32,768 tokens. These series are outside the ranking.
           Use the filter to compare runs with the original limit.</p>
         <a href="https://github.com/glebvmx/llm-bench/blob/main/examples/README.md">Measurement notes ↗</a>

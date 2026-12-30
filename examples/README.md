@@ -51,6 +51,10 @@ Use a full `benchmark.json` from your own run for [CLI comparisons](../docs/repo
 ## Archive
 
 The following reports retain their original versions and Claude Opus 5.5 verdicts.
+The [earlier comparison](https://glebvmx.github.io/llm-bench/#earlier) pairs the
+[original main scores](https://github.com/glebvmx/llm-bench/blob/9343cf346e210fbf5cca237e531489b51aa0a166/README.md#example-results)
+with each model's `stability.pass_rate.mean` from the security data. The two
+studies share Gemma 4 31B IT and cover all eight models in the full batch.
 
 - [Gemma 4 26B A4B IT](https://glebvmx.github.io/llm-bench/sample-report.html) shows a local model's main report from v2.2.0.
 - [Gemma 4 31B IT](https://glebvmx.github.io/llm-bench/profile-sample-report.html) shows three security repeats from v2.3.0.

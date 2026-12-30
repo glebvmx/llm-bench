@@ -18,6 +18,8 @@ make test
 `make lint` checks formatting and runs `go vet`. Format changed Go files with
 `gofmt`. The test suite checks batch commands and runs Go tests with race
 detection using fixed responses.
+The Pages test uses Google Chrome when installed. It checks phone and
+desktop layouts, sorting and filtering on the GitHub runner.
 
 On a dedicated Linux/amd64 host with [Docker](sandbox/README.md), run
 `make integration` to exercise the full workflow and real validators with
